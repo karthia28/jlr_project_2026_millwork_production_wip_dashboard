@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <script>
     tailwind.config = {
@@ -135,8 +136,39 @@
             <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
             <span>Reset / Load Official 24-Item BOM</span>
           </button>
+          <button type="button" id="btn-gsites-guide" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow transition cursor-pointer">
+            <i data-lucide="globe" class="w-4 h-4"></i>
+            <span>Google Sites Embed</span>
+          </button>
           <button type="button" id="btn-theme-toggle" title="Toggle Light / Dark Theme" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
             <i data-lucide="moon" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Touchpad QR Kiosk Quick-Launch Bar -->
+      <div class="bg-gradient-to-r from-sky-950/95 via-slate-800/95 to-indigo-950/95 border border-sky-500/40 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/30 font-extrabold">
+            <i data-lucide="tablet-smartphone" class="w-3.5 h-3.5"></i>
+            <span>TOUCHPAD QR AUTO-RECEIVE</span>
+          </span>
+          <span id="global-touchpad-status" class="font-mono text-[11px] text-emerald-300 font-bold">
+            Ready — Scan QR 1 (Info) or QR 2 (Qty) from any tab
+          </span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-700 cursor-pointer select-none">
+            <input type="checkbox" id="touchpad-kiosk-focus" checked class="rounded text-sky-500 w-3.5 h-3.5" />
+            <span class="font-bold text-slate-200">Kiosk Scanner Auto-Focus</span>
+          </label>
+          <button type="button" id="btn-global-open-cam" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-extrabold shadow cursor-pointer">
+            <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+            <span>Touchpad Camera Scan</span>
+          </button>
+          <button type="button" id="btn-global-go-entry" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shadow cursor-pointer">
+            <i data-lucide="scan-line" class="w-3.5 h-3.5"></i>
+            <span>Open Receiver Panel</span>
           </button>
         </div>
       </div>
@@ -207,57 +239,57 @@
     <!-- Top 6 KPI Cards -->
     <section id="kpi-strip" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 no-print">
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-xs">
-        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           <span>Active BOM Rows</span>
           <span class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"><i data-lucide="layers" class="w-3.5 h-3.5"></i></span>
         </div>
         <div id="kpi-total-rows" class="text-2xl font-black font-mono mt-1 text-slate-900 dark:text-white">0</div>
-        <div id="kpi-total-rows-sub" class="text-[11px] font-medium text-slate-600 dark:text-slate-400 mt-0.5">0 child rows</div>
+        <div id="kpi-total-rows-sub" class="text-[11px] text-slate-500 mt-0.5">0 child rows</div>
       </div>
 
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-xs">
-        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           <span>Active Parent Kits</span>
           <span class="p-1.5 rounded-lg bg-sky-50 dark:bg-sky-950 text-sky-600"><i data-lucide="door-open" class="w-3.5 h-3.5"></i></span>
         </div>
-        <div id="kpi-parent-kits" class="text-2xl font-black font-mono mt-1 text-sky-700 dark:text-sky-400">0</div>
-        <div id="kpi-parent-kits-sub" class="text-[11px] font-medium text-slate-600 dark:text-slate-400 mt-0.5">KSN &amp; BIYADHO</div>
+        <div id="kpi-parent-kits" class="text-2xl font-black font-mono mt-1 text-sky-600 dark:text-sky-400">0</div>
+        <div id="kpi-parent-kits-sub" class="text-[11px] text-slate-500 mt-0.5">KSN &amp; BIYADHO</div>
       </div>
 
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-xs">
-        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           <span>Active Line WIP (pcs)</span>
           <span class="p-1.5 rounded-lg bg-amber-50 dark:bg-amber-950 text-amber-600"><i data-lucide="activity" class="w-3.5 h-3.5"></i></span>
         </div>
-        <div id="kpi-active-wip" class="text-2xl font-black font-mono mt-1 text-amber-700 dark:text-amber-400">0</div>
-        <div class="text-[11px] font-medium text-slate-600 dark:text-slate-400 mt-0.5">Held across L1–L8</div>
+        <div id="kpi-active-wip" class="text-2xl font-black font-mono mt-1 text-amber-600 dark:text-amber-400">0</div>
+        <div class="text-[11px] text-slate-500 mt-0.5">Held across L1–L8</div>
       </div>
 
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-xs">
-        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           <span>Buildable Door Sets</span>
           <span class="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950 text-emerald-600"><i data-lucide="package-check" class="w-3.5 h-3.5"></i></span>
         </div>
-        <div id="kpi-buildable-sets" class="text-2xl font-black font-mono mt-1 text-emerald-700 dark:text-emerald-400">0</div>
-        <div class="text-[11px] font-medium text-slate-600 dark:text-slate-400 mt-0.5">Ratio-aware child capacity</div>
+        <div id="kpi-buildable-sets" class="text-2xl font-black font-mono mt-1 text-emerald-600 dark:text-emerald-400">0</div>
+        <div class="text-[11px] text-slate-500 mt-0.5">Ratio-aware child capacity</div>
       </div>
 
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-xs">
-        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           <span>Critical / Overdue ETD</span>
           <span class="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950 text-rose-600"><i data-lucide="alarm-clock" class="w-3.5 h-3.5"></i></span>
         </div>
-        <div id="kpi-critical-etd" class="text-2xl font-black font-mono mt-1 text-rose-700 dark:text-rose-400">0</div>
-        <div class="text-[11px] font-medium text-slate-600 dark:text-slate-400 mt-0.5">Overdue, today or &le;3d</div>
+        <div id="kpi-critical-etd" class="text-2xl font-black font-mono mt-1 text-rose-600 dark:text-rose-400">0</div>
+        <div class="text-[11px] text-slate-500 mt-0.5">Overdue, today or &le;3d</div>
       </div>
 
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-xs">
-        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           <span>Completed / Delivered</span>
           <span class="p-1.5 rounded-lg bg-purple-50 dark:bg-purple-950 text-purple-600"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i></span>
         </div>
-        <div id="kpi-completed-kits" class="text-2xl font-black font-mono mt-1 text-purple-700 dark:text-purple-400">0</div>
-        <div id="kpi-open-issues-sub" class="text-[11px] font-medium text-slate-600 dark:text-slate-400 mt-0.5">0 open issues</div>
+        <div id="kpi-completed-kits" class="text-2xl font-black font-mono mt-1 text-purple-600 dark:text-purple-400">0</div>
+        <div id="kpi-open-issues-sub" class="text-[11px] text-slate-500 mt-0.5">0 open issues</div>
       </div>
     </section>
 
@@ -307,8 +339,8 @@
           </div>
         </div>
 
-        <div class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-          Priority sorted by <span class="font-mono font-bold text-slate-800 dark:text-slate-100">ETD vs PC Date</span> → Door Code → Parent/Child
+        <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+          Priority sorted by <span class="font-mono font-bold text-slate-700 dark:text-slate-200">ETD vs PC Date</span> → Door Code → Parent/Child
         </div>
       </div>
 
@@ -485,28 +517,129 @@
     </section>
 
     <!-- ==================== TAB 3: SHOP-FLOOR ENTRY & LOG ==================== -->
-    <section id="tab-panel-entry" class="hidden">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-xs">
-          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
-            <div>
-              <h2 class="text-base sm:text-lg font-extrabold">Shop-Floor Movement Entry (IN / OUT / SCRAP)</h2>
-              <p class="text-xs text-slate-500">Validates routing sequence, upstream WIP balance, and child kit readiness.</p>
+    <section id="tab-panel-entry" class="hidden space-y-4">
+      <!-- Touchpad Dual-QR Auto-Receive Console -->
+      <div id="touchpad-receiver-panel" class="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 border-2 border-sky-500/60 shadow-lg space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-sky-600 flex items-center justify-center shrink-0 shadow">
+              <i data-lucide="qr-code" class="w-6 h-6 text-white"></i>
             </div>
-            <label class="inline-flex items-center gap-2 bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 px-3 py-1.5 rounded-xl cursor-pointer">
-              <input type="checkbox" id="entry-override" class="rounded text-amber-600 w-4 h-4" />
-              <span class="text-xs font-extrabold text-amber-800 dark:text-amber-300">Supervisor Override</span>
-            </label>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 class="text-base sm:text-lg font-black tracking-tight">Touchpad Dual-QR Auto-Receiver</h2>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">AUTO-SWITCH &amp; AUTO-POST</span>
+              </div>
+              <p class="text-xs text-slate-300">Scan <strong>QR 1 (Part/Info)</strong> to lock Part &amp; Line, then scan <strong>QR 2 (Qty Scan)</strong> to auto-post directly into Shop-Floor Movement.</p>
+            </div>
           </div>
 
-          <form id="entry-form" class="space-y-4 mt-4 text-xs">
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="inline-flex items-center gap-2 bg-slate-800 border border-slate-700 px-3 py-2 rounded-xl cursor-pointer select-none">
+              <input type="checkbox" id="qr-auto-submit-toggle" checked class="rounded text-emerald-500 w-4 h-4" />
+              <span class="text-xs font-extrabold text-emerald-300">Auto-Post on Scan / Tap</span>
+            </label>
+            <button type="button" id="btn-start-touchpad-cam" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold shadow cursor-pointer">
+              <i data-lucide="camera" class="w-4 h-4"></i>
+              <span>Start Camera</span>
+            </button>
+            <button type="button" id="btn-stop-touchpad-cam" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shadow cursor-pointer">
+              <i data-lucide="camera-off" class="w-4 h-4"></i>
+              <span>Stop Camera</span>
+            </button>
+            <button type="button" id="btn-close-receiver-panel" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-extrabold shadow cursor-pointer">
+              <i data-lucide="x" class="w-4 h-4"></i>
+              <span>Close Receiver Panel</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Touchpad Camera Container -->
+        <div id="touchpad-cam-wrapper" class="hidden rounded-2xl bg-slate-950 border border-slate-700 p-3 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span id="touchpad-cam-status" class="font-mono font-bold text-sky-300">Camera Ready</span>
+            <button type="button" id="btn-close-cam-box" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:text-white font-bold cursor-pointer">Close Camera</button>
+          </div>
+          <div id="touchpad-qr-reader" class="max-w-sm mx-auto rounded-xl overflow-hidden bg-black"></div>
+        </div>
+
+        <!-- Quick Touchpad Operator Chips & Direction Toggle -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
+          <div class="lg:col-span-7 space-y-1.5">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">1. Tap Operator / Supervisor Badge</div>
+            <div class="flex flex-wrap gap-1.5" id="touch-operator-chips">
+              <button type="button" data-op-name="Supervisor" class="op-chip-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 cursor-pointer">Supervisor</button>
+              <button type="button" data-op-name="Abel" class="op-chip-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-sky-600 border border-sky-400 text-white cursor-pointer">Abel</button>
+              <button type="button" data-op-name="L1-L4 Mill Op" class="op-chip-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 cursor-pointer">L1–L4 Mill Op</button>
+              <button type="button" data-op-name="L5-L6 CNC/Polish" class="op-chip-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 cursor-pointer">L5–L6 CNC/Polish</button>
+              <button type="button" data-op-name="L7-L8 QC/Pack" class="op-chip-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 cursor-pointer">L7–L8 QC/Pack</button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 space-y-1.5">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">2. Tap Movement Direction (Posts QR 1 Immediately if Staged)</div>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-dir="IN" data-kiosk-dir="true" class="entry-dir-btn py-2.5 rounded-xl text-xs font-black border-2 border-sky-500 bg-sky-600 text-white cursor-pointer">IN (Receive)</button>
+              <button type="button" data-dir="OUT" data-kiosk-dir="true" class="entry-dir-btn py-2.5 rounded-xl text-xs font-black border-2 border-slate-700 bg-slate-800 text-slate-200 cursor-pointer">OUT (Done)</button>
+              <button type="button" data-dir="SCRAP" data-kiosk-dir="true" class="entry-dir-btn py-2.5 rounded-xl text-xs font-black border-2 border-slate-700 bg-slate-800 text-slate-200 cursor-pointer">SCRAP</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Always-Ready Touchpad Scanner Input + Simulate QR Buttons -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-center bg-slate-950/90 p-3 rounded-xl border border-slate-800">
+          <div class="lg:col-span-7 relative">
+            <i data-lucide="scan" class="w-4 h-4 text-sky-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="touchpad-qr-wedge-input" autocomplete="off" placeholder="Touchpad QR Scanner Input (Bluetooth/USB scanner auto-types here & presses Enter)..." class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-900 border border-sky-500/50 text-xs font-mono text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-400" />
+          </div>
+          <div class="lg:col-span-5 flex flex-wrap items-center justify-end gap-2">
+            <button type="button" id="btn-sim-qr1" class="px-3 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold cursor-pointer">
+              Simulate QR 1 (Info)
+            </button>
+            <button type="button" data-sim-qty="1" class="btn-sim-qr2-preset px-2.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold cursor-pointer">
+              QR 2 (+1)
+            </button>
+            <button type="button" data-sim-qty="5" class="btn-sim-qr2-preset px-2.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold cursor-pointer">
+              QR 2 (+5)
+            </button>
+            <button type="button" data-sim-qty="10" class="btn-sim-qr2-preset px-2.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold cursor-pointer">
+              QR 2 (+10)
+            </button>
+            <button type="button" id="btn-reset-qr-sim" class="px-2.5 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-600 text-xs font-extrabold cursor-pointer">
+              Reset QR
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 1 & Step 2 Live Receipt Status Badges -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+          <div id="qr-step1-badge" class="p-3 rounded-xl bg-slate-800/80 border border-slate-700 flex items-center justify-between gap-2">
+            <span class="font-mono font-black text-sky-400 shrink-0">STEP 1 • QR 1:</span>
+            <span id="qr-step1-text" class="font-mono text-slate-300 truncate">Waiting for QR 1 scan...</span>
+          </div>
+          <div id="qr-step2-badge" class="p-3 rounded-xl bg-slate-800/80 border border-slate-700 flex items-center justify-between gap-2">
+            <span class="font-mono font-black text-emerald-400 shrink-0">STEP 2 • QR 2:</span>
+            <span id="qr-step2-text" class="font-mono text-slate-300 truncate">Waiting for QR 2 scan...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Manual / Touchpad Shop-Floor Movement Entry & Live Log Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Shop-Floor Movement Entry Form -->
+        <div class="lg:col-span-6 bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3.5">
+          <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+            <div>
+              <h2 class="text-base font-extrabold">Shop-Floor Movement Entry</h2>
+              <p class="text-xs text-slate-500">Strict routing sequence &amp; upstream WIP verification enabled.</p>
+            </div>
+            <span id="entry-route-info" class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-sky-700 dark:text-sky-400">Route: -</span>
+          </div>
+
+          <form id="entry-form" class="space-y-3 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label class="block font-bold text-slate-500 mb-1">Operator</label>
-                <input type="text" id="entry-operator" required value="Abel" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-bold" />
-              </div>
-              <div>
-                <label class="block font-bold text-slate-500 mb-1">Project</label>
+                <label class="block font-bold text-slate-500 mb-1">Project Filter</label>
                 <select id="entry-project" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-extrabold">
                   <option value="ALL">All Projects</option>
                   <option value="KSN">KSN</option>
@@ -520,99 +653,103 @@
             </div>
 
             <div>
-              <label class="block font-bold text-slate-500 mb-1">Part Tag (Parent or Child)</label>
-              <select id="entry-part" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 font-mono font-bold"></select>
+              <label class="block font-bold text-slate-500 mb-1">Part Tag (Parent / Child)</label>
+              <select id="entry-part" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-mono font-bold"></select>
             </div>
 
             <div>
-              <div class="flex items-center justify-between mb-1.5">
-                <label class="block font-bold text-slate-500">Select Production Line (L1–L8)</label>
-                <span id="entry-route-info" class="font-mono font-bold text-sky-600">Route: -</span>
-              </div>
-              <div id="entry-line-buttons" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+              <label class="block font-bold text-slate-500 mb-1">Production Line (L1–L8)</label>
+              <div id="entry-line-buttons" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5"></div>
             </div>
 
-            <div class="rounded-2xl bg-slate-900 text-white p-3.5 border border-slate-800 space-y-2">
-              <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
-                <div class="bg-slate-800 rounded-xl p-2">
-                  <div class="text-[10px] text-slate-400">Target</div>
-                  <div id="entry-stat-target" class="font-mono font-black text-sm">0</div>
-                </div>
-                <div class="bg-slate-800 rounded-xl p-2">
-                  <div class="text-[10px] text-slate-400">Upstream Avail</div>
-                  <div id="entry-stat-upstream" class="font-mono font-black text-sm text-sky-400">0</div>
-                </div>
-                <div class="bg-slate-800 rounded-xl p-2">
-                  <div class="text-[10px] text-slate-400">Line IN</div>
-                  <div id="entry-stat-in" class="font-mono font-black text-sm text-indigo-300">0</div>
-                </div>
-                <div class="bg-slate-800 rounded-xl p-2">
-                  <div class="text-[10px] text-slate-400">Line OUT</div>
-                  <div id="entry-stat-out" class="font-mono font-black text-sm text-emerald-400">0</div>
-                </div>
-                <div class="col-span-2 sm:col-span-1 bg-slate-800 rounded-xl p-2 border border-amber-500/40">
-                  <div class="text-[10px] text-amber-300">Line WIP BAL</div>
-                  <div id="entry-stat-bal" class="font-mono font-black text-sm text-amber-400">0</div>
-                </div>
-              </div>
-              <div id="entry-validation-text" class="text-xs font-semibold text-sky-300">Select part, line, direction, and quantity.</div>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-dir="IN" class="entry-dir-btn py-2.5 rounded-xl font-extrabold border-2 border-sky-500 bg-sky-600 text-white cursor-pointer">IN</button>
+              <button type="button" data-dir="OUT" class="entry-dir-btn py-2.5 rounded-xl font-extrabold border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 cursor-pointer">OUT</button>
+              <button type="button" data-dir="SCRAP" class="entry-dir-btn py-2.5 rounded-xl font-extrabold border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 cursor-pointer">SCRAP</button>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
-              <div class="sm:col-span-6">
-                <label class="block font-bold text-slate-500 mb-1">Direction</label>
-                <div class="grid grid-cols-3 gap-1.5">
-                  <button type="button" data-dir="IN" class="entry-dir-btn py-2.5 rounded-xl font-extrabold border-2 border-sky-600 bg-sky-600 text-white cursor-pointer">IN</button>
-                  <button type="button" data-dir="OUT" class="entry-dir-btn py-2.5 rounded-xl font-extrabold border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 cursor-pointer">OUT</button>
-                  <button type="button" data-dir="SCRAP" class="entry-dir-btn py-2.5 rounded-xl font-extrabold border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 cursor-pointer">SCRAP</button>
+            <!-- Live Line Stats Preview -->
+            <div class="grid grid-cols-5 gap-1.5 p-2.5 rounded-xl bg-slate-900 text-white font-mono text-center">
+              <div>
+                <div class="text-[9px] text-slate-400">TARGET</div>
+                <div id="entry-stat-target" class="font-black text-sm">0</div>
+              </div>
+              <div>
+                <div class="text-[9px] text-slate-400">AVAIL</div>
+                <div id="entry-stat-upstream" class="font-black text-sm text-sky-400">0</div>
+              </div>
+              <div>
+                <div class="text-[9px] text-slate-400">LINE IN</div>
+                <div id="entry-stat-in" class="font-black text-sm">0</div>
+              </div>
+              <div>
+                <div class="text-[9px] text-slate-400">LINE OUT</div>
+                <div id="entry-stat-out" class="font-black text-sm text-emerald-400">0</div>
+              </div>
+              <div>
+                <div class="text-[9px] text-slate-400">WIP BAL</div>
+                <div id="entry-stat-bal" class="font-black text-sm text-amber-400">0</div>
+              </div>
+            </div>
+            <div id="entry-validation-text" class="text-xs font-semibold text-emerald-500">Ready for entry.</div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block font-bold text-slate-500 mb-1">Quantity (pcs)</label>
+                <div class="flex items-center gap-1.5">
+                  <input type="number" id="entry-qty" min="1" required placeholder="0" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-mono font-black text-sm" />
+                  <button type="button" id="btn-fill-max-qty" class="px-2.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 font-extrabold text-[11px] shrink-0 cursor-pointer">Max</button>
+                </div>
+                <div class="flex flex-wrap gap-1 mt-1.5">
+                  <button type="button" data-qty-add="1" class="touch-qty-btn px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-mono font-bold text-[11px] cursor-pointer">+1</button>
+                  <button type="button" data-qty-add="5" class="touch-qty-btn px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-mono font-bold text-[11px] cursor-pointer">+5</button>
+                  <button type="button" data-qty-add="10" class="touch-qty-btn px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-mono font-bold text-[11px] cursor-pointer">+10</button>
+                  <button type="button" id="btn-touch-clear-qty" class="px-2 py-1 rounded-lg bg-rose-50 dark:bg-rose-950 text-rose-600 font-bold text-[11px] cursor-pointer">Clear</button>
                 </div>
               </div>
-              <div class="sm:col-span-6">
-                <div class="flex items-center justify-between mb-1">
-                  <label class="block font-bold text-slate-500">Quantity</label>
-                  <button type="button" id="btn-fill-max-qty" class="text-[11px] font-extrabold text-sky-600 hover:underline cursor-pointer">Max Valid</button>
+
+              <div class="space-y-2">
+                <div>
+                  <label class="block font-bold text-slate-500 mb-1">Operator / Supervisor</label>
+                  <input type="text" id="entry-operator" required value="Abel" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-bold" />
                 </div>
-                <input type="number" id="entry-qty" min="1" required placeholder="Qty" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-mono font-black text-sm" />
+                <div>
+                  <label class="block font-bold text-slate-500 mb-1">Remarks</label>
+                  <input type="text" id="entry-remarks" placeholder="Optional batch note..." class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2" />
+                </div>
               </div>
             </div>
 
-            <div>
-              <input type="text" id="entry-remarks" placeholder="Optional remarks..." class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2" />
-            </div>
-
-            <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-extrabold text-sm shadow transition cursor-pointer">
-              Submit Shop-Floor Movement
+            <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow transition cursor-pointer">
+              Commit Movement to Shop-Floor Log
             </button>
           </form>
         </div>
 
-        <!-- Movement Log -->
-        <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col">
-          <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
-            <div>
-              <h3 class="text-base font-extrabold">Shop-Floor Movement Log</h3>
-              <p class="text-xs text-slate-500">Undo reverses WIP impact immediately.</p>
+        <!-- Shop-Floor Movement Log -->
+        <div class="lg:col-span-6 bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-extrabold">Shop-Floor Movement Log</h2>
+              <span id="log-count-pill" class="px-2.5 py-0.5 rounded-full bg-sky-600 text-white font-mono text-xs font-black">0</span>
             </div>
-            <span id="log-count-pill" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-mono text-xs font-bold">0</span>
+            <input type="text" id="log-filter-input" placeholder="Filter tag, line, operator..." class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs" />
           </div>
-          <div class="mt-3">
-            <input type="text" id="log-filter-input" placeholder="Filter by project, door, part, line, operator..." class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs" />
-          </div>
-          <div id="log-list-container" class="mt-3 space-y-2 max-h-[520px] overflow-y-auto pr-1 flex-1"></div>
+          <div id="log-list-container" class="space-y-2 max-h-[540px] overflow-y-auto pr-1"></div>
         </div>
       </div>
     </section>
 
     <!-- ==================== TAB 4: LINE KPIs & CONWIP ==================== -->
-    <section id="tab-panel-kpi" class="hidden space-y-4">
+    <section id="tab-panel-kpi" class="hidden">
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-base sm:text-lg font-extrabold">Line KPIs &amp; CONWIP Bottleneck Monitor (L1–L8)</h2>
-            <p class="text-xs text-slate-500">Edit CONWIP limits inline to detect bottlenecks and compare Shift OUT vs. Live WIP.</p>
+            <h2 class="text-base sm:text-lg font-extrabold">Line KPIs &amp; CONWIP Bottleneck Control (L1–L8)</h2>
+            <p class="text-xs text-slate-500">Monitor daily shift throughput, scrap %, live WIP balance, and CONWIP limits.</p>
           </div>
           <div class="flex items-center gap-2 text-xs">
-            <label for="kpi-date-input" class="font-bold text-slate-500">PC Shift Date:</label>
+            <label for="kpi-date-input" class="font-bold text-slate-500">Shift Date:</label>
             <input type="date" id="kpi-date-input" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 font-mono font-bold" />
           </div>
         </div>
@@ -622,16 +759,16 @@
             <thead>
               <tr class="bg-slate-900 text-white uppercase text-[11px]">
                 <th class="py-3 px-3 rounded-tl-xl">Line</th>
-                <th class="py-3 px-3">Process</th>
+                <th class="py-3 px-3">Workstation</th>
                 <th class="py-3 px-3 text-right">Shift IN</th>
                 <th class="py-3 px-3 text-right">Shift OUT</th>
-                <th class="py-3 px-3 text-right">Shift SCRAP</th>
+                <th class="py-3 px-3 text-right">Scrap</th>
                 <th class="py-3 px-3 text-right">Scrap %</th>
-                <th class="py-3 px-3 text-right">Live WIP Bal</th>
+                <th class="py-3 px-3 text-right">Live WIP</th>
                 <th class="py-3 px-3 text-center">Active Batches</th>
                 <th class="py-3 px-3 text-center">CONWIP Limit</th>
-                <th class="py-3 px-3">Shift OUT vs Live WIP</th>
-                <th class="py-3 px-3 rounded-tr-xl">Health Status</th>
+                <th class="py-3 px-3">Load Bar</th>
+                <th class="py-3 px-3 rounded-tr-xl">Status</th>
               </tr>
             </thead>
             <tbody id="kpi-line-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
@@ -641,46 +778,37 @@
     </section>
 
     <!-- ==================== TAB 5: COMPLETED & DELIVERED ==================== -->
-    <section id="tab-panel-completed" class="hidden space-y-4">
+    <section id="tab-panel-completed" class="hidden">
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-base sm:text-lg font-extrabold">Completed &amp; Delivered Archive</h2>
-            <p class="text-xs text-slate-500">Items marked DELIVERED or COMPLETED are moved out of the active list automatically. Reopen or delete rows when ready.</p>
+            <h2 class="text-base sm:text-lg font-extrabold">Completed &amp; Delivered Kits Archive</h2>
+            <p class="text-xs text-slate-500">Reopen completed kits back to active WIP or purge archived records.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-xs">
-            <button type="button" id="btn-delete-selected-completed" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold cursor-pointer">
-              Delete Selected
-            </button>
-            <button type="button" id="btn-purge-all-completed" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold cursor-pointer">
-              Purge All Completed
-            </button>
+            <select id="completed-filter-project" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-bold">
+              <option value="ALL">All Projects</option>
+              <option value="KSN">KSN</option>
+              <option value="BIYADHO">BIYADHO</option>
+            </select>
+            <input type="text" id="completed-search" placeholder="Search completed door, DO..." class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2" />
+            <button type="button" id="btn-delete-selected-completed" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold cursor-pointer">Delete Selected</button>
+            <button type="button" id="btn-purge-all-completed" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold cursor-pointer">Purge All Archived</button>
           </div>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2 text-xs">
-          <select id="completed-filter-project" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-extrabold">
-            <option value="ALL">All Projects</option>
-            <option value="KSN">KSN</option>
-            <option value="BIYADHO">BIYADHO</option>
-          </select>
-          <input type="text" id="completed-search" placeholder="Search door code, part tag, area, DO/remarks..." class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 min-w-[240px]" />
         </div>
 
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
             <thead>
               <tr class="bg-slate-900 text-white uppercase text-[11px]">
-                <th class="py-3 px-3 rounded-tl-xl w-10 text-center">
-                  <input type="checkbox" id="completed-select-all" class="rounded cursor-pointer" />
-                </th>
+                <th class="py-3 px-3 text-center rounded-tl-xl"><input type="checkbox" id="completed-select-all" class="rounded cursor-pointer" /></th>
                 <th class="py-3 px-3">Project / Area</th>
-                <th class="py-3 px-3">Door Code &amp; Part Tag</th>
+                <th class="py-3 px-3">Door &amp; Part Tag</th>
                 <th class="py-3 px-3">Level &amp; Spec</th>
-                <th class="py-3 px-3 text-right">Target / Done</th>
+                <th class="py-3 px-3 text-right">Delivered Qty</th>
                 <th class="py-3 px-3">ETD / Delivered Date</th>
-                <th class="py-3 px-3">Status / DO Ref</th>
-                <th class="py-3 px-3 rounded-tr-xl text-center">Actions</th>
+                <th class="py-3 px-3">Archive Status &amp; DO</th>
+                <th class="py-3 px-3 text-center rounded-tr-xl">Actions</th>
               </tr>
             </thead>
             <tbody id="completed-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
@@ -694,11 +822,11 @@
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-base sm:text-lg font-extrabold">Issues &amp; Solutions Tracker</h2>
-            <p class="text-xs text-slate-500">Log shop-floor issues and corrective solutions across KSN &amp; BIYADHO.</p>
+            <h2 class="text-base sm:text-lg font-extrabold">Production Issues &amp; Engineering Solutions</h2>
+            <p class="text-xs text-slate-500">Track bottlenecks, drawing clarifications, timber defects, and corrective actions.</p>
           </div>
-          <button type="button" id="btn-open-issue-modal" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold shadow cursor-pointer">
-            <i data-lucide="plus" class="w-4 h-4"></i>
+          <button type="button" id="btn-open-issue-modal" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold shadow cursor-pointer">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
             <span>Add Issue</span>
           </button>
         </div>
@@ -707,14 +835,14 @@
           <table class="w-full text-left border-collapse text-xs">
             <thead>
               <tr class="bg-slate-900 text-white uppercase text-[11px]">
-                <th class="py-3 px-3 rounded-tl-xl w-14">No.</th>
-                <th class="py-3 px-3 w-24">Project</th>
-                <th class="py-3 px-3 w-32">Door Code</th>
-                <th class="py-3 px-3 w-20">Line</th>
-                <th class="py-3 px-3">ISSUE</th>
-                <th class="py-3 px-3">SOLUTION</th>
-                <th class="py-3 px-3 w-28">Status</th>
-                <th class="py-3 px-3 rounded-tr-xl text-center w-28">Actions</th>
+                <th class="py-3 px-3 rounded-tl-xl">#</th>
+                <th class="py-3 px-3">Project</th>
+                <th class="py-3 px-3">Door Code</th>
+                <th class="py-3 px-3">Line</th>
+                <th class="py-3 px-3">Issue Description</th>
+                <th class="py-3 px-3">Solution / Corrective Action</th>
+                <th class="py-3 px-3">Status</th>
+                <th class="py-3 px-3 text-center rounded-tr-xl">Actions</th>
               </tr>
             </thead>
             <tbody id="issues-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
@@ -725,23 +853,30 @@
 
     <!-- ==================== TAB 7: QR ROUTING CARDS & IMPORT/EXPORT ==================== -->
     <section id="tab-panel-qr" class="hidden space-y-4">
-      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3 no-print">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3 no-print">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-base sm:text-lg font-extrabold">QR Routing Traveler Cards &amp; Excel / CSV Import-Export</h2>
-            <p class="text-xs text-slate-500">Dual-QR cards: <strong>QR 1 (Part/Info)</strong> encodes part name, tag, spec, line, ETD, project, area, route &amp; level; <strong>QR 2 (Qty Scan)</strong> encodes quick quantity entry.</p>
+            <h2 class="text-base sm:text-lg font-extrabold">Dual-QR Routing Traveler Cards &amp; Excel/CSV Import/Export</h2>
+            <p class="text-xs text-slate-500">Generate printable traveler cards with QR 1 (Info + Area + ETD) and bottom QR 2 (+1, +5, +10 pcs) scan badges.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-xs">
-            <button type="button" id="btn-export-xlsx" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">Export .XLSX</button>
-            <button type="button" id="btn-export-csv" class="px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold cursor-pointer">Export .CSV</button>
-            <label class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold cursor-pointer">
-              <span>Import .XLSX / .CSV</span>
-              <input type="file" id="import-file-input" accept=".xlsx,.xls,.csv" class="hidden" />
-            </label>
-            <button type="button" id="btn-print-qr" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold shadow cursor-pointer">
+            <button type="button" id="btn-print-qr" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold shadow cursor-pointer">
               <i data-lucide="printer" class="w-4 h-4"></i>
               <span>Print Cards</span>
             </button>
+            <button type="button" id="btn-export-xlsx" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+              <span>Export XLSX</span>
+            </button>
+            <button type="button" id="btn-export-csv" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold cursor-pointer">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>Export CSV</span>
+            </button>
+            <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold cursor-pointer">
+              <i data-lucide="upload" class="w-4 h-4"></i>
+              <span>Import BOM</span>
+              <input type="file" id="import-file-input" accept=".xlsx,.xls,.csv" class="hidden" />
+            </label>
           </div>
         </div>
 
@@ -755,16 +890,6 @@
             <select id="qr-mode-select" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 font-bold">
               <option value="KIT">Door Kit Traveler (Parent + Children)</option>
               <option value="PART">Individual Part Tag Cards</option>
-            </select>
-            <select id="qr-default-line" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 font-mono font-bold">
-              <option value="L1">Line: L1 Rough Mill</option>
-              <option value="L2">Line: L2 Moulder</option>
-              <option value="L3">Line: L3 Sanding</option>
-              <option value="L4">Line: L4 Lamination</option>
-              <option value="L5">Line: L5 Boring</option>
-              <option value="L6">Line: L6 Polishing</option>
-              <option value="L7">Line: L7 QC</option>
-              <option value="L8">Line: L8 Packing</option>
             </select>
             <button type="button" id="btn-qr-select-all" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold cursor-pointer">Select All</button>
             <button type="button" id="btn-qr-clear-all" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold cursor-pointer">Clear Selection</button>
@@ -912,6 +1037,31 @@
           <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold cursor-pointer">Save</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: GOOGLE SITES EMBED GUIDE ==================== -->
+  <div id="gsites-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 no-print">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
+        <h3 class="text-sm font-extrabold">Google Sites Embed Instructions (Insert → Embed → Embed code)</h3>
+        <button type="button" id="btn-close-gsites" class="p-1 rounded-lg bg-slate-800 text-slate-300 hover:text-white cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-4 space-y-3 text-xs leading-relaxed">
+        <p class="text-slate-600 dark:text-slate-300">
+          This standalone <span class="font-mono font-bold">index.html</span> runs both directly on a PC/tablet browser and inside a <strong>Google Sites</strong> <span class="font-mono font-bold">&lt;iframe&gt;</span> without relying on blocked popups or external timezone APIs.
+        </p>
+        <ol class="list-decimal list-inside space-y-1.5 text-slate-700 dark:text-slate-200 font-medium">
+          <li>Open your page in <strong>Google Sites</strong> and select <strong>Insert → Embed → Embed code</strong>.</li>
+          <li>Paste the entire contents of this single <span class="font-mono font-bold">index.html</span> file into the embed box and click <strong>Next → Insert</strong>.</li>
+          <li>Drag the embedded frame handles to full page width and height for comfortable touchpad QR scanning.</li>
+        </ol>
+        <div class="flex justify-end pt-2">
+          <button type="button" id="btn-ok-gsites" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold cursor-pointer">Got It</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1261,6 +1411,11 @@
 
       // ==================== STATE & STORAGE ====================
       let memoryFallback = null;
+      let html5QrScanner = null;
+      let lastScannedRaw = '';
+      let lastScannedTime = 0;
+      let globalWedgeBuffer = '';
+      let globalWedgeLastTs = 0;
 
       let state = {
         bom: [],
@@ -1274,7 +1429,9 @@
           entryDir: 'IN',
           pcDateOverride: '',
           selectedQrDoors: ['KSN-01', 'BIYADHO-01', 'BIYADHO-02', 'BIYADHO-06'],
-          selectedCompletedDoors: []
+          selectedCompletedDoors: [],
+          stagedQrInfo: null,
+          receiverPanelOpen: true
         }
       };
 
@@ -1321,9 +1478,10 @@
 
       function clearAllShopFloorLogs() {
         state.transactions = [];
+        resetQrReceiverState(true);
         persistState();
         refreshAllViews();
-        showToast('Cleared all shop-floor movement logs. All L1–L8 counts are 0.', 'warning');
+        showToast('Cleared all shop-floor movement logs and reset QR receiver.', 'warning');
       }
 
       function resetToOfficial24Bom() {
@@ -1333,11 +1491,12 @@
         state.conwipLimits = getDefaultConwipMap();
         state.ui.pcDateOverride = '';
         state.ui.selectedCompletedDoors = [];
+        resetQrReceiverState(true);
         const overrideEl = document.getElementById('pc-date-override');
         if (overrideEl) overrideEl.value = '';
         persistState();
         refreshAllViews();
-        showToast('Reset to Official 24-Item BOM with empty logs and empty issues.', 'success');
+        showToast('Reset to Official 24-Item BOM with empty logs and reset QR state.', 'success');
       }
 
       function showToast(msg, type) {
@@ -1364,6 +1523,39 @@
         setTimeout(() => {
           if (toast.parentNode) toast.remove();
         }, 4200);
+      }
+
+      function beepScan(ok) {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = ok ? 880 : 280;
+          gain.gain.value = 0.08;
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          setTimeout(() => {
+            osc.stop();
+            ctx.close();
+          }, ok ? 120 : 250);
+        } catch (_e) {
+          // Ignore audio restriction on locked tablets
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function escapeAttr(str) {
+        return escapeHtml(str);
       }
 
       // ==================== ETD PRIORITY & WIP ENGINE ====================
@@ -1560,7 +1752,692 @@
         return rows;
       }
 
-      // ==================== KPI RENDER ====================
+      // ==================== TOUCHPAD DUAL-QR AUTO-RECEIVER ====================
+      function parseQrPayload(rawText) {
+        const str = String(rawText || '').trim();
+        if (!str) return null;
+
+        if (str.startsWith('{') && str.endsWith('}')) {
+          try {
+            return JSON.parse(str);
+          } catch (_e) {
+            return null;
+          }
+        }
+
+        const parts = str.split('|').map((s) => s.trim());
+        if (parts.length >= 2) {
+          const head = parts[0].toUpperCase();
+          if (head === 'INFO' || head === 'PART_INFO') {
+            return {
+              type: 'PART_INFO',
+              tag: parts[1],
+              line: parts[2] || '',
+              area: parts[3] || '',
+              etd: parts[4] || ''
+            };
+          }
+          if (head === 'QTY' || head === 'QTY_SCAN') {
+            const parsedQty = Number(parts[3] !== undefined && parts[3] !== '' ? parts[3] : parts[2]);
+            return { type: 'QTY_SCAN', tag: parts[1], line: parts[3] ? parts[2] : '', qty: parsedQty || 1 };
+          }
+        }
+
+        const foundPart = state.bom.find((b) => b.part_tag.toUpperCase() === str.toUpperCase());
+        if (foundPart) {
+          return {
+            type: 'PART_INFO',
+            tag: foundPart.part_tag,
+            door_code: foundPart.door_code,
+            project: foundPart.project,
+            line: parseRoutingList(foundPart.routing_path)[0] || 'L1',
+            etd: foundPart.etd,
+            area: foundPart.area,
+            route: foundPart.routing_path,
+            level: foundPart.level,
+            partName: foundPart.part_desc
+          };
+        }
+
+        return null;
+      }
+
+      function applyPartSelectionToEntryForm(partObj, preferredLine) {
+        const projSel = document.getElementById('entry-project');
+        if (projSel) {
+          projSel.value = 'ALL';
+          populateEntryDoors();
+        }
+        const doorSel = document.getElementById('entry-door');
+        if (doorSel && Array.from(doorSel.options).some((o) => o.value === partObj.door_code)) {
+          doorSel.value = partObj.door_code;
+          populateEntryParts();
+        }
+        const partSel = document.getElementById('entry-part');
+        if (partSel && Array.from(partSel.options).some((o) => o.value === partObj.tag)) {
+          partSel.value = partObj.tag;
+        }
+        const route = parseRoutingList(partObj.route || '');
+        if (preferredLine && LINES.some((l) => l.id === preferredLine)) {
+          state.ui.entryLine = preferredLine;
+        } else if (route.length > 0 && !route.includes(state.ui.entryLine)) {
+          state.ui.entryLine = route[0];
+        }
+        renderEntryLineButtons();
+        updateEntryPreview();
+      }
+
+      function setReceiverPanelOpen(isOpen) {
+        state.ui.receiverPanelOpen = Boolean(isOpen);
+        const panel = document.getElementById('touchpad-receiver-panel');
+        const toggleBtn = document.getElementById('btn-global-go-entry');
+        if (panel) {
+          panel.classList.toggle('hidden', !state.ui.receiverPanelOpen);
+        }
+        if (toggleBtn) {
+          toggleBtn.innerHTML = state.ui.receiverPanelOpen
+            ? '<i data-lucide="panel-top-close" class="w-3.5 h-3.5"></i><span>Close Receiver Panel</span>'
+            : '<i data-lucide="scan-line" class="w-3.5 h-3.5"></i><span>Open Receiver Panel</span>';
+        }
+        if (!state.ui.receiverPanelOpen) {
+          stopTouchpadCameraScanner();
+        } else if (state.ui.activeTab === 'entry') {
+          const wedge = document.getElementById('touchpad-qr-wedge-input');
+          if (wedge) wedge.focus();
+        }
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }
+
+      function resetQrReceiverState(silent) {
+        state.ui.stagedQrInfo = null;
+        lastScannedRaw = '';
+        lastScannedTime = 0;
+
+        const wedgeInput = document.getElementById('touchpad-qr-wedge-input');
+        if (wedgeInput) wedgeInput.value = '';
+
+        const qtyInput = document.getElementById('entry-qty');
+        if (qtyInput) qtyInput.value = '';
+
+        const remarksInput = document.getElementById('entry-remarks');
+        if (remarksInput) remarksInput.value = '';
+
+        const step1Badge = document.getElementById('qr-step1-badge');
+        const step1Text = document.getElementById('qr-step1-text');
+        if (step1Badge) {
+          step1Badge.className = 'p-3 rounded-xl bg-slate-800/80 border border-slate-700 flex items-center justify-between gap-2';
+        }
+        if (step1Text) {
+          step1Text.textContent = 'Waiting for QR 1 scan...';
+        }
+
+        const step2Badge = document.getElementById('qr-step2-badge');
+        const step2Text = document.getElementById('qr-step2-text');
+        if (step2Badge) {
+          step2Badge.className = 'p-3 rounded-xl bg-slate-800/80 border border-slate-700 flex items-center justify-between gap-2';
+        }
+        if (step2Text) {
+          step2Text.textContent = 'Waiting for QR 2 scan...';
+        }
+
+        const globalStatus = document.getElementById('global-touchpad-status');
+        if (globalStatus) {
+          globalStatus.textContent = 'Ready — Scan QR 1 (Info) or QR 2 (Qty) from any tab';
+        }
+
+        updateEntryPreview();
+        if (!silent) {
+          showToast('QR receiver & simulation state reset.', 'info');
+        }
+      }
+
+      function handleTouchpadQrReceive(rawText, isSimulated) {
+        const nowMs = Date.now();
+        if (!isSimulated && rawText === lastScannedRaw && (nowMs - lastScannedTime) < 1200) {
+          return;
+        }
+        lastScannedRaw = rawText;
+        lastScannedTime = nowMs;
+
+        if (state.ui.activeTab !== 'entry') {
+          switchTab('entry');
+        }
+        if (!state.ui.receiverPanelOpen) {
+          setReceiverPanelOpen(true);
+        }
+
+        const payload = parseQrPayload(rawText);
+        if (!payload) {
+          beepScan(false);
+          showToast('Unrecognized QR code format.', 'error');
+          return;
+        }
+
+        const tag = String(payload.tag || payload.part_tag || '').trim().toUpperCase();
+        const bomRow = state.bom.find((b) => b.part_tag.toUpperCase() === tag);
+        if (!bomRow) {
+          beepScan(false);
+          showToast(`Part tag "${tag}" not found in Master BOM.`, 'error');
+          return;
+        }
+
+        const scanLine = String(payload.line || '').trim().toUpperCase();
+        const autoSubmit = document.getElementById('qr-auto-submit-toggle')?.checked ?? true;
+        const globalStatus = document.getElementById('global-touchpad-status');
+        const op = document.getElementById('entry-operator')?.value || 'Supervisor / Worker';
+
+        if (payload.type === 'PART_INFO') {
+          const resolvedLine = (scanLine && LINES.some((l) => l.id === scanLine))
+            ? scanLine
+            : (parseRoutingList(bomRow.routing_path)[0] || 'L1');
+          const resolvedArea = (payload.area && payload.area !== 'NA') ? payload.area : (bomRow.area || 'NA');
+          const resolvedEtd = (payload.etd && payload.etd !== 'NA') ? payload.etd : (bomRow.etd || 'NA');
+
+          state.ui.stagedQrInfo = {
+            tag: bomRow.part_tag,
+            door_code: bomRow.door_code,
+            project: bomRow.project,
+            line: resolvedLine,
+            etd: resolvedEtd,
+            area: resolvedArea,
+            route: bomRow.routing_path,
+            level: bomRow.level,
+            partName: bomRow.part_desc
+          };
+
+          applyPartSelectionToEntryForm(state.ui.stagedQrInfo, resolvedLine);
+
+          const defaultQty = Number(payload.qty || payload.target_qty) || 1;
+          const qtyInput = document.getElementById('entry-qty');
+          const remarksInput = document.getElementById('entry-remarks');
+          if (qtyInput) {
+            qtyInput.value = defaultQty;
+            updateEntryPreview();
+          }
+          if (remarksInput) {
+            remarksInput.value = `QR 1 Info Scan • Area: ${resolvedArea} • ETD: ${resolvedEtd}`;
+          }
+
+          const step1Badge = document.getElementById('qr-step1-badge');
+          const step1Text = document.getElementById('qr-step1-text');
+          if (step1Badge) {
+            step1Badge.className = 'p-3 rounded-xl bg-sky-950/90 border border-sky-400 flex items-center justify-between gap-2';
+          }
+          if (step1Text) {
+            step1Text.textContent = `${bomRow.part_tag} • ${resolvedLine} • Area: ${resolvedArea} • ETD: ${resolvedEtd} — Logged in Shop-Floor Movement`;
+          }
+          if (globalStatus) {
+            globalStatus.textContent = `QR 1 Received: ${bomRow.part_tag} @ ${resolvedLine} | Area: ${resolvedArea} | ETD: ${resolvedEtd}`;
+          }
+
+          // Record QR 1 scan event immediately in the Shop-Floor Movement Log (without double-counting WIP until QR 2)
+          const now = new Date();
+          const isoDate = formatLocalIsoDate(now);
+          const clockStr = formatLocalClock(now);
+          state.transactions.unshift({
+            id: 'QR1-' + now.getTime().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+            timestamp: `${isoDate} ${clockStr}`,
+            date: isoDate,
+            operator: op.trim(),
+            project: bomRow.project,
+            door_code: bomRow.door_code,
+            part_tag: bomRow.part_tag,
+            line: resolvedLine,
+            direction: 'QR1 INFO',
+            qty: 0,
+            remarks: `Area: ${resolvedArea} • ETD: ${resolvedEtd} (Awaiting QR 2 Qty)`
+          });
+          persistState();
+          refreshAllViews();
+
+          if (autoSubmit && Number(payload.qty || payload.target_qty) > 0) {
+            const ok = commitMovement(bomRow.part_tag, resolvedLine, state.ui.entryDir, defaultQty, op, `QR1+Qty (${resolvedArea} | ETD ${resolvedEtd})`, false);
+            beepScan(ok);
+            if (ok && qtyInput) {
+              qtyInput.value = '';
+              updateEntryPreview();
+            }
+          } else {
+            beepScan(true);
+            showToast(`QR 1 Logged in Shop-Floor Movement: ${bomRow.part_tag} @ ${resolvedLine}. Now scan QR 2 (+Qty).`, 'info');
+          }
+          return;
+        }
+
+        if (payload.type === 'QTY_SCAN') {
+          const lineToPost = (state.ui.stagedQrInfo && state.ui.stagedQrInfo.tag === bomRow.part_tag)
+            ? state.ui.stagedQrInfo.line
+            : (scanLine && LINES.some((l) => l.id === scanLine) ? scanLine : state.ui.entryLine);
+
+          applyPartSelectionToEntryForm({
+            tag: bomRow.part_tag,
+            door_code: bomRow.door_code,
+            project: bomRow.project,
+            route: bomRow.routing_path
+          }, lineToPost);
+
+          const scanQty = Math.max(1, Number(payload.qty || payload.target_qty) || 1);
+          const stagedInfoNote = (state.ui.stagedQrInfo && state.ui.stagedQrInfo.tag === bomRow.part_tag)
+            ? ` • ${state.ui.stagedQrInfo.area} | ETD ${state.ui.stagedQrInfo.etd}`
+            : '';
+
+          const qtyInput = document.getElementById('entry-qty');
+          const remarksInput = document.getElementById('entry-remarks');
+          if (qtyInput) {
+            qtyInput.value = scanQty;
+            updateEntryPreview();
+          }
+          if (remarksInput) {
+            remarksInput.value = `QR 2 Qty Scan (+${scanQty} pcs)${stagedInfoNote}`;
+          }
+
+          const step2Badge = document.getElementById('qr-step2-badge');
+          const step2Text = document.getElementById('qr-step2-text');
+          if (step2Badge) {
+            step2Badge.className = 'p-3 rounded-xl bg-emerald-950/90 border border-emerald-400 flex items-center justify-between gap-2';
+          }
+          if (step2Text) {
+            step2Text.textContent = `${bomRow.part_tag} • ${state.ui.entryDir} +${scanQty} pcs @ ${lineToPost}`;
+          }
+          if (globalStatus) {
+            globalStatus.textContent = `QR 2 Auto-Posted: ${bomRow.part_tag} • ${state.ui.entryDir} +${scanQty} pcs @ ${lineToPost}`;
+          }
+
+          if (autoSubmit) {
+            const ok = commitMovement(
+              bomRow.part_tag,
+              lineToPost,
+              state.ui.entryDir,
+              scanQty,
+              op,
+              `QR 2 Scan (+${scanQty} pcs)${stagedInfoNote}`,
+              false
+            );
+            beepScan(ok);
+            if (ok && qtyInput) {
+              qtyInput.value = '';
+              updateEntryPreview();
+            }
+          } else {
+            beepScan(true);
+            showToast(`QR 2 Staged: +${scanQty} pcs ready. Tap Submit to post.`, 'info');
+          }
+        }
+      }
+
+      function startTouchpadCameraScanner() {
+        const wrapper = document.getElementById('touchpad-cam-wrapper');
+        const statusEl = document.getElementById('touchpad-cam-status');
+        const startBtn = document.getElementById('btn-start-touchpad-cam');
+        const stopBtn = document.getElementById('btn-stop-touchpad-cam');
+        if (wrapper) wrapper.classList.remove('hidden');
+        if (startBtn) startBtn.classList.add('hidden');
+        if (stopBtn) stopBtn.classList.remove('hidden');
+
+        if (typeof window.Html5Qrcode === 'undefined') {
+          if (statusEl) statusEl.textContent = 'Camera QR library unavailable; use QR scanner input box below.';
+          return;
+        }
+
+        if (html5QrScanner) return;
+        html5QrScanner = new window.Html5Qrcode('touchpad-qr-reader');
+        if (statusEl) statusEl.textContent = 'Requesting touchpad camera...';
+
+        html5QrScanner
+          .start(
+            { facingMode: 'environment' },
+            { fps: 10, qrbox: { width: 220, height: 220 } },
+            (decodedText) => {
+              if (statusEl) statusEl.textContent = `Scanned: ${decodedText.slice(0, 48)}...`;
+              handleTouchpadQrReceive(decodedText);
+            },
+            () => {}
+          )
+          .then(() => {
+            if (statusEl) statusEl.textContent = 'Touchpad Camera Active — Point at QR 1 (Info) then QR 2 (Qty)';
+          })
+          .catch(() => {
+            if (statusEl) statusEl.textContent = 'Camera permission blocked or unavailable. Use scanner input or Simulate QR buttons.';
+            html5QrScanner = null;
+          });
+      }
+
+      function stopTouchpadCameraScanner() {
+        const wrapper = document.getElementById('touchpad-cam-wrapper');
+        const startBtn = document.getElementById('btn-start-touchpad-cam');
+        const stopBtn = document.getElementById('btn-stop-touchpad-cam');
+        if (wrapper) wrapper.classList.add('hidden');
+        if (startBtn) startBtn.classList.remove('hidden');
+        if (stopBtn) stopBtn.classList.add('hidden');
+
+        if (html5QrScanner) {
+          html5QrScanner.stop().then(() => {
+            html5QrScanner.clear();
+            html5QrScanner = null;
+          }).catch(() => {
+            html5QrScanner = null;
+          });
+        }
+      }
+
+      // ==================== VALIDATION & ENTRY HELPERS ====================
+      function validateMovement(partTag, lineId, direction, qty, _override, computedArr) {
+        const list = computedArr || computeComputedBom();
+        const part = list.find((p) => p.part_tag === partTag);
+        if (!part) {
+          return { ok: false, msg: 'Part not found.', maxQty: 0, part: null, st: null, upstreamAvail: 0 };
+        }
+
+        const st = part.lineStats[lineId];
+        const idx = part.route.indexOf(lineId);
+        let upstreamAvail = 0;
+
+        if (idx === 0) {
+          if (part.level === 'Parent' && part.buildableSets !== null) {
+            upstreamAvail = Math.max(0, Math.min(part.target_qty, part.buildableSets) - st.in);
+          } else {
+            upstreamAvail = Math.max(0, part.target_qty - st.in);
+          }
+        } else if (idx > 0) {
+          const prevSt = part.lineStats[part.route[idx - 1]];
+          upstreamAvail = Math.max(0, prevSt.out - st.in);
+        }
+
+        if (idx === -1) {
+          return {
+            ok: false,
+            msg: `${lineId} is not in routing (${part.routing_path}). Select a valid line in the part's route.`,
+            maxQty: 0,
+            part,
+            st,
+            upstreamAvail
+          };
+        }
+
+        if (direction === 'OUT' || direction === 'SCRAP') {
+          if (qty > st.bal) {
+            return {
+              ok: false,
+              msg: `Insufficient WIP on ${lineId}: BAL is ${st.bal} pcs (IN ${st.in}, OUT ${st.out}, SCRAP ${st.scrap}).`,
+              maxQty: st.bal,
+              part,
+              st,
+              upstreamAvail
+            };
+          }
+          return {
+            ok: true,
+            msg: `Valid ${direction}: ${st.bal - qty} pcs will remain in ${lineId} WIP.`,
+            maxQty: st.bal,
+            part,
+            st,
+            upstreamAvail
+          };
+        }
+
+        if (qty > upstreamAvail) {
+          const detail = idx === 0
+            ? (part.level === 'Parent' ? `only ${upstreamAvail} buildable child sets ready` : `only ${upstreamAvail} pcs remaining vs target ${part.target_qty}`)
+            : `upstream ${part.route[idx - 1]} has only ${upstreamAvail} pcs available`;
+          return {
+            ok: false,
+            msg: `Cannot induct ${qty} pcs IN to ${lineId}: ${detail}.`,
+            maxQty: upstreamAvail,
+            part,
+            st,
+            upstreamAvail
+          };
+        }
+
+        return {
+          ok: true,
+          msg: `Valid IN to ${lineId}: ${upstreamAvail - qty} pcs available upstream/target.`,
+          maxQty: upstreamAvail,
+          part,
+          st,
+          upstreamAvail
+        };
+      }
+
+      function populateEntryDoors() {
+        const proj = document.getElementById('entry-project').value;
+        const doorSel = document.getElementById('entry-door');
+        const doors = Array.from(
+          new Set(
+            state.bom
+              .filter((b) => {
+                const a = String(b.archive_status || '').toUpperCase();
+                return a !== 'DELIVERED' && a !== 'COMPLETED' && (proj === 'ALL' || b.project === proj);
+              })
+              .map((b) => b.door_code)
+          )
+        ).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+        doorSel.innerHTML = doors.map((d) => `<option value="${escapeAttr(d)}">${escapeHtml(d)}</option>`).join('');
+        populateEntryParts();
+      }
+
+      function populateEntryParts() {
+        const door = document.getElementById('entry-door').value;
+        const partSel = document.getElementById('entry-part');
+        const parts = state.bom.filter((b) => b.door_code === door);
+        partSel.innerHTML = parts
+          .map((p) => `<option value="${escapeAttr(p.part_tag)}">[${p.level.toUpperCase()}] ${escapeHtml(p.part_tag)} — ${escapeHtml(p.part_desc)} (${escapeHtml(p.routing_path)})</option>`)
+          .join('');
+        const first = parts[0];
+        if (first) {
+          const r = parseRoutingList(first.routing_path);
+          if (r.length > 0 && !r.includes(state.ui.entryLine)) {
+            state.ui.entryLine = r[0];
+          }
+        }
+        renderEntryLineButtons();
+        updateEntryPreview();
+      }
+
+      function renderEntryLineButtons() {
+        const partTag = document.getElementById('entry-part').value;
+        const part = state.bom.find((b) => b.part_tag === partTag);
+        const route = part ? parseRoutingList(part.routing_path) : [];
+        const container = document.getElementById('entry-line-buttons');
+        document.getElementById('entry-route-info').textContent = `Route: ${part ? part.routing_path : '-'}`;
+
+        container.innerHTML = LINES.map((l) => {
+          const selected = state.ui.entryLine === l.id;
+          const onRoute = route.includes(l.id);
+          let cls = 'py-2.5 px-2.5 rounded-xl border-2 text-left flex items-center justify-between transition cursor-pointer ';
+          if (selected) {
+            cls += 'border-sky-600 bg-sky-50 dark:bg-sky-950 text-sky-950 dark:text-white font-extrabold';
+          } else if (onRoute) {
+            cls += 'border-emerald-300 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-950/20 font-bold';
+          } else {
+            cls += 'border-slate-200 dark:bg-slate-900 dark:border-slate-800 text-slate-400';
+          }
+          return `
+            <button type="button" data-line-id="${l.id}" class="entry-line-btn ${cls}">
+              <span class="truncate">${l.id}: ${l.name}</span>
+              ${onRoute ? '<span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>' : ''}
+            </button>
+          `;
+        }).join('');
+
+        container.querySelectorAll('.entry-line-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.ui.entryLine = btn.getAttribute('data-line-id');
+            renderEntryLineButtons();
+            updateEntryPreview();
+          });
+        });
+      }
+
+      function setEntryDirButtons(dir, fromKioskTap) {
+        state.ui.entryDir = dir;
+        document.querySelectorAll('.entry-dir-btn').forEach((btn) => {
+          const d = btn.getAttribute('data-dir');
+          const isKiosk = btn.hasAttribute('data-kiosk-dir');
+          if (d === dir) {
+            const palette = {
+              IN: 'border-sky-500 bg-sky-600 text-white',
+              OUT: 'border-emerald-500 bg-emerald-600 text-white',
+              SCRAP: 'border-rose-500 bg-rose-600 text-white'
+            };
+            btn.className = isKiosk
+              ? `entry-dir-btn py-2.5 rounded-xl text-xs font-black border-2 cursor-pointer ${palette[d]}`
+              : `entry-dir-btn py-2.5 rounded-xl font-extrabold border-2 cursor-pointer ${palette[d]}`;
+          } else {
+            btn.className = isKiosk
+              ? 'entry-dir-btn py-2.5 rounded-xl text-xs font-black border-2 border-slate-700 bg-slate-800 text-slate-200 cursor-pointer'
+              : 'entry-dir-btn py-2.5 rounded-xl font-extrabold border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 cursor-pointer';
+          }
+        });
+
+        updateEntryPreview();
+
+        if (fromKioskTap && state.ui.stagedQrInfo) {
+          const autoSubmit = document.getElementById('qr-auto-submit-toggle')?.checked ?? true;
+          const partTag = document.getElementById('entry-part').value;
+          const lineId = state.ui.entryLine;
+          const qtyInput = document.getElementById('entry-qty');
+          let qtyVal = Number(qtyInput?.value) || 0;
+          if (qtyVal <= 0) {
+            const check = validateMovement(partTag, lineId, dir, 1, false);
+            qtyVal = check.maxQty;
+          }
+          if (autoSubmit && qtyVal > 0 && partTag) {
+            const op = document.getElementById('entry-operator').value || 'Touchpad Operator';
+            const ok = commitMovement(partTag, lineId, dir, qtyVal, op, `Touchpad ${dir} Scan Receive`, false);
+            beepScan(ok);
+            if (ok) {
+              const step2Badge = document.getElementById('qr-step2-badge');
+              const step2Text = document.getElementById('qr-step2-text');
+              if (step2Badge) {
+                step2Badge.className = 'p-3 rounded-xl bg-emerald-950/90 border border-emerald-400 flex items-center justify-between gap-2';
+              }
+              if (step2Text) {
+                step2Text.textContent = `${partTag} • ${dir} ${qtyVal} pcs @ ${lineId}`;
+              }
+              if (qtyInput) {
+                qtyInput.value = '';
+                updateEntryPreview();
+              }
+            }
+          }
+        }
+      }
+
+      function updateEntryPreview() {
+        const partTag = document.getElementById('entry-part').value;
+        const qty = Math.max(1, Number(document.getElementById('entry-qty').value) || 1);
+        const res = validateMovement(partTag, state.ui.entryLine, state.ui.entryDir, qty, false);
+        if (!res.part || !res.st) return;
+
+        document.getElementById('entry-stat-target').textContent = res.part.target_qty;
+        document.getElementById('entry-stat-upstream').textContent = res.upstreamAvail;
+        document.getElementById('entry-stat-in').textContent = res.st.in;
+        document.getElementById('entry-stat-out').textContent = res.st.out;
+        document.getElementById('entry-stat-bal').textContent = res.st.bal;
+
+        const msgEl = document.getElementById('entry-validation-text');
+        msgEl.textContent = res.msg;
+        msgEl.className = res.ok ? 'text-xs font-semibold text-emerald-400' : 'text-xs font-semibold text-rose-400';
+      }
+
+      function commitMovement(partTag, lineId, direction, qty, operator, remarks, _override) {
+        const cleanQty = Math.floor(Number(qty) || 0);
+        if (cleanQty <= 0) {
+          showToast('Quantity must be greater than 0.', 'error');
+          return false;
+        }
+        const computed = computeComputedBom();
+        const check = validateMovement(partTag, lineId, direction, cleanQty, false, computed);
+        if (!check.ok || !check.part) {
+          showToast(check.msg, 'error');
+          return false;
+        }
+
+        const now = new Date();
+        const isoDate = formatLocalIsoDate(now);
+        const clockStr = formatLocalClock(now);
+
+        state.transactions.unshift({
+          id: 'TX-' + now.getTime().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+          timestamp: `${isoDate} ${clockStr}`,
+          date: isoDate,
+          operator: (operator || 'Operator').trim(),
+          project: check.part.project,
+          door_code: check.part.door_code,
+          part_tag: check.part.part_tag,
+          line: lineId,
+          direction,
+          qty: cleanQty,
+          remarks: (remarks || '').trim()
+        });
+
+        persistState();
+        refreshAllViews();
+        showToast(`Logged ${cleanQty} pcs ${direction} (${check.part.part_tag} @ ${lineId}).`, 'success');
+        return true;
+      }
+
+      function renderTransactionLog() {
+        const q = (document.getElementById('log-filter-input').value || '').trim().toLowerCase();
+        const filtered = state.transactions.filter((tx) => {
+          if (!q) return true;
+          return `${tx.project} ${tx.door_code} ${tx.part_tag} ${tx.line} ${tx.direction} ${tx.operator} ${tx.remarks} ${tx.timestamp}`
+            .toLowerCase()
+            .includes(q);
+        });
+
+        document.getElementById('log-count-pill').textContent = filtered.length;
+        const container = document.getElementById('log-list-container');
+
+        if (filtered.length === 0) {
+          container.innerHTML = `<div class="text-center py-10 text-xs text-slate-400 font-semibold">No shop-floor logs recorded.</div>`;
+          return;
+        }
+
+        container.innerHTML = filtered.map((tx) => {
+          const isQr1Info = tx.direction === 'QR1 INFO';
+          const badge = isQr1Info
+            ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-700'
+            : (tx.direction === 'IN'
+              ? 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300'
+              : (tx.direction === 'OUT'
+                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'));
+          const badgeLabel = isQr1Info
+            ? `${escapeHtml(tx.line)} • QR 1 INFO LOCKED`
+            : `${escapeHtml(tx.line)} • QR 2 ${escapeHtml(tx.direction)} ${tx.qty}`;
+
+          return `
+            <div class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex items-center justify-between gap-2 text-xs">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-mono font-black">${escapeHtml(tx.part_tag)}</span>
+                  <span class="px-2 py-0.5 rounded font-extrabold text-[10px] ${badge}">${badgeLabel}</span>
+                </div>
+                <div class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHtml(tx.timestamp)} • ${escapeHtml(tx.operator)}${tx.remarks ? ` • ${escapeHtml(tx.remarks)}` : ''}</div>
+              </div>
+              <button type="button" data-delete-tx="${escapeAttr(tx.id)}" class="btn-delete-tx px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-rose-600 font-bold text-[11px] shrink-0 hover:bg-rose-50 cursor-pointer">
+                Undo
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        container.querySelectorAll('.btn-delete-tx').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-delete-tx');
+            state.transactions = state.transactions.filter((t) => t.id !== id);
+            persistState();
+            refreshAllViews();
+            showToast('Undid transaction and updated WIP.', 'warning');
+          });
+        });
+      }
+
+      // ==================== RENDER ALL TABS & VIEWS ====================
       function renderKpis(computed) {
         const activeRows = computed.filter((x) => !x.isArchived);
         const archivedParents = computed.filter((x) => x.isArchived && x.level === 'Parent');
@@ -1585,7 +2462,6 @@
         document.getElementById('kpi-open-issues-sub').textContent = `${openIssues} open issue(s)`;
       }
 
-      // ==================== TAB 1: WHITEBOARD LIVE WIP ====================
       function syncBoardFilters() {
         const activeBom = state.bom.filter((b) => {
           const a = String(b.archive_status || '').toUpperCase();
@@ -1790,190 +2666,6 @@
         if (w > 0) {
           table.style.setProperty('--sticky-col2-left', `${w}px`);
         }
-      }
-
-      // ==================== DELIVER MODAL & COMPLETED TAB ====================
-      function openDeliverModal(doorCode) {
-        const group = state.bom.filter((b) => b.door_code === doorCode);
-        if (group.length === 0) return;
-        const parent = group.find((g) => g.level === 'Parent') || group[0];
-
-        document.getElementById('deliver-door-code').value = doorCode;
-        document.getElementById('deliver-summary-box').textContent =
-          `${parent.project} • ${doorCode} (${parent.area}) — ${parent.part_desc} [Target: ${parent.target_qty}]`;
-        document.getElementById('deliver-status').value = 'DELIVERED';
-        document.getElementById('deliver-date').value = formatLocalIsoDate(getReferenceLocalDate());
-        document.getElementById('deliver-remarks').value = parent.delivery_remarks || '';
-        document.getElementById('deliver-modal').classList.remove('hidden');
-      }
-
-      function closeDeliverModal() {
-        document.getElementById('deliver-modal').classList.add('hidden');
-      }
-
-      function handleDeliverSubmit(ev) {
-        ev.preventDefault();
-        const doorCode = document.getElementById('deliver-door-code').value;
-        const archStatus = document.getElementById('deliver-status').value;
-        const delivDate = document.getElementById('deliver-date').value;
-        const remarks = document.getElementById('deliver-remarks').value.trim();
-
-        state.bom.forEach((b) => {
-          if (b.door_code === doorCode) {
-            b.archive_status = archStatus;
-            b.delivered_date = delivDate;
-            b.delivery_remarks = remarks;
-          }
-        });
-
-        persistState();
-        closeDeliverModal();
-        refreshAllViews();
-        showToast(`Moved ${doorCode} to Completed & Delivered (${archStatus}).`, 'success');
-      }
-
-      function reopenDoorKit(doorCode) {
-        state.bom.forEach((b) => {
-          if (b.door_code === doorCode) {
-            b.archive_status = '';
-          }
-        });
-        state.ui.selectedCompletedDoors = state.ui.selectedCompletedDoors.filter((d) => d !== doorCode);
-        persistState();
-        refreshAllViews();
-        showToast(`Reopened ${doorCode} to Active WIP list.`, 'info');
-      }
-
-      function deleteArchivedDoorKit(doorCode) {
-        const removedTags = new Set(state.bom.filter((b) => b.door_code === doorCode).map((b) => b.part_tag));
-        state.bom = state.bom.filter((b) => b.door_code !== doorCode);
-        state.transactions = state.transactions.filter((t) => t.door_code !== doorCode && !removedTags.has(t.part_tag));
-        state.ui.selectedCompletedDoors = state.ui.selectedCompletedDoors.filter((d) => d !== doorCode);
-        persistState();
-        refreshAllViews();
-        showToast(`Deleted archived kit ${doorCode}.`, 'warning');
-      }
-
-      function deleteSelectedCompleted() {
-        const doors = Array.from(new Set(state.ui.selectedCompletedDoors));
-        if (doors.length === 0) {
-          showToast('Select at least one completed/delivered item first.', 'warning');
-          return;
-        }
-        const doorSet = new Set(doors);
-        const removedTags = new Set(state.bom.filter((b) => doorSet.has(b.door_code)).map((b) => b.part_tag));
-        state.bom = state.bom.filter((b) => !doorSet.has(b.door_code));
-        state.transactions = state.transactions.filter((t) => !doorSet.has(t.door_code) && !removedTags.has(t.part_tag));
-        state.ui.selectedCompletedDoors = [];
-        persistState();
-        refreshAllViews();
-        showToast(`Deleted ${doors.length} completed/delivered kit(s).`, 'warning');
-      }
-
-      function purgeAllCompleted() {
-        const archivedDoors = Array.from(
-          new Set(
-            state.bom
-              .filter((b) => {
-                const a = String(b.archive_status || '').toUpperCase();
-                return a === 'DELIVERED' || a === 'COMPLETED';
-              })
-              .map((b) => b.door_code)
-          )
-        );
-        if (archivedDoors.length === 0) {
-          showToast('No completed or delivered items to purge.', 'info');
-          return;
-        }
-        const doorSet = new Set(archivedDoors);
-        const removedTags = new Set(state.bom.filter((b) => doorSet.has(b.door_code)).map((b) => b.part_tag));
-        state.bom = state.bom.filter((b) => !doorSet.has(b.door_code));
-        state.transactions = state.transactions.filter((t) => !doorSet.has(t.door_code) && !removedTags.has(t.part_tag));
-        state.ui.selectedCompletedDoors = [];
-        persistState();
-        refreshAllViews();
-        showToast(`Purged ${archivedDoors.length} completed/delivered kit(s).`, 'warning');
-      }
-
-      function renderCompletedTab(computed) {
-        const projFilter = document.getElementById('completed-filter-project').value;
-        const q = (document.getElementById('completed-search').value || '').trim().toLowerCase();
-
-        const archivedRows = computed.filter((r) => {
-          if (!r.isArchived) return false;
-          if (projFilter !== 'ALL' && r.project !== projFilter) return false;
-          if (q) {
-            const hay = `${r.project} ${r.area} ${r.door_code} ${r.part_tag} ${r.part_desc} ${r.status} ${r.delivered_date} ${r.delivery_remarks}`.toLowerCase();
-            if (!hay.includes(q)) return false;
-          }
-          return true;
-        });
-
-        const tbody = document.getElementById('completed-tbody');
-        if (archivedRows.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400 font-bold">No completed or delivered items in archive.</td></tr>`;
-          return;
-        }
-
-        tbody.innerHTML = archivedRows.map((r) => {
-          const isParent = r.level === 'Parent';
-          const checked = state.ui.selectedCompletedDoors.includes(r.door_code) ? 'checked' : '';
-          return `
-            <tr class="${isParent ? 'bg-slate-50/90 dark:bg-slate-800/40 font-semibold' : ''}">
-              <td class="py-2.5 px-3 text-center">
-                ${isParent ? `<input type="checkbox" data-comp-door="${escapeAttr(r.door_code)}" class="comp-row-chk rounded cursor-pointer" ${checked} />` : ''}
-              </td>
-              <td class="py-2.5 px-3">
-                <div class="font-black">${escapeHtml(r.project)}</div>
-                <div class="text-[10px] text-slate-500">${escapeHtml(r.area)}</div>
-              </td>
-              <td class="py-2.5 px-3 font-mono">
-                <div class="font-bold">${isParent ? '' : '↳ '}${escapeHtml(r.part_tag)}</div>
-                <div class="text-[10px] text-slate-400">${escapeHtml(r.door_code)}</div>
-              </td>
-              <td class="py-2.5 px-3">
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold mr-1 bg-slate-200 dark:bg-slate-700">${escapeHtml(r.level)}</span>
-                <span>${escapeHtml(r.part_desc)}</span>
-              </td>
-              <td class="py-2.5 px-3 text-right font-mono font-bold">${r.finalOut} / ${r.target_qty}</td>
-              <td class="py-2.5 px-3 font-mono text-[11px]">
-                <div>ETD: ${escapeHtml(r.etd || '—')}</div>
-                <div class="text-emerald-700 dark:text-emerald-400 font-bold">Deliv: ${escapeHtml(r.delivered_date || '—')}</div>
-              </td>
-              <td class="py-2.5 px-3">
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">${escapeHtml(r.status)}</span>
-                ${r.delivery_remarks ? `<div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(r.delivery_remarks)}</div>` : ''}
-              </td>
-              <td class="py-2.5 px-3 text-center">
-                ${isParent
-                  ? `<div class="inline-flex items-center gap-1.5">
-                      <button type="button" data-reopen-door="${escapeAttr(r.door_code)}" class="btn-reopen-door px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-[10px] cursor-pointer">Reopen</button>
-                      <button type="button" data-del-arch="${escapeAttr(r.door_code)}" class="btn-del-arch px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-[10px] cursor-pointer">Delete</button>
-                    </div>`
-                  : `<span class="text-[10px] text-slate-400">Kit item</span>`}
-              </td>
-            </tr>
-          `;
-        }).join('');
-
-        tbody.querySelectorAll('.comp-row-chk').forEach((chk) => {
-          chk.addEventListener('change', (ev) => {
-            const dc = ev.target.getAttribute('data-comp-door');
-            if (ev.target.checked) {
-              if (!state.ui.selectedCompletedDoors.includes(dc)) state.ui.selectedCompletedDoors.push(dc);
-            } else {
-              state.ui.selectedCompletedDoors = state.ui.selectedCompletedDoors.filter((x) => x !== dc);
-            }
-          });
-        });
-
-        tbody.querySelectorAll('.btn-reopen-door').forEach((btn) => {
-          btn.addEventListener('click', () => reopenDoorKit(btn.getAttribute('data-reopen-door')));
-        });
-
-        tbody.querySelectorAll('.btn-del-arch').forEach((btn) => {
-          btn.addEventListener('click', () => deleteArchivedDoorKit(btn.getAttribute('data-del-arch')));
-        });
       }
 
       // ==================== TAB 2: PROJECTS & MASTER BOM ====================
@@ -2213,325 +2905,6 @@
         });
       }
 
-      // ==================== TAB 3: SHOP-FLOOR ENTRY & LOG ====================
-      function validateMovement(partTag, lineId, direction, qty, override, computedArr) {
-        const list = computedArr || computeComputedBom();
-        const part = list.find((p) => p.part_tag === partTag);
-        if (!part) {
-          return { ok: false, msg: 'Part not found.', maxQty: 0, part: null, st: null, upstreamAvail: 0 };
-        }
-
-        const st = part.lineStats[lineId];
-        const idx = part.route.indexOf(lineId);
-        let upstreamAvail = 0;
-
-        if (idx === 0) {
-          if (part.level === 'Parent' && part.buildableSets !== null) {
-            upstreamAvail = Math.max(0, Math.min(part.target_qty, part.buildableSets) - st.in);
-          } else {
-            upstreamAvail = Math.max(0, part.target_qty - st.in);
-          }
-        } else if (idx > 0) {
-          const prevSt = part.lineStats[part.route[idx - 1]];
-          upstreamAvail = Math.max(0, prevSt.out - st.in);
-        }
-
-        if (override) {
-          return {
-            ok: true,
-            msg: `Supervisor Override enabled for ${qty} pcs ${direction} on ${lineId}.`,
-            maxQty: Math.max(qty, part.target_qty),
-            part,
-            st,
-            upstreamAvail
-          };
-        }
-
-        if (idx === -1) {
-          return {
-            ok: false,
-            msg: `${lineId} is not in routing (${part.routing_path}). Enable Supervisor Override to bypass.`,
-            maxQty: 0,
-            part,
-            st,
-            upstreamAvail
-          };
-        }
-
-        if (direction === 'OUT' || direction === 'SCRAP') {
-          if (qty > st.bal) {
-            return {
-              ok: false,
-              msg: `Insufficient WIP on ${lineId}: BAL is ${st.bal} pcs (IN ${st.in}, OUT ${st.out}, SCRAP ${st.scrap}).`,
-              maxQty: st.bal,
-              part,
-              st,
-              upstreamAvail
-            };
-          }
-          return {
-            ok: true,
-            msg: `Valid ${direction}: ${st.bal - qty} pcs will remain in ${lineId} WIP.`,
-            maxQty: st.bal,
-            part,
-            st,
-            upstreamAvail
-          };
-        }
-
-        if (qty > upstreamAvail) {
-          const detail = idx === 0
-            ? (part.level === 'Parent' ? `only ${upstreamAvail} buildable child sets ready` : `only ${upstreamAvail} pcs remaining vs target ${part.target_qty}`)
-            : `upstream ${part.route[idx - 1]} has only ${upstreamAvail} pcs available`;
-          return {
-            ok: false,
-            msg: `Cannot induct ${qty} pcs IN to ${lineId}: ${detail}.`,
-            maxQty: upstreamAvail,
-            part,
-            st,
-            upstreamAvail
-          };
-        }
-
-        return {
-          ok: true,
-          msg: `Valid IN to ${lineId}: ${upstreamAvail - qty} pcs available upstream/target.`,
-          maxQty: upstreamAvail,
-          part,
-          st,
-          upstreamAvail
-        };
-      }
-
-      function populateEntryDoors() {
-        const proj = document.getElementById('entry-project').value;
-        const doorSel = document.getElementById('entry-door');
-        const doors = Array.from(
-          new Set(
-            state.bom
-              .filter((b) => {
-                const a = String(b.archive_status || '').toUpperCase();
-                return a !== 'DELIVERED' && a !== 'COMPLETED' && (proj === 'ALL' || b.project === proj);
-              })
-              .map((b) => b.door_code)
-          )
-        ).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-        doorSel.innerHTML = doors.map((d) => `<option value="${escapeAttr(d)}">${escapeHtml(d)}</option>`).join('');
-        populateEntryParts();
-      }
-
-      function populateEntryParts() {
-        const door = document.getElementById('entry-door').value;
-        const partSel = document.getElementById('entry-part');
-        const parts = state.bom.filter((b) => b.door_code === door);
-        partSel.innerHTML = parts
-          .map((p) => `<option value="${escapeAttr(p.part_tag)}">[${p.level.toUpperCase()}] ${escapeHtml(p.part_tag)} — ${escapeHtml(p.part_desc)} (${escapeHtml(p.routing_path)})</option>`)
-          .join('');
-        const first = parts[0];
-        if (first) {
-          const r = parseRoutingList(first.routing_path);
-          if (r.length > 0 && !r.includes(state.ui.entryLine)) {
-            state.ui.entryLine = r[0];
-          }
-        }
-        renderEntryLineButtons();
-        updateEntryPreview();
-      }
-
-      function renderEntryLineButtons() {
-        const partTag = document.getElementById('entry-part').value;
-        const part = state.bom.find((b) => b.part_tag === partTag);
-        const route = part ? parseRoutingList(part.routing_path) : [];
-        const container = document.getElementById('entry-line-buttons');
-        document.getElementById('entry-route-info').textContent = `Route: ${part ? part.routing_path : '-'}`;
-
-        container.innerHTML = LINES.map((l) => {
-          const selected = state.ui.entryLine === l.id;
-          const onRoute = route.includes(l.id);
-          let cls = 'py-2 px-2.5 rounded-xl border-2 text-left flex items-center justify-between transition cursor-pointer ';
-          if (selected) {
-            cls += 'border-sky-600 bg-sky-50 dark:bg-sky-950 text-sky-950 dark:text-white font-extrabold';
-          } else if (onRoute) {
-            cls += 'border-emerald-300 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-950/20 font-bold';
-          } else {
-            cls += 'border-slate-200 dark:bg-slate-900 dark:border-slate-800 text-slate-400';
-          }
-          return `
-            <button type="button" data-line-id="${l.id}" class="entry-line-btn ${cls}">
-              <span class="truncate">${l.id}: ${l.name}</span>
-              ${onRoute ? '<span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>' : ''}
-            </button>
-          `;
-        }).join('');
-
-        container.querySelectorAll('.entry-line-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.ui.entryLine = btn.getAttribute('data-line-id');
-            renderEntryLineButtons();
-            updateEntryPreview();
-          });
-        });
-      }
-
-      function setEntryDirButtons(dir) {
-        state.ui.entryDir = dir;
-        document.querySelectorAll('.entry-dir-btn').forEach((btn) => {
-          const d = btn.getAttribute('data-dir');
-          if (d === dir) {
-            const palette = {
-              IN: 'border-sky-600 bg-sky-600 text-white',
-              OUT: 'border-emerald-600 bg-emerald-600 text-white',
-              SCRAP: 'border-rose-600 bg-rose-600 text-white'
-            };
-            btn.className = `entry-dir-btn py-2.5 rounded-xl font-extrabold border-2 cursor-pointer ${palette[d]}`;
-          } else {
-            btn.className = 'entry-dir-btn py-2.5 rounded-xl font-extrabold border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 cursor-pointer';
-          }
-        });
-        updateEntryPreview();
-      }
-
-      function updateEntryPreview() {
-        const partTag = document.getElementById('entry-part').value;
-        const qty = Math.max(1, Number(document.getElementById('entry-qty').value) || 1);
-        const override = document.getElementById('entry-override').checked;
-        const res = validateMovement(partTag, state.ui.entryLine, state.ui.entryDir, qty, override);
-        if (!res.part || !res.st) return;
-
-        document.getElementById('entry-stat-target').textContent = res.part.target_qty;
-        document.getElementById('entry-stat-upstream').textContent = res.upstreamAvail;
-        document.getElementById('entry-stat-in').textContent = res.st.in;
-        document.getElementById('entry-stat-out').textContent = res.st.out;
-        document.getElementById('entry-stat-bal').textContent = res.st.bal;
-
-        const msgEl = document.getElementById('entry-validation-text');
-        msgEl.textContent = res.msg;
-        msgEl.className = res.ok ? 'text-xs font-semibold text-emerald-400' : 'text-xs font-semibold text-rose-400';
-      }
-
-      function commitMovement(partTag, lineId, direction, qty, operator, remarks, override) {
-        const cleanQty = Math.floor(Number(qty) || 0);
-        if (cleanQty <= 0) {
-          showToast('Quantity must be greater than 0.', 'error');
-          return false;
-        }
-        const computed = computeComputedBom();
-        const check = validateMovement(partTag, lineId, direction, cleanQty, override, computed);
-        if (!check.ok || !check.part) {
-          showToast(check.msg, 'error');
-          return false;
-        }
-
-        const now = new Date();
-        const isoDate = formatLocalIsoDate(now);
-        const clockStr = formatLocalClock(now);
-
-        state.transactions.unshift({
-          id: 'TX-' + now.getTime().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
-          timestamp: `${isoDate} ${clockStr}`,
-          date: isoDate,
-          operator: (operator || 'Operator').trim(),
-          project: check.part.project,
-          door_code: check.part.door_code,
-          part_tag: check.part.part_tag,
-          line: lineId,
-          direction,
-          qty: cleanQty,
-          remarks: (remarks || (override ? 'Supervisor Override' : '')).trim()
-        });
-
-        persistState();
-        refreshAllViews();
-        showToast(`Logged ${cleanQty} pcs ${direction} (${check.part.part_tag} @ ${lineId}).`, 'success');
-        return true;
-      }
-
-      function renderTransactionLog() {
-        const q = (document.getElementById('log-filter-input').value || '').trim().toLowerCase();
-        const filtered = state.transactions.filter((tx) => {
-          if (!q) return true;
-          return `${tx.project} ${tx.door_code} ${tx.part_tag} ${tx.line} ${tx.direction} ${tx.operator} ${tx.remarks} ${tx.timestamp}`
-            .toLowerCase()
-            .includes(q);
-        });
-
-        document.getElementById('log-count-pill').textContent = filtered.length;
-        const container = document.getElementById('log-list-container');
-
-        if (filtered.length === 0) {
-          container.innerHTML = `<div class="text-center py-10 text-xs text-slate-400 font-semibold">No shop-floor logs recorded.</div>`;
-          return;
-        }
-
-        container.innerHTML = filtered.map((tx) => {
-          const badge = tx.direction === 'IN'
-            ? 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300'
-            : (tx.direction === 'OUT'
-              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-              : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300');
-
-          return `
-            <div class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex items-center justify-between gap-2 text-xs">
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="font-mono font-black">${escapeHtml(tx.part_tag)}</span>
-                  <span class="px-2 py-0.5 rounded font-extrabold text-[10px] ${badge}">${escapeHtml(tx.line)} • ${escapeHtml(tx.direction)} ${tx.qty}</span>
-                </div>
-                <div class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHtml(tx.timestamp)} • ${escapeHtml(tx.operator)}${tx.remarks ? ` • ${escapeHtml(tx.remarks)}` : ''}</div>
-              </div>
-              <button type="button" data-delete-tx="${escapeAttr(tx.id)}" class="btn-delete-tx px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-rose-600 font-bold text-[11px] shrink-0 hover:bg-rose-50 cursor-pointer">
-                Undo
-              </button>
-            </div>
-          `;
-        }).join('');
-
-        container.querySelectorAll('.btn-delete-tx').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const id = btn.getAttribute('data-delete-tx');
-            state.transactions = state.transactions.filter((t) => t.id !== id);
-            persistState();
-            refreshAllViews();
-            showToast('Undid transaction and updated WIP.', 'warning');
-          });
-        });
-      }
-
-      // ==================== QUICK LOG MODAL ====================
-      function openQuickLogModal(partTag) {
-        const partSel = document.getElementById('ql-part');
-        partSel.innerHTML = state.bom
-          .map((b) => `<option value="${escapeAttr(b.part_tag)}">[${escapeHtml(b.project)}] ${escapeHtml(b.part_tag)} (${escapeHtml(b.routing_path)})</option>`)
-          .join('');
-        if (partTag) partSel.value = partTag;
-
-        const lineSel = document.getElementById('ql-line');
-        lineSel.innerHTML = LINES.map((l) => `<option value="${l.id}">${l.id} — ${l.name}</option>`).join('');
-
-        const found = state.bom.find((b) => b.part_tag === partSel.value);
-        if (found) {
-          const r = parseRoutingList(found.routing_path);
-          if (r.length > 0) lineSel.value = r[0];
-        }
-        document.getElementById('ql-qty').value = '';
-        document.getElementById('ql-override').checked = false;
-        updateQuickLogHint();
-        document.getElementById('quick-log-modal').classList.remove('hidden');
-      }
-
-      function closeQuickLogModal() {
-        document.getElementById('quick-log-modal').classList.add('hidden');
-      }
-
-      function updateQuickLogHint() {
-        const partTag = document.getElementById('ql-part').value;
-        const lineId = document.getElementById('ql-line').value;
-        const dir = document.getElementById('ql-dir').value;
-        const override = document.getElementById('ql-override').checked;
-        const check = validateMovement(partTag, lineId, dir, 1, override);
-        document.getElementById('ql-hint').textContent = check.msg;
-      }
-
       // ==================== TAB 4: LINE KPIs & CONWIP ====================
       function renderLineKpiTab(computed) {
         const activeRows = computed.filter((x) => !x.isArchived);
@@ -2618,6 +2991,190 @@
         });
       }
 
+      // ==================== TAB 5: COMPLETED & DELIVERED ====================
+      function openDeliverModal(doorCode) {
+        const group = state.bom.filter((b) => b.door_code === doorCode);
+        if (group.length === 0) return;
+        const parent = group.find((g) => g.level === 'Parent') || group[0];
+
+        document.getElementById('deliver-door-code').value = doorCode;
+        document.getElementById('deliver-summary-box').textContent =
+          `${parent.project} • ${doorCode} (${parent.area}) — ${parent.part_desc} [Target: ${parent.target_qty}]`;
+        document.getElementById('deliver-status').value = 'DELIVERED';
+        document.getElementById('deliver-date').value = formatLocalIsoDate(getReferenceLocalDate());
+        document.getElementById('deliver-remarks').value = parent.delivery_remarks || '';
+        document.getElementById('deliver-modal').classList.remove('hidden');
+      }
+
+      function closeDeliverModal() {
+        document.getElementById('deliver-modal').classList.add('hidden');
+      }
+
+      function handleDeliverSubmit(ev) {
+        ev.preventDefault();
+        const doorCode = document.getElementById('deliver-door-code').value;
+        const archStatus = document.getElementById('deliver-status').value;
+        const delivDate = document.getElementById('deliver-date').value;
+        const remarks = document.getElementById('deliver-remarks').value.trim();
+
+        state.bom.forEach((b) => {
+          if (b.door_code === doorCode) {
+            b.archive_status = archStatus;
+            b.delivered_date = delivDate;
+            b.delivery_remarks = remarks;
+          }
+        });
+
+        persistState();
+        closeDeliverModal();
+        refreshAllViews();
+        showToast(`Moved ${doorCode} to Completed & Delivered (${archStatus}).`, 'success');
+      }
+
+      function reopenDoorKit(doorCode) {
+        state.bom.forEach((b) => {
+          if (b.door_code === doorCode) {
+            b.archive_status = '';
+          }
+        });
+        state.ui.selectedCompletedDoors = state.ui.selectedCompletedDoors.filter((d) => d !== doorCode);
+        persistState();
+        refreshAllViews();
+        showToast(`Reopened ${doorCode} to Active WIP list.`, 'info');
+      }
+
+      function deleteArchivedDoorKit(doorCode) {
+        const removedTags = new Set(state.bom.filter((b) => b.door_code === doorCode).map((b) => b.part_tag));
+        state.bom = state.bom.filter((b) => b.door_code !== doorCode);
+        state.transactions = state.transactions.filter((t) => t.door_code !== doorCode && !removedTags.has(t.part_tag));
+        state.ui.selectedCompletedDoors = state.ui.selectedCompletedDoors.filter((d) => d !== doorCode);
+        persistState();
+        refreshAllViews();
+        showToast(`Deleted archived kit ${doorCode}.`, 'warning');
+      }
+
+      function deleteSelectedCompleted() {
+        const doors = Array.from(new Set(state.ui.selectedCompletedDoors));
+        if (doors.length === 0) {
+          showToast('Select at least one completed/delivered item first.', 'warning');
+          return;
+        }
+        const doorSet = new Set(doors);
+        const removedTags = new Set(state.bom.filter((b) => doorSet.has(b.door_code)).map((b) => b.part_tag));
+        state.bom = state.bom.filter((b) => !doorSet.has(b.door_code));
+        state.transactions = state.transactions.filter((t) => !doorSet.has(t.door_code) && !removedTags.has(t.part_tag));
+        state.ui.selectedCompletedDoors = [];
+        persistState();
+        refreshAllViews();
+        showToast(`Deleted ${doors.length} completed/delivered kit(s).`, 'warning');
+      }
+
+      function purgeAllCompleted() {
+        const archivedDoors = Array.from(
+          new Set(
+            state.bom
+              .filter((b) => {
+                const a = String(b.archive_status || '').toUpperCase();
+                return a === 'DELIVERED' || a === 'COMPLETED';
+              })
+              .map((b) => b.door_code)
+          )
+        );
+        if (archivedDoors.length === 0) {
+          showToast('No completed or delivered items to purge.', 'info');
+          return;
+        }
+        const doorSet = new Set(archivedDoors);
+        const removedTags = new Set(state.bom.filter((b) => doorSet.has(b.door_code)).map((b) => b.part_tag));
+        state.bom = state.bom.filter((b) => !doorSet.has(b.door_code));
+        state.transactions = state.transactions.filter((t) => !doorSet.has(t.door_code) && !removedTags.has(t.part_tag));
+        state.ui.selectedCompletedDoors = [];
+        persistState();
+        refreshAllViews();
+        showToast(`Purged ${archivedDoors.length} completed/delivered kit(s).`, 'warning');
+      }
+
+      function renderCompletedTab(computed) {
+        const projFilter = document.getElementById('completed-filter-project').value;
+        const q = (document.getElementById('completed-search').value || '').trim().toLowerCase();
+
+        const archivedRows = computed.filter((r) => {
+          if (!r.isArchived) return false;
+          if (projFilter !== 'ALL' && r.project !== projFilter) return false;
+          if (q) {
+            const hay = `${r.project} ${r.area} ${r.door_code} ${r.part_tag} ${r.part_desc} ${r.status} ${r.delivered_date} ${r.delivery_remarks}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        const tbody = document.getElementById('completed-tbody');
+        if (archivedRows.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400 font-bold">No completed or delivered items in archive.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = archivedRows.map((r) => {
+          const isParent = r.level === 'Parent';
+          const checked = state.ui.selectedCompletedDoors.includes(r.door_code) ? 'checked' : '';
+          return `
+            <tr class="${isParent ? 'bg-slate-50/90 dark:bg-slate-800/40 font-semibold' : ''}">
+              <td class="py-2.5 px-3 text-center">
+                ${isParent ? `<input type="checkbox" data-comp-door="${escapeAttr(r.door_code)}" class="comp-row-chk rounded cursor-pointer" ${checked} />` : ''}
+              </td>
+              <td class="py-2.5 px-3">
+                <div class="font-black">${escapeHtml(r.project)}</div>
+                <div class="text-[10px] text-slate-500">${escapeHtml(r.area)}</div>
+              </td>
+              <td class="py-2.5 px-3 font-mono">
+                <div class="font-bold">${isParent ? '' : '↳ '}${escapeHtml(r.part_tag)}</div>
+                <div class="text-[10px] text-slate-400">${escapeHtml(r.door_code)}</div>
+              </td>
+              <td class="py-2.5 px-3">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold mr-1 bg-slate-200 dark:bg-slate-700">${escapeHtml(r.level)}</span>
+                <span>${escapeHtml(r.part_desc)}</span>
+              </td>
+              <td class="py-2.5 px-3 text-right font-mono font-bold">${r.finalOut} / ${r.target_qty}</td>
+              <td class="py-2.5 px-3 font-mono text-[11px]">
+                <div>ETD: ${escapeHtml(r.etd || '—')}</div>
+                <div class="text-emerald-700 dark:text-emerald-400 font-bold">Deliv: ${escapeHtml(r.delivered_date || '—')}</div>
+              </td>
+              <td class="py-2.5 px-3">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">${escapeHtml(r.status)}</span>
+                ${r.delivery_remarks ? `<div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(r.delivery_remarks)}</div>` : ''}
+              </td>
+              <td class="py-2.5 px-3 text-center">
+                ${isParent
+                  ? `<div class="inline-flex items-center gap-1.5">
+                      <button type="button" data-reopen-door="${escapeAttr(r.door_code)}" class="btn-reopen-door px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-[10px] cursor-pointer">Reopen</button>
+                      <button type="button" data-del-arch="${escapeAttr(r.door_code)}" class="btn-del-arch px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-[10px] cursor-pointer">Delete</button>
+                    </div>`
+                  : `<span class="text-[10px] text-slate-400">Kit item</span>`}
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.querySelectorAll('.comp-row-chk').forEach((chk) => {
+          chk.addEventListener('change', (ev) => {
+            const dc = ev.target.getAttribute('data-comp-door');
+            if (ev.target.checked) {
+              if (!state.ui.selectedCompletedDoors.includes(dc)) state.ui.selectedCompletedDoors.push(dc);
+            } else {
+              state.ui.selectedCompletedDoors = state.ui.selectedCompletedDoors.filter((x) => x !== dc);
+            }
+          });
+        });
+
+        tbody.querySelectorAll('.btn-reopen-door').forEach((btn) => {
+          btn.addEventListener('click', () => reopenDoorKit(btn.getAttribute('data-reopen-door')));
+        });
+
+        tbody.querySelectorAll('.btn-del-arch').forEach((btn) => {
+          btn.addEventListener('click', () => deleteArchivedDoorKit(btn.getAttribute('data-del-arch')));
+        });
+      }
+
       // ==================== TAB 6: ISSUES & SOLUTIONS ====================
       function renderIssuesTab() {
         const tbody = document.getElementById('issues-tbody');
@@ -2669,24 +3226,31 @@
         const projects = Array.from(new Set(state.bom.map((b) => b.project)));
         const doors = Array.from(new Set(state.bom.map((b) => b.door_code)));
 
-        document.getElementById('issue-project').innerHTML = projects.map((p) => `<option value="${escapeAttr(p)}">${escapeHtml(p)}</option>`).join('');
-        document.getElementById('issue-door').innerHTML = doors.map((d) => `<option value="${escapeAttr(d)}">${escapeHtml(d)}</option>`).join('');
-        document.getElementById('issue-line').innerHTML = LINES.map((l) => `<option value="${l.id}">${l.id}</option>`).join('');
+        document.getElementById('issue-project').innerHTML = projects
+          .map((p) => `<option value="${escapeAttr(p)}">${escapeHtml(p)}</option>`)
+          .join('');
+        document.getElementById('issue-door').innerHTML = doors
+          .map((d) => `<option value="${escapeAttr(d)}">${escapeHtml(d)}</option>`)
+          .join('');
+        document.getElementById('issue-line').innerHTML = LINES
+          .map((l) => `<option value="${l.id}">${l.id} — ${l.name}</option>`)
+          .join('');
 
-        document.getElementById('issue-edit-id').value = editId || '';
         if (editId) {
-          const item = state.issues.find((i) => i.id === editId);
-          if (item) {
+          const found = state.issues.find((i) => i.id === editId);
+          if (found) {
             document.getElementById('issue-modal-title').textContent = 'Edit Issue & Solution';
-            document.getElementById('issue-project').value = item.project;
-            document.getElementById('issue-door').value = item.door_code;
-            document.getElementById('issue-line').value = item.line;
-            document.getElementById('issue-status').value = item.status;
-            document.getElementById('issue-text').value = item.issue;
-            document.getElementById('issue-solution').value = item.solution || '';
+            document.getElementById('issue-edit-id').value = found.id;
+            document.getElementById('issue-project').value = found.project;
+            document.getElementById('issue-door').value = found.door_code;
+            document.getElementById('issue-line').value = found.line;
+            document.getElementById('issue-status').value = found.status;
+            document.getElementById('issue-text').value = found.issue;
+            document.getElementById('issue-solution').value = found.solution || '';
           }
         } else {
           document.getElementById('issue-modal-title').textContent = 'Add Issue & Solution';
+          document.getElementById('issue-edit-id').value = '';
           document.getElementById('issue-status').value = 'OPEN';
           document.getElementById('issue-text').value = '';
           document.getElementById('issue-solution').value = '';
@@ -2699,446 +3263,415 @@
         document.getElementById('issue-modal').classList.add('hidden');
       }
 
-      // ==================== TAB 7: DUAL QR ROUTING CARDS & IMPORT/EXPORT ====================
-      function renderQrTab() {
+      function handleIssueSubmit(ev) {
+        ev.preventDefault();
+        const editId = document.getElementById('issue-edit-id').value;
+        const project = document.getElementById('issue-project').value;
+        const doorCode = document.getElementById('issue-door').value;
+        const line = document.getElementById('issue-line').value;
+        const status = document.getElementById('issue-status').value;
+        const issueText = document.getElementById('issue-text').value.trim();
+        const solutionText = document.getElementById('issue-solution').value.trim();
+
+        if (!issueText) return;
+
+        if (editId) {
+          const idx = state.issues.findIndex((i) => i.id === editId);
+          if (idx !== -1) {
+            state.issues[idx] = {
+              ...state.issues[idx],
+              project,
+              door_code: doorCode,
+              line,
+              status,
+              issue: issueText,
+              solution: solutionText
+            };
+          }
+        } else {
+          state.issues.unshift({
+            id: 'ISS-' + Date.now().toString(36),
+            project,
+            door_code: doorCode,
+            line,
+            status,
+            issue: issueText,
+            solution: solutionText
+          });
+        }
+
+        persistState();
+        closeIssueModal();
+        renderIssuesTab();
+        renderKpis(computeComputedBom());
+        showToast(editId ? 'Updated issue.' : 'Added new issue.', 'success');
+      }
+
+      // ==================== TAB 7: DUAL-QR CARDS & IMPORT/EXPORT ====================
+      function renderQrTab(computed) {
         const projFilter = document.getElementById('qr-project-filter').value;
         const mode = document.getElementById('qr-mode-select').value;
-        const defaultLine = (document.getElementById('qr-default-line')?.value || 'L1').trim().toUpperCase();
-
-        const matchingBom = state.bom.filter((b) => projFilter === 'ALL' || b.project === projFilter);
-        const doorCodes = Array.from(new Set(matchingBom.map((b) => b.door_code)));
+        const activeParents = computed.filter((x) => !x.isArchived && x.level === 'Parent' && (projFilter === 'ALL' || x.project === projFilter));
 
         const selectorEl = document.getElementById('qr-door-selector');
-        selectorEl.innerHTML = doorCodes.map((dc) => {
-          const active = state.ui.selectedQrDoors.includes(dc);
+        selectorEl.innerHTML = activeParents.map((p) => {
+          const selected = state.ui.selectedQrDoors.includes(p.door_code);
           return `
-            <button type="button" data-qr-door="${escapeAttr(dc)}" class="qr-pill-btn px-2 py-1 rounded-lg font-mono text-[11px] font-bold border cursor-pointer ${active ? 'bg-sky-600 text-white border-sky-600' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700'}">
-              ${escapeHtml(dc)}
+            <button type="button" data-qr-door="${escapeAttr(p.door_code)}" class="qr-door-chip px-2.5 py-1 rounded-lg font-mono text-[11px] font-bold border cursor-pointer ${selected ? 'bg-sky-600 text-white border-sky-600' : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700'}">
+              ${escapeHtml(p.door_code)}
             </button>
           `;
         }).join('');
 
-        selectorEl.querySelectorAll('.qr-pill-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const dc = btn.getAttribute('data-qr-door');
-            const idx = state.ui.selectedQrDoors.indexOf(dc);
-            if (idx >= 0) state.ui.selectedQrDoors.splice(idx, 1);
-            else state.ui.selectedQrDoors.push(dc);
-            renderQrTab();
+        selectorEl.querySelectorAll('.qr-door-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            const dc = chip.getAttribute('data-qr-door');
+            if (state.ui.selectedQrDoors.includes(dc)) {
+              state.ui.selectedQrDoors = state.ui.selectedQrDoors.filter((x) => x !== dc);
+            } else {
+              state.ui.selectedQrDoors.push(dc);
+            }
+            renderQrTab(computed);
           });
         });
 
-        const selectedRows = matchingBom.filter((b) => state.ui.selectedQrDoors.includes(b.door_code));
         const printArea = document.getElementById('qr-print-area');
+        const chosenDoors = activeParents.filter((p) => state.ui.selectedQrDoors.includes(p.door_code));
 
-        if (selectedRows.length === 0) {
-          printArea.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl p-8 text-center text-xs text-slate-400 border border-slate-200 dark:border-slate-800">Select one or more Door Codes to generate dual-QR traveler cards.</div>`;
+        if (chosenDoors.length === 0) {
+          printArea.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl p-10 text-center text-xs text-slate-400 font-bold border border-slate-200 dark:border-slate-800">Select one or more door codes above to generate Dual-QR Routing Traveler Cards.</div>`;
           return;
         }
 
-        const qrTargets = [];
-
-        function buildInfoPayload(rowObj, activeLine) {
-          return JSON.stringify({
-            type: 'PART_INFO',
-            partName: rowObj.part_desc,
-            tag: rowObj.part_tag,
-            spec: rowObj.part_desc,
-            line: activeLine,
-            etd: rowObj.etd || 'NA',
-            project: rowObj.project,
-            area: rowObj.area,
-            route: rowObj.routing_path,
-            level: rowObj.level,
-            door_code: rowObj.door_code
-          });
-        }
-
-        function buildQtyPayload(rowObj, activeLine) {
-          return JSON.stringify({
-            type: 'QTY_SCAN',
-            tag: rowObj.part_tag,
-            door_code: rowObj.door_code,
-            project: rowObj.project,
-            line: activeLine,
-            target_qty: rowObj.target_qty,
-            adjustable_qty: true
-          });
-        }
-
-        function renderDualQrBlock(infoDomId, qtyDomId) {
-          return `
-            <div class="flex items-center gap-2 shrink-0">
-              <div class="text-center">
-                <div id="${infoDomId}" class="p-1 bg-white border border-slate-300 rounded-lg"></div>
-                <div class="text-[9px] font-mono font-extrabold text-slate-700 mt-0.5">QR 1: PART/INFO</div>
-              </div>
-              <div class="text-center">
-                <div id="${qtyDomId}" class="p-1 bg-white border border-sky-600 rounded-lg"></div>
-                <div class="text-[9px] font-mono font-extrabold text-sky-700 mt-0.5">QR 2: QTY SCAN</div>
-              </div>
-            </div>
-          `;
-        }
+        const qrQueue = [];
+        const presetBatchQtys = [1, 5, 10];
 
         if (mode === 'KIT') {
-          const byDoor = {};
-          selectedRows.forEach((r) => {
-            if (!byDoor[r.door_code]) byDoor[r.door_code] = [];
-            byDoor[r.door_code].push(r);
-          });
+          printArea.innerHTML = chosenDoors.map((parent, idx) => {
+            const children = computed.filter((c) => c.door_code === parent.door_code && c.level === 'Child');
+            const infoId = `qr-box-kit-info-${idx}`;
+            const defaultLine = parent.firstLine || 'L5';
+            const cleanArea = String(parent.area || 'NA').replace(/\|/g, '/');
+            const cleanEtd = String(parent.etd || 'NA').replace(/\|/g, '/');
 
-          printArea.innerHTML = Object.entries(byDoor).map(([dc, list]) => {
-            const parent = list.find((x) => x.level === 'Parent') || list[0];
-            const safeId = dc.replace(/[^a-zA-Z0-9_-]/g, '_');
-            const infoDomId = `qr-kit-info-${safeId}`;
-            const qtyDomId = `qr-kit-qty-${safeId}`;
-            const routeList = parseRoutingList(parent.routing_path);
-            const activeLine = routeList.includes(defaultLine) ? defaultLine : (routeList[0] || defaultLine);
+            qrQueue.push({
+              elId: infoId,
+              text: `INFO|${parent.part_tag}|${defaultLine}|${cleanArea}|${cleanEtd}`
+            });
 
-            qrTargets.push({ domId: infoDomId, payload: buildInfoPayload(parent, activeLine) });
-            qrTargets.push({ domId: qtyDomId, payload: buildQtyPayload(parent, activeLine) });
-
-            const partRows = list.map((x) => `
-              <tr class="border-b border-slate-300 text-[11px]">
-                <td class="py-1 px-2 font-mono font-bold">${escapeHtml(x.part_tag)}</td>
-                <td class="py-1 px-2">${escapeHtml(x.level)}</td>
-                <td class="py-1 px-2">${escapeHtml(x.part_desc)}</td>
-                <td class="py-1 px-2 font-mono">${escapeHtml(x.routing_path)}</td>
-                <td class="py-1 px-2 text-right font-mono font-black">${x.target_qty}</td>
-              </tr>
-            `).join('');
-
-            const signBoxes = LINES.map((l) => `
-              <div class="border border-slate-400 rounded p-1.5 text-[10px]">
-                <div class="font-extrabold border-b border-slate-300 pb-0.5 mb-1">${l.id} ${l.name}</div>
-                <div class="flex justify-between"><span>☐ IN</span><span>___</span></div>
-                <div class="flex justify-between"><span>☐ OUT</span><span>___</span></div>
-                <div class="text-[9px] text-slate-500 mt-0.5">Sign: ____</div>
-              </div>
-            `).join('');
-
-            return `
-              <div class="qr-traveler-card bg-white text-slate-900 rounded-2xl p-4 border-2 border-slate-900 space-y-3">
-                <div class="flex items-start justify-between gap-3 border-b-2 border-slate-900 pb-2.5">
-                  <div>
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                      <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono text-[11px] font-bold">${escapeHtml(parent.project)}</span>
-                      <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-900 text-[11px] font-bold">${escapeHtml(parent.area)}</span>
-                      <span class="font-mono text-[11px] font-bold border border-slate-900 px-1.5 py-0.5 rounded">ETD: ${escapeHtml(parent.etd || '—')}</span>
-                      <span class="font-mono text-[11px] font-bold bg-sky-100 text-sky-900 px-1.5 py-0.5 rounded">Line: ${escapeHtml(activeLine)}</span>
-                    </div>
-                    <h3 class="text-lg font-black font-mono mt-1">${escapeHtml(dc)}</h3>
-                    <p class="text-xs font-bold">${escapeHtml(parent.part_desc)}</p>
-                    <p class="text-[10px] font-mono text-slate-600 mt-0.5">Level: ${escapeHtml(parent.level)} • Route: ${escapeHtml(parent.routing_path)} • Lot: ${parent.target_qty}</p>
-                  </div>
-                  ${renderDualQrBlock(infoDomId, qtyDomId)}
-                </div>
-                <table class="w-full text-left border-collapse border border-slate-300">
-                  <thead class="bg-slate-100 text-[10px] uppercase">
-                    <tr class="border-b border-slate-300">
-                      <th class="py-1 px-2">Tag</th>
-                      <th class="py-1 px-2">Level</th>
-                      <th class="py-1 px-2">Spec</th>
-                      <th class="py-1 px-2">Route</th>
-                      <th class="py-1 px-2 text-right">Qty</th>
-                    </tr>
-                  </thead>
-                  <tbody>${partRows}</tbody>
-                </table>
-                <div class="grid grid-cols-4 gap-1.5">${signBoxes}</div>
-              </div>
-            `;
-          }).join('');
-        } else {
-          printArea.innerHTML = selectedRows.map((p) => {
-            const safeId = p.part_tag.replace(/[^a-zA-Z0-9_-]/g, '_');
-            const infoDomId = `qr-part-info-${safeId}`;
-            const qtyDomId = `qr-part-qty-${safeId}`;
-            const activeRoute = parseRoutingList(p.routing_path);
-            const activeLine = activeRoute.includes(defaultLine) ? defaultLine : (activeRoute[0] || defaultLine);
-
-            qrTargets.push({ domId: infoDomId, payload: buildInfoPayload(p, activeLine) });
-            qrTargets.push({ domId: qtyDomId, payload: buildQtyPayload(p, activeLine) });
-
-            const signBoxes = LINES.map((l) => {
-              const onRoute = activeRoute.includes(l.id);
+            const qtyBoxesHtml = presetBatchQtys.map((qVal) => {
+              const qElId = `qr-box-kit-qty-${idx}-${qVal}`;
+              qrQueue.push({
+                elId: qElId,
+                text: `QTY|${parent.part_tag}|${defaultLine}|${qVal}`
+              });
               return `
-                <div class="border ${onRoute ? 'border-slate-800 bg-white' : 'border-slate-200 bg-slate-50 opacity-45'} rounded p-1.5 text-[10px]">
-                  <div class="font-extrabold border-b border-slate-300 pb-0.5 mb-1">${l.id} ${l.name}</div>
-                  <div class="flex justify-between"><span>☐ IN</span><span>___</span></div>
-                  <div class="flex justify-between"><span>☐ OUT</span><span>___</span></div>
+                <div class="text-center">
+                  <div id="${qElId}" class="bg-white p-2 rounded-lg border-2 border-emerald-600 inline-block"></div>
+                  <div class="text-[10px] font-mono font-black text-emerald-700 dark:text-emerald-400 mt-1">QR 2: +${qVal} PCS</div>
                 </div>
               `;
             }).join('');
 
             return `
-              <div class="qr-traveler-card bg-white text-slate-900 rounded-2xl p-4 border-2 border-slate-900 space-y-2.5">
-                <div class="flex items-start justify-between gap-3 border-b border-slate-900 pb-2">
+              <div class="qr-traveler-card bg-white dark:bg-slate-900 rounded-2xl p-4 border-2 border-slate-900 dark:border-slate-700 shadow-xs space-y-3 text-xs">
+                <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
                   <div>
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                      <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono text-[11px] font-bold">${escapeHtml(p.project)}</span>
-                      <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-900 font-mono text-[11px] font-bold">${escapeHtml(p.level)}</span>
-                      <span class="font-mono text-[11px] font-bold">ETD: ${escapeHtml(p.etd || '—')}</span>
-                      <span class="font-mono text-[11px] font-bold bg-sky-100 text-sky-900 px-1.5 py-0.5 rounded">Line: ${escapeHtml(activeLine)}</span>
+                    <div class="flex items-center gap-2">
+                      <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono font-black">${escapeHtml(parent.project)}</span>
+                      <span class="font-mono font-black text-base">${escapeHtml(parent.door_code)}</span>
                     </div>
-                    <h3 class="text-base font-black font-mono mt-1">${escapeHtml(p.part_tag)}</h3>
-                    <p class="text-xs font-bold">${escapeHtml(p.part_desc)}</p>
-                    <p class="text-[11px] font-mono">Area: <strong>${escapeHtml(p.area)}</strong> • Route: <strong>${escapeHtml(p.routing_path)}</strong> • Qty: <strong>${p.target_qty}</strong></p>
+                    <div class="font-bold text-slate-600 dark:text-slate-300 mt-1">${escapeHtml(parent.area)} • ${escapeHtml(parent.part_desc)}</div>
+                    <div class="font-mono text-[11px] text-slate-500 mt-0.5">ETD: ${escapeHtml(parent.etd || '—')} | Route: ${escapeHtml(parent.routing_path)} | Target: ${parent.target_qty}</div>
                   </div>
-                  ${renderDualQrBlock(infoDomId, qtyDomId)}
+                  <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <div class="text-center">
+                      <div id="${infoId}" class="bg-white p-2 rounded-lg border-2 border-sky-600 inline-block"></div>
+                      <div class="text-[10px] font-mono font-black text-sky-700 dark:text-sky-400 mt-1">QR 1: INFO</div>
+                      <div class="text-[9px] font-mono text-slate-500 max-w-[125px] truncate" title="${escapeAttr(cleanArea)} | ${escapeAttr(cleanEtd)}">${escapeHtml(cleanArea)} • ${escapeHtml(cleanEtd)}</div>
+                    </div>
+                  </div>
                 </div>
-                <div class="grid grid-cols-4 gap-1.5">${signBoxes}</div>
+
+                <div class="space-y-1">
+                  <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Kit BOM Parts</div>
+                  <div class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 font-mono flex justify-between">
+                    <span class="font-black">[PARENT] ${escapeHtml(parent.part_tag)}</span>
+                    <span>Target: ${parent.target_qty} (${escapeHtml(parent.routing_path)})</span>
+                  </div>
+                  ${children.map((c) => `
+                    <div class="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/50 font-mono flex justify-between text-[11px]">
+                      <span>↳ ${escapeHtml(c.part_tag)} • ${escapeHtml(c.part_desc)}</span>
+                      <span>Target: ${c.target_qty} (${escapeHtml(c.routing_path)})</span>
+                    </div>
+                  `).join('')}
+                </div>
+
+                <div class="grid grid-cols-4 sm:grid-cols-8 gap-1 pt-1">
+                  ${LINES.map((l) => `
+                    <div class="border border-slate-300 dark:border-slate-700 rounded p-1 text-center">
+                      <div class="font-mono font-black text-[10px]">${l.id}</div>
+                      <div class="text-[8px] text-slate-400 truncate">${l.name}</div>
+                      <div class="h-4 border-t border-dashed border-slate-300 dark:border-slate-700 mt-1"></div>
+                    </div>
+                  `).join('')}
+                </div>
+
+                <div class="pt-2.5 border-t border-slate-200 dark:border-slate-800">
+                  <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-2">
+                    Step 2 — Batch Quantity Scan (QR 2)
+                  </div>
+                  <div class="flex flex-wrap items-center justify-around gap-3 bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                    ${qtyBoxesHtml}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        } else {
+          const allParts = computed.filter((r) => !r.isArchived && state.ui.selectedQrDoors.includes(r.door_code));
+          printArea.innerHTML = allParts.map((part, idx) => {
+            const infoId = `qr-box-part-info-${idx}`;
+            const defaultLine = part.firstLine || 'L1';
+            const cleanArea = String(part.area || 'NA').replace(/\|/g, '/');
+            const cleanEtd = String(part.etd || 'NA').replace(/\|/g, '/');
+
+            qrQueue.push({
+              elId: infoId,
+              text: `INFO|${part.part_tag}|${defaultLine}|${cleanArea}|${cleanEtd}`
+            });
+
+            const qtyBoxesHtml = presetBatchQtys.map((qVal) => {
+              const qElId = `qr-box-part-qty-${idx}-${qVal}`;
+              qrQueue.push({
+                elId: qElId,
+                text: `QTY|${part.part_tag}|${defaultLine}|${qVal}`
+              });
+              return `
+                <div class="text-center">
+                  <div id="${qElId}" class="bg-white p-2 rounded-lg border-2 border-emerald-600 inline-block"></div>
+                  <div class="text-[10px] font-mono font-black text-emerald-700 dark:text-emerald-400 mt-1">QR 2: +${qVal} PCS</div>
+                </div>
+              `;
+            }).join('');
+
+            return `
+              <div class="qr-traveler-card bg-white dark:bg-slate-900 rounded-2xl p-4 border-2 border-slate-900 dark:border-slate-700 shadow-xs space-y-3 text-xs">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="space-y-1 min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono font-bold text-[10px]">${escapeHtml(part.project)}</span>
+                      <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-bold text-[10px]">${escapeHtml(part.level.toUpperCase())}</span>
+                    </div>
+                    <div class="font-mono font-black text-sm truncate">${escapeHtml(part.part_tag)}</div>
+                    <div class="text-slate-600 dark:text-slate-300 truncate">${escapeHtml(part.part_desc)}</div>
+                    <div class="font-mono text-[11px] font-bold">Route: ${escapeHtml(part.routing_path)} • Target: ${part.target_qty}</div>
+                    <div class="font-mono text-[10px] text-slate-400">Area: ${escapeHtml(part.area)} • ETD: ${escapeHtml(part.etd || '—')}</div>
+                  </div>
+                  <div class="text-center shrink-0">
+                    <div id="${infoId}" class="bg-white p-2 rounded-lg border-2 border-sky-600 inline-block"></div>
+                    <div class="text-[10px] font-mono font-black text-sky-700 dark:text-sky-400 mt-1">QR 1: INFO</div>
+                    <div class="text-[9px] font-mono text-slate-500 max-w-[125px] truncate" title="${escapeAttr(cleanArea)} | ${escapeAttr(cleanEtd)}">${escapeHtml(cleanArea)} • ${escapeHtml(cleanEtd)}</div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-4 sm:grid-cols-8 gap-1 pt-1">
+                  ${LINES.map((l) => `
+                    <div class="border border-slate-300 dark:border-slate-700 rounded p-1 text-center">
+                      <div class="font-mono font-black text-[10px]">${l.id}</div>
+                      <div class="text-[8px] text-slate-400 truncate">${l.name}</div>
+                      <div class="h-4 border-t border-dashed border-slate-300 dark:border-slate-700 mt-1"></div>
+                    </div>
+                  `).join('')}
+                </div>
+
+                <div class="pt-2.5 border-t border-slate-200 dark:border-slate-800">
+                  <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-2">
+                    Step 2 — Batch Quantity Scan (QR 2)
+                  </div>
+                  <div class="flex flex-wrap items-center justify-around gap-3 bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                    ${qtyBoxesHtml}
+                  </div>
+                </div>
               </div>
             `;
           }).join('');
         }
 
-        qrTargets.forEach((t) => {
-          const el = document.getElementById(t.domId);
-          if (!el) return;
-          el.innerHTML = '';
-          if (typeof window.QRCode !== 'undefined') {
-            new window.QRCode(el, {
-              text: t.payload,
-              width: 60,
-              height: 60,
-              colorDark: '#0f172a',
-              colorLight: '#ffffff'
-            });
-          } else {
-            el.innerHTML = `<div class="w-[60px] h-[60px] flex items-center justify-center font-mono text-[9px] font-bold border border-slate-400">QR</div>`;
-          }
-        });
-      }
-
-      function buildExportRows() {
-        const computed = computeComputedBom();
-        return computed.map((r) => {
-          const obj = {
-            Project: r.project,
-            Area: r.area,
-            Door_Code: r.door_code,
-            Part_Tag: r.part_tag,
-            Level: r.level,
-            Part_Desc: r.part_desc,
-            Drw: r.drw || '',
-            ETD: r.etd || '',
-            ETA: r.eta || '',
-            ETD_Priority: r.priority.label,
-            Archive_Status: r.archive_status || '',
-            Delivered_Date: r.delivered_date || '',
-            Routing_Path: r.routing_path,
-            Target_Qty: r.target_qty,
-            Final_Line_OUT: r.finalOut,
-            Total_WIP_Bal: r.totalWipBal,
-            Buildable_Sets: r.buildableSets ?? '',
-            Readiness: r.readinessText
-          };
-          LINES.forEach((l) => {
-            const st = r.lineStats[l.id];
-            obj[`${l.id}_IN`] = st.in;
-            obj[`${l.id}_OUT`] = st.out;
-            obj[`${l.id}_SCRAP`] = st.scrap;
-            obj[`${l.id}_BAL`] = st.bal;
+        if (typeof window.QRCode !== 'undefined') {
+          qrQueue.forEach((item) => {
+            const box = document.getElementById(item.elId);
+            if (box) {
+              box.innerHTML = '';
+              new window.QRCode(box, {
+                text: item.text,
+                width: 104,
+                height: 104,
+                colorDark: '#0f172a',
+                colorLight: '#ffffff',
+                correctLevel: window.QRCode.CorrectLevel.L
+              });
+            }
           });
-          return obj;
-        });
+        }
       }
 
-      function exportXlsx() {
+      // ==================== EXCEL / CSV IMPORT & EXPORT ====================
+      function exportWorkbook(format) {
         if (typeof window.XLSX === 'undefined') {
-          showToast('SheetJS unavailable; exporting CSV instead.', 'warning');
-          exportCsv();
+          showToast('SheetJS library not loaded.', 'error');
           return;
         }
+        const computed = computeComputedBom();
+        const bomRows = computed.map((r) => ({
+          Project: r.project,
+          Area: r.area,
+          Door_Code: r.door_code,
+          Part_Tag: r.part_tag,
+          Level: r.level,
+          Part_Spec: r.part_desc,
+          Routing: r.routing_path,
+          Target_Qty: r.target_qty,
+          Drw: r.drw,
+          ETD: r.etd,
+          ETA: r.eta,
+          ETD_Priority: r.priority.label,
+          Final_Out: r.finalOut,
+          Total_WIP: r.totalWipBal,
+          Status: r.status,
+          Delivered_Date: r.delivered_date || '',
+          Delivery_Remarks: r.delivery_remarks || ''
+        }));
+
         const wb = window.XLSX.utils.book_new();
-        const wsMatrix = window.XLSX.utils.json_to_sheet(buildExportRows());
-        const wsLogs = window.XLSX.utils.json_to_sheet(
-          state.transactions.length > 0
-            ? state.transactions
-            : [{ Timestamp: '', Operator: '', Project: '', Door_Code: '', Part_Tag: '', Line: '', Direction: '', Qty: '', Remarks: '' }]
-        );
-        const wsIssues = window.XLSX.utils.json_to_sheet(
-          state.issues.length > 0
-            ? state.issues.map((item, idx) => ({ No: idx + 1, ...item }))
-            : [{ No: '', Project: '', Door_Code: '', Line: '', Status: '', issue: '', solution: '' }]
-        );
+        const wsBom = window.XLSX.utils.json_to_sheet(bomRows);
+        window.XLSX.utils.book_append_sheet(wb, wsBom, 'Master_BOM_WIP');
 
-        window.XLSX.utils.book_append_sheet(wb, wsMatrix, 'WIP_Matrix');
-        window.XLSX.utils.book_append_sheet(wb, wsLogs, 'Shop_Floor_Logs');
-        window.XLSX.utils.book_append_sheet(wb, wsIssues, 'Issues_Solutions');
-        window.XLSX.writeFile(wb, `JLR_Project_2026_WIP_${formatLocalIsoDate(new Date())}.xlsx`);
-        showToast('Exported .XLSX workbook.', 'success');
-      }
-
-      function exportCsv() {
-        const rowsObj = buildExportRows();
-        if (rowsObj.length === 0) return;
-        const headers = Object.keys(rowsObj[0]);
-        const lines = [headers.join(',')];
-        rowsObj.forEach((obj) => {
-          lines.push(headers.map((h) => `"${String(obj[h] ?? '').replace(/"/g, '""')}"`).join(','));
-        });
-        const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `JLR_Project_2026_WIP_${formatLocalIsoDate(new Date())}.csv`;
-        a.click();
-        URL.revokeObjectURL(url);
-        showToast('Exported .CSV report.', 'success');
+        if (format === 'csv') {
+          window.XLSX.writeFile(wb, `JLR_2026_Millwork_WIP_${formatLocalIsoDate(getReferenceLocalDate())}.csv`, { bookType: 'csv' });
+        } else {
+          const wsLogs = window.XLSX.utils.json_to_sheet(state.transactions);
+          const wsIssues = window.XLSX.utils.json_to_sheet(state.issues);
+          window.XLSX.utils.book_append_sheet(wb, wsLogs, 'ShopFloor_Logs');
+          window.XLSX.utils.book_append_sheet(wb, wsIssues, 'Issues_Solutions');
+          window.XLSX.writeFile(wb, `JLR_2026_Millwork_WIP_${formatLocalIsoDate(getReferenceLocalDate())}.xlsx`);
+        }
+        showToast(`Exported ${format.toUpperCase()} file.`, 'success');
       }
 
       function handleImportFile(ev) {
-        const file = ev.target.files && ev.target.files[0];
-        if (!file) return;
+        const file = ev.target.files?.[0];
+        if (!file || typeof window.XLSX === 'undefined') return;
         const reader = new FileReader();
-
         reader.onload = (e) => {
           try {
-            const lower = file.name.toLowerCase();
-            if ((lower.endsWith('.xlsx') || lower.endsWith('.xls')) && typeof window.XLSX !== 'undefined') {
-              const data = new Uint8Array(e.target.result);
-              const wb = window.XLSX.read(data, { type: 'array' });
-              const firstSheetName = wb.SheetNames[0];
-              const sheetRows = window.XLSX.utils.sheet_to_json(wb.Sheets[firstSheetName], { defval: '' });
-              applyImportedRecords(sheetRows);
+            const wb = window.XLSX.read(e.target.result, { type: 'array' });
+            const firstSheet = wb.Sheets[wb.SheetNames[0]];
+            const rows = window.XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+            const importedBom = rows
+              .filter((r) => r.Part_Tag || r.part_tag)
+              .map((r) => ({
+                project: String(r.Project || r.project || 'KSN').trim().toUpperCase(),
+                area: String(r.Area || r.area || 'BEACH VILLA').trim(),
+                door_code: String(r.Door_Code || r.door_code || 'KSN-01').trim().toUpperCase(),
+                part_tag: String(r.Part_Tag || r.part_tag).trim().toUpperCase(),
+                level: String(r.Level || r.level || 'Parent').trim(),
+                part_desc: String(r.Part_Spec || r.part_desc || '').trim(),
+                routing_path: String(r.Routing || r.routing_path || 'L1>L2>L3>L4').trim().toUpperCase(),
+                target_qty: Math.max(1, Number(r.Target_Qty || r.target_qty) || 1),
+                ratio: 1,
+                drw: String(r.Drw || r.drw || 'Approved').trim(),
+                etd: String(r.ETD || r.etd || '').trim(),
+                eta: String(r.ETA || r.eta || '').trim(),
+                archive_status: String(r.Status || '').toUpperCase() === 'DELIVERED' ? 'DELIVERED' : '',
+                delivered_date: String(r.Delivered_Date || '').trim(),
+                delivery_remarks: String(r.Delivery_Remarks || '').trim()
+              }));
+
+            if (importedBom.length > 0) {
+              state.bom = importedBom;
+              persistState();
+              refreshAllViews();
+              showToast(`Imported ${importedBom.length} BOM rows from ${file.name}.`, 'success');
             } else {
-              const text = String(e.target.result || '');
-              const parsed = parseSimpleCsv(text);
-              if (parsed.length < 2) {
-                showToast('Imported CSV contains no data rows.', 'error');
-                return;
-              }
-              const hdrs = parsed[0].map((h) => h.trim());
-              const objs = parsed.slice(1).map((r) => {
-                const o = {};
-                hdrs.forEach((h, i) => { o[h] = r[i] ?? ''; });
-                return o;
-              });
-              applyImportedRecords(objs);
+              showToast('No valid BOM rows found in imported file.', 'error');
             }
           } catch (_err) {
-            showToast('Unable to import file.', 'error');
+            showToast('Failed to parse Excel/CSV file.', 'error');
           }
           ev.target.value = '';
         };
-
-        if (file.name.toLowerCase().endsWith('.xlsx') || file.name.toLowerCase().endsWith('.xls')) {
-          reader.readAsArrayBuffer(file);
-        } else {
-          reader.readAsText(file);
-        }
+        reader.readAsArrayBuffer(file);
       }
 
-      function applyImportedRecords(records) {
-        if (!Array.isArray(records) || records.length === 0) {
-          showToast('No records found in file.', 'error');
-          return;
-        }
-        const first = records[0];
-        if ('Part_Tag' in first && 'Line' in first && 'Direction' in first && 'Qty' in first) {
-          let added = 0;
-          records.forEach((r) => {
-            const pTag = String(r.Part_Tag || '').trim().toUpperCase();
-            const ln = String(r.Line || '').trim().toUpperCase();
-            const dr = String(r.Direction || '').trim().toUpperCase();
-            const qv = Number(r.Qty) || 0;
-            const op = String(r.Operator || 'Import').trim();
-            if (pTag && ln && dr && qv > 0) {
-              if (commitMovement(pTag, ln, dr, qv, op, 'File Import', true)) added++;
-            }
-          });
-          showToast(`Imported ${added} shop-floor movement rows.`, 'success');
-          return;
-        }
+      // ==================== QUICK LOG MODAL ====================
+      function openQuickLogModal(partTag) {
+        const partSel = document.getElementById('ql-part');
+        partSel.innerHTML = state.bom
+          .map((b) => `<option value="${escapeAttr(b.part_tag)}">[${escapeHtml(b.project)}] ${escapeHtml(b.part_tag)} (${escapeHtml(b.routing_path)})</option>`)
+          .join('');
+        if (partTag) partSel.value = partTag;
 
-        if ('Project' in first && 'Door_Code' in first && 'Part_Tag' in first) {
-          const importedBom = records
-            .filter((r) => String(r.Part_Tag || '').trim() !== '')
-            .map((r) => ({
-              project: String(r.Project || 'KSN').trim().toUpperCase(),
-              area: String(r.Area || 'BEACH VILLA').trim(),
-              door_code: String(r.Door_Code || '').trim().toUpperCase(),
-              part_tag: String(r.Part_Tag || '').trim().toUpperCase(),
-              level: String(r.Level || 'Child').trim() === 'Parent' ? 'Parent' : 'Child',
-              part_desc: String(r.Part_Desc || '').trim(),
-              routing_path: String(r.Routing_Path || 'L1>L2>L3>L4').trim().toUpperCase(),
-              target_qty: Math.max(1, Number(r.Target_Qty) || 1),
-              ratio: Math.max(1, Number(r.Ratio) || 1),
-              drw: String(r.Drw || 'Approved').trim(),
-              etd: String(r.ETD || '').trim(),
-              eta: String(r.ETA || '').trim(),
-              archive_status: String(r.Archive_Status || '').trim(),
-              delivered_date: String(r.Delivered_Date || '').trim(),
-              delivery_remarks: ''
-            }));
-          if (importedBom.length > 0) {
-            state.bom = importedBom;
-            persistState();
-            refreshAllViews();
-            showToast(`Loaded ${importedBom.length} BOM rows from file.`, 'success');
-            return;
-          }
-        }
+        const lineSel = document.getElementById('ql-line');
+        lineSel.innerHTML = LINES.map((l) => `<option value="${l.id}">${l.id} — ${l.name}</option>`).join('');
 
-        showToast('Unrecognized file columns.', 'error');
+        const found = state.bom.find((b) => b.part_tag === partSel.value);
+        if (found) {
+          const r = parseRoutingList(found.routing_path);
+          if (r.length > 0) lineSel.value = r[0];
+        }
+        document.getElementById('ql-qty').value = '';
+        updateQuickLogHint();
+        document.getElementById('quick-log-modal').classList.remove('hidden');
       }
 
-      function parseSimpleCsv(str) {
-        const out = [];
-        let row = [];
-        let val = '';
-        let quoted = false;
-        for (let i = 0; i < str.length; i++) {
-          const c = str[i];
-          const n = str[i + 1];
-          if (quoted) {
-            if (c === '"' && n === '"') {
-              val += '"';
-              i++;
-            } else if (c === '"') {
-              quoted = false;
-            } else {
-              val += c;
-            }
-          } else if (c === '"') {
-            quoted = true;
-          } else if (c === ',') {
-            row.push(val);
-            val = '';
-          } else if (c === '\n' || c === '\r') {
-            if (c === '\r' && n === '\n') i++;
-            row.push(val);
-            if (row.some((x) => x.trim() !== '')) out.push(row);
-            row = [];
-            val = '';
-          } else {
-            val += c;
-          }
-        }
-        if (val.length > 0 || row.length > 0) {
-          row.push(val);
-          if (row.some((x) => x.trim() !== '')) out.push(row);
-        }
-        return out;
+      function closeQuickLogModal() {
+        document.getElementById('quick-log-modal').classList.add('hidden');
       }
 
-      // ==================== TAB NAVIGATION & PC CLOCK ====================
-      function switchTab(tabName) {
-        state.ui.activeTab = tabName;
-        ['board', 'projects', 'entry', 'kpi', 'completed', 'issues', 'qr'].forEach((t) => {
-          const panel = document.getElementById(`tab-panel-${t}`);
-          if (panel) panel.classList.toggle('hidden', t !== tabName);
+      function updateQuickLogHint() {
+        const partTag = document.getElementById('ql-part').value;
+        const lineId = document.getElementById('ql-line').value;
+        const dir = document.getElementById('ql-dir').value;
+        const check = validateMovement(partTag, lineId, dir, 1, false);
+        document.getElementById('ql-hint').textContent = check.msg;
+      }
+
+      // ==================== NAVIGATION, CLOCK & INITIALIZATION ====================
+      function switchTab(tabKey) {
+        state.ui.activeTab = tabKey;
+        const panels = ['board', 'projects', 'entry', 'kpi', 'completed', 'issues', 'qr'];
+        panels.forEach((p) => {
+          const el = document.getElementById(`tab-panel-${p}`);
+          if (el) el.classList.toggle('hidden', p !== tabKey);
         });
+
         document.querySelectorAll('.tab-btn').forEach((btn) => {
-          const active = btn.getAttribute('data-tab') === tabName;
-          btn.className = active
+          const isTarget = btn.getAttribute('data-tab') === tabKey;
+          btn.className = isTarget
             ? 'tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer bg-sky-600 text-white shadow'
             : 'tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70';
         });
-        refreshAllViews();
+
+        if (tabKey === 'board') {
+          syncStickyColumns();
+        }
+        if (tabKey === 'entry' && state.ui.receiverPanelOpen) {
+          const wedge = document.getElementById('touchpad-qr-wedge-input');
+          if (wedge) wedge.focus();
+        }
+      }
+
+      function updatePcDateClock() {
+        const now = new Date();
+        const refDate = getReferenceLocalDate();
+        const readableEl = document.getElementById('pc-date-readable');
+        const isoEl = document.getElementById('pc-date-iso');
+        const clockEl = document.getElementById('pc-clock-display');
+
+        if (readableEl) readableEl.textContent = formatLocalReadableDate(refDate);
+        if (isoEl) isoEl.textContent = formatLocalIsoDate(refDate);
+        if (clockEl) clockEl.textContent = formatLocalClock(now);
       }
 
       function refreshAllViews() {
@@ -3146,127 +3679,178 @@
         renderKpis(computed);
         renderBoardTab(computed);
         renderProjectsTab(computed);
+        populateEntryDoors();
         renderTransactionLog();
         renderLineKpiTab(computed);
         renderCompletedTab(computed);
         renderIssuesTab();
-        renderQrTab();
-        if (window.lucide && typeof window.lucide.createIcons === 'function') {
-          window.lucide.createIcons();
-        }
+        renderQrTab(computed);
       }
 
-      function updatePcDateTimeDisplay() {
-        const now = new Date();
-        const ref = getReferenceLocalDate();
-        const readableEl = document.getElementById('pc-date-readable');
-        const isoEl = document.getElementById('pc-date-iso');
-        const clockEl = document.getElementById('pc-clock-display');
-
-        if (readableEl) readableEl.textContent = formatLocalReadableDate(ref);
-        if (isoEl) {
-          const refIso = formatLocalIsoDate(ref);
-          const nowIso = formatLocalIsoDate(now);
-          isoEl.textContent = refIso === nowIso ? refIso : `${refIso} (Override)`;
-        }
-        if (clockEl) clockEl.textContent = formatLocalClock(now);
-      }
-
-      function escapeHtml(val) {
-        return String(val ?? '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
-      }
-
-      function escapeAttr(val) {
-        return String(val ?? '')
-          .replace(/&/g, '&amp;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;');
-      }
-
-      // ==================== EVENT WIRING & BOOTSTRAP ====================
-      let eventsBound = false;
-      let appBooted = false;
-
-      function bindEvents() {
-        if (eventsBound) return;
-        eventsBound = true;
-
+      function bindAllEvents() {
+        // Tab navigation
         document.querySelectorAll('.tab-btn').forEach((btn) => {
           btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
         });
 
+        // Global header controls
         document.getElementById('btn-clear-logs').addEventListener('click', clearAllShopFloorLogs);
         document.getElementById('btn-reset-bom').addEventListener('click', resetToOfficial24Bom);
         document.getElementById('btn-theme-toggle').addEventListener('click', () => {
           document.documentElement.classList.toggle('dark');
         });
 
-        const overrideInp = document.getElementById('pc-date-override');
-        overrideInp.addEventListener('change', () => {
-          state.ui.pcDateOverride = overrideInp.value || '';
-          persistState();
-          updatePcDateTimeDisplay();
-          refreshAllViews();
-          showToast(
-            state.ui.pcDateOverride
-              ? `PC Date override set to ${state.ui.pcDateOverride}.`
-              : 'Returned to live PC date.',
-            'info'
-          );
+        // Google Sites Modal
+        document.getElementById('btn-gsites-guide').addEventListener('click', () => {
+          document.getElementById('gsites-modal').classList.remove('hidden');
+        });
+        document.getElementById('btn-close-gsites').addEventListener('click', () => {
+          document.getElementById('gsites-modal').classList.add('hidden');
+        });
+        document.getElementById('btn-ok-gsites').addEventListener('click', () => {
+          document.getElementById('gsites-modal').classList.add('hidden');
         });
 
+        // PC Date override
+        const pcOverrideInp = document.getElementById('pc-date-override');
+        if (state.ui.pcDateOverride) pcOverrideInp.value = state.ui.pcDateOverride;
+        pcOverrideInp.addEventListener('change', (ev) => {
+          state.ui.pcDateOverride = ev.target.value;
+          persistState();
+          updatePcDateClock();
+          refreshAllViews();
+        });
         document.getElementById('btn-reset-pc-date').addEventListener('click', () => {
           state.ui.pcDateOverride = '';
-          overrideInp.value = '';
+          pcOverrideInp.value = '';
           persistState();
-          updatePcDateTimeDisplay();
+          updatePcDateClock();
           refreshAllViews();
-          showToast('Reset to live PC date.', 'info');
+          showToast('Synced to live PC date.', 'info');
         });
 
+        // Touchpad Kiosk Top Bar & Receiver Panel Toggle
+        document.getElementById('btn-global-go-entry').addEventListener('click', () => {
+          if (state.ui.activeTab !== 'entry') {
+            switchTab('entry');
+            setReceiverPanelOpen(true);
+          } else {
+            setReceiverPanelOpen(!state.ui.receiverPanelOpen);
+          }
+        });
+        document.getElementById('btn-close-receiver-panel').addEventListener('click', () => {
+          setReceiverPanelOpen(false);
+        });
+        document.getElementById('btn-global-open-cam').addEventListener('click', () => {
+          switchTab('entry');
+          setReceiverPanelOpen(true);
+          startTouchpadCameraScanner();
+        });
+        document.getElementById('btn-start-touchpad-cam').addEventListener('click', startTouchpadCameraScanner);
+        document.getElementById('btn-stop-touchpad-cam').addEventListener('click', stopTouchpadCameraScanner);
+        document.getElementById('btn-close-cam-box').addEventListener('click', stopTouchpadCameraScanner);
+
+        // Touchpad QR Wedge Input & Global Barcode Keyboard Listener
+        const wedgeInput = document.getElementById('touchpad-qr-wedge-input');
+        wedgeInput.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter') {
+            ev.preventDefault();
+            const val = wedgeInput.value.trim();
+            wedgeInput.value = '';
+            if (val) handleTouchpadQrReceive(val);
+          }
+        });
+
+        document.addEventListener('keydown', (ev) => {
+          const kioskEnabled = document.getElementById('touchpad-kiosk-focus')?.checked ?? true;
+          if (!kioskEnabled) return;
+          const activeTag = document.activeElement?.tagName || '';
+          if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
+
+          const now = Date.now();
+          if (now - globalWedgeLastTs > 150) {
+            globalWedgeBuffer = '';
+          }
+          globalWedgeLastTs = now;
+
+          if (ev.key === 'Enter' && globalWedgeBuffer.length >= 4) {
+            ev.preventDefault();
+            const scanned = globalWedgeBuffer.trim();
+            globalWedgeBuffer = '';
+            handleTouchpadQrReceive(scanned);
+          } else if (ev.key.length === 1) {
+            globalWedgeBuffer += ev.key;
+          }
+        });
+
+        // Simulate QR 1 & QR 2 buttons for Touchpad verification
+        document.getElementById('btn-sim-qr1').addEventListener('click', () => {
+          const partTag = document.getElementById('entry-part').value || 'KSN-01-JAM';
+          const part = state.bom.find((b) => b.part_tag === partTag) || state.bom[0];
+          if (!part) return;
+          const firstLine = parseRoutingList(part.routing_path)[0] || 'L1';
+          const cleanArea = String(part.area || 'NA').replace(/\|/g, '/');
+          const cleanEtd = String(part.etd || 'NA').replace(/\|/g, '/');
+          handleTouchpadQrReceive(`INFO|${part.part_tag}|${firstLine}|${cleanArea}|${cleanEtd}`, true);
+        });
+
+        document.querySelectorAll('.btn-sim-qr2-preset').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const partTag = (state.ui.stagedQrInfo && state.ui.stagedQrInfo.tag)
+              || document.getElementById('entry-part').value
+              || 'KSN-01-JAM';
+            const part = state.bom.find((b) => b.part_tag === partTag) || state.bom[0];
+            if (!part) return;
+            const lineToUse = (state.ui.stagedQrInfo && state.ui.stagedQrInfo.line) || state.ui.entryLine;
+            const simQty = Number(btn.getAttribute('data-sim-qty')) || 1;
+            handleTouchpadQrReceive(JSON.stringify({
+              type: 'QTY_SCAN',
+              tag: part.part_tag,
+              door_code: part.door_code,
+              line: lineToUse,
+              qty: simQty
+            }), true);
+          });
+        });
+
+        document.getElementById('btn-reset-qr-sim').addEventListener('click', () => {
+          resetQrReceiverState(false);
+        });
+
+        document.querySelectorAll('.op-chip-btn').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            const opName = chip.getAttribute('data-op-name') || 'Supervisor';
+            const opInp = document.getElementById('entry-operator');
+            if (opInp) opInp.value = opName;
+            document.querySelectorAll('.op-chip-btn').forEach((c) => {
+              c.className = 'op-chip-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 cursor-pointer';
+            });
+            chip.className = 'op-chip-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-sky-600 border border-sky-400 text-white cursor-pointer';
+          });
+        });
+
+        // Board Tab Filters & View Mode
         document.getElementById('btn-mode-expand').addEventListener('click', () => {
           state.ui.boardViewMode = 'EXPAND';
           document.getElementById('btn-mode-expand').className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs transition cursor-pointer';
           document.getElementById('btn-mode-parent').className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer';
           renderBoardTab(computeComputedBom());
         });
-
         document.getElementById('btn-mode-parent').addEventListener('click', () => {
           state.ui.boardViewMode = 'PARENT_ONLY';
           document.getElementById('btn-mode-parent').className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs transition cursor-pointer';
           document.getElementById('btn-mode-expand').className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer';
           renderBoardTab(computeComputedBom());
         });
-
-        ['board-filter-project', 'board-filter-area', 'board-filter-status', 'board-search'].forEach((id) => {
-          const el = document.getElementById(id);
-          el.addEventListener('change', () => renderBoardTab(computeComputedBom()));
-          if (id === 'board-search') {
-            el.addEventListener('input', () => renderBoardTab(computeComputedBom()));
-          }
+        ['board-filter-project', 'board-filter-area', 'board-filter-status'].forEach((id) => {
+          document.getElementById(id).addEventListener('change', () => renderBoardTab(computeComputedBom()));
         });
+        document.getElementById('board-search').addEventListener('input', () => renderBoardTab(computeComputedBom()));
 
-        document.getElementById('kit-project').addEventListener('change', (ev) => {
-          if (!document.getElementById('kit-editing-original-door').value) {
-            const nextCode = suggestNextDoorCode(ev.target.value);
-            document.getElementById('kit-door-code').value = nextCode;
-            document.getElementById('kit-parent-tag').value = `${nextCode}-DOOR`;
-          }
-        });
-
+        // Projects & BOM Tab
         document.getElementById('btn-add-child-row').addEventListener('click', () => {
-          const dc = document.getElementById('kit-door-code').value.trim().toUpperCase() || 'KIT';
-          document.getElementById('kit-children-container').appendChild(
-            createChildRowElement({ part_tag: `${dc}-CHILD`, part_desc: '', target_qty: 20, routing_path: 'L1>L2>L3>L4' })
-          );
+          document.getElementById('kit-children-container').appendChild(createChildRowElement());
         });
-
         document.getElementById('btn-cancel-kit-edit').addEventListener('click', () => resetKitEditorForm());
         document.getElementById('kit-editor-form').addEventListener('submit', handleKitFormSubmit);
         document.getElementById('proj-dir-search').addEventListener('input', () => renderProjectsTab(computeComputedBom()));
@@ -3275,24 +3859,25 @@
           const proj = document.getElementById('batch-proj-select').value;
           const etd = document.getElementById('batch-proj-etd').value;
           const eta = document.getElementById('batch-proj-eta').value;
-          if (!proj) return;
-          let count = 0;
+          if (!etd && !eta) {
+            showToast('Select Batch ETD or ETA first.', 'warning');
+            return;
+          }
           state.bom.forEach((b) => {
             if (b.project === proj) {
               if (etd) b.etd = etd;
               if (eta) b.eta = eta;
-              count++;
             }
           });
           persistState();
           refreshAllViews();
-          showToast(`Updated dates across ${count} rows in ${proj}.`, 'success');
+          showToast(`Updated dates for project ${proj}.`, 'success');
         });
 
         document.getElementById('btn-rename-project').addEventListener('click', () => {
           const oldProj = document.getElementById('batch-proj-select').value;
           const newProj = document.getElementById('rename-proj-input').value.trim().toUpperCase();
-          if (!oldProj || !newProj || oldProj === newProj) return;
+          if (!newProj || oldProj === newProj) return;
           state.bom.forEach((b) => {
             if (b.project === oldProj) b.project = newProj;
           });
@@ -3308,23 +3893,48 @@
           showToast(`Renamed project ${oldProj} to ${newProj}.`, 'success');
         });
 
+        // Shop-Floor Entry Tab
         document.getElementById('entry-project').addEventListener('change', populateEntryDoors);
         document.getElementById('entry-door').addEventListener('change', populateEntryParts);
         document.getElementById('entry-part').addEventListener('change', () => {
+          const part = state.bom.find((b) => b.part_tag === document.getElementById('entry-part').value);
+          if (part) {
+            const r = parseRoutingList(part.routing_path);
+            if (r.length > 0 && !r.includes(state.ui.entryLine)) state.ui.entryLine = r[0];
+          }
           renderEntryLineButtons();
           updateEntryPreview();
         });
-        document.getElementById('entry-qty').addEventListener('input', updateEntryPreview);
-        document.getElementById('entry-override').addEventListener('change', updateEntryPreview);
-        document.querySelectorAll('.entry-dir-btn').forEach((btn) => {
-          btn.addEventListener('click', () => setEntryDirButtons(btn.getAttribute('data-dir')));
-        });
 
         document.getElementById('btn-fill-max-qty').addEventListener('click', () => {
-          const partTag = document.getElementById('entry-part').value;
-          const check = validateMovement(partTag, state.ui.entryLine, state.ui.entryDir, 1, false);
-          document.getElementById('entry-qty').value = check.maxQty > 0 ? check.maxQty : 1;
+          const pTag = document.getElementById('entry-part').value;
+          const check = validateMovement(pTag, state.ui.entryLine, state.ui.entryDir, 1, false);
+          if (check.maxQty > 0) {
+            document.getElementById('entry-qty').value = check.maxQty;
+            updateEntryPreview();
+          } else {
+            showToast('No valid upstream or WIP quantity available on this line.', 'warning');
+          }
+        });
+
+        document.querySelectorAll('.touch-qty-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const addVal = Number(btn.getAttribute('data-qty-add')) || 0;
+            const qtyEl = document.getElementById('entry-qty');
+            qtyEl.value = (Number(qtyEl.value) || 0) + addVal;
+            updateEntryPreview();
+          });
+        });
+
+        document.getElementById('btn-touch-clear-qty').addEventListener('click', () => {
+          const qtyEl = document.getElementById('entry-qty');
+          qtyEl.value = '';
           updateEntryPreview();
+        });
+
+        document.getElementById('entry-qty').addEventListener('input', updateEntryPreview);
+        document.querySelectorAll('.entry-dir-btn').forEach((btn) => {
+          btn.addEventListener('click', () => setEntryDirButtons(btn.getAttribute('data-dir'), btn.hasAttribute('data-kiosk-dir')));
         });
 
         document.getElementById('entry-form').addEventListener('submit', (ev) => {
@@ -3333,8 +3943,7 @@
           const qty = Number(document.getElementById('entry-qty').value);
           const op = document.getElementById('entry-operator').value;
           const rem = document.getElementById('entry-remarks').value;
-          const ov = document.getElementById('entry-override').checked;
-          if (commitMovement(pTag, state.ui.entryLine, state.ui.entryDir, qty, op, rem, ov)) {
+          if (commitMovement(pTag, state.ui.entryLine, state.ui.entryDir, qty, op, rem, false)) {
             document.getElementById('entry-qty').value = '';
             document.getElementById('entry-remarks').value = '';
             updateEntryPreview();
@@ -3343,9 +3952,10 @@
 
         document.getElementById('log-filter-input').addEventListener('input', renderTransactionLog);
 
+        // Quick Log Modal
         document.getElementById('btn-close-ql').addEventListener('click', closeQuickLogModal);
         document.getElementById('btn-cancel-ql').addEventListener('click', closeQuickLogModal);
-        ['ql-part', 'ql-line', 'ql-dir', 'ql-override'].forEach((id) => {
+        ['ql-part', 'ql-line', 'ql-dir'].forEach((id) => {
           document.getElementById(id).addEventListener('change', updateQuickLogHint);
         });
 
@@ -3356,115 +3966,141 @@
           const dr = document.getElementById('ql-dir').value;
           const qv = Number(document.getElementById('ql-qty').value);
           const op = document.getElementById('ql-operator').value;
-          const ov = document.getElementById('ql-override').checked;
-          if (commitMovement(pTag, ln, dr, qv, op, 'Quick Log', ov)) {
+          if (commitMovement(pTag, ln, dr, qv, op, 'Quick Log', false)) {
             closeQuickLogModal();
           }
         });
 
+        // KPI Date Filter
         document.getElementById('kpi-date-input').addEventListener('change', () => renderLineKpiTab(computeComputedBom()));
 
+        // Completed & Delivered Tab
         document.getElementById('btn-close-deliver').addEventListener('click', closeDeliverModal);
         document.getElementById('btn-cancel-deliver').addEventListener('click', closeDeliverModal);
         document.getElementById('deliver-form').addEventListener('submit', handleDeliverSubmit);
-
+        document.getElementById('btn-delete-selected-completed').addEventListener('click', deleteSelectedCompleted);
+        document.getElementById('btn-purge-all-completed').addEventListener('click', purgeAllCompleted);
         document.getElementById('completed-filter-project').addEventListener('change', () => renderCompletedTab(computeComputedBom()));
         document.getElementById('completed-search').addEventListener('input', () => renderCompletedTab(computeComputedBom()));
         document.getElementById('completed-select-all').addEventListener('change', (ev) => {
           const checked = ev.target.checked;
-          const proj = document.getElementById('completed-filter-project').value;
-          const doors = Array.from(
+          document.querySelectorAll('.comp-row-chk').forEach((chk) => {
+            chk.checked = checked;
+            const dc = chk.getAttribute('data-comp-door');
+            if (checked && !state.ui.selectedCompletedDoors.includes(dc)) {
+              state.ui.selectedCompletedDoors.push(dc);
+            } else if (!checked) {
+              state.ui.selectedCompletedDoors = state.ui.selectedCompletedDoors.filter((x) => x !== dc);
+            }
+          });
+        });
+
+        // Issues Tab
+        document.getElementById('btn-open-issue-modal').addEventListener('click', () => openIssueModal(null));
+        document.getElementById('btn-close-issue').addEventListener('click', closeIssueModal);
+        document.getElementById('btn-cancel-issue').addEventListener('click', closeIssueModal);
+        document.getElementById('issue-form').addEventListener('submit', handleIssueSubmit);
+
+        // QR Routing Cards & Import/Export Tab
+        document.getElementById('qr-project-filter').addEventListener('change', () => renderQrTab(computeComputedBom()));
+        document.getElementById('qr-mode-select').addEventListener('change', () => renderQrTab(computeComputedBom()));
+        document.getElementById('btn-qr-select-all').addEventListener('click', () => {
+          const proj = document.getElementById('qr-project-filter').value;
+          state.ui.selectedQrDoors = Array.from(
             new Set(
               state.bom
-                .filter((b) => {
-                  const a = String(b.archive_status || '').toUpperCase();
-                  return (a === 'DELIVERED' || a === 'COMPLETED') && (proj === 'ALL' || b.project === proj);
-                })
+                .filter((b) => proj === 'ALL' || b.project === proj)
                 .map((b) => b.door_code)
             )
           );
-          state.ui.selectedCompletedDoors = checked ? doors : [];
-          renderCompletedTab(computeComputedBom());
+          renderQrTab(computeComputedBom());
         });
-        document.getElementById('btn-delete-selected-completed').addEventListener('click', deleteSelectedCompleted);
-        document.getElementById('btn-purge-all-completed').addEventListener('click', purgeAllCompleted);
-
-        document.getElementById('btn-open-issue-modal').addEventListener('click', () => openIssueModal(''));
-        document.getElementById('btn-close-issue').addEventListener('click', closeIssueModal);
-        document.getElementById('btn-cancel-issue').addEventListener('click', closeIssueModal);
-
-        document.getElementById('issue-form').addEventListener('submit', (ev) => {
-          ev.preventDefault();
-          const editId = document.getElementById('issue-edit-id').value;
-          const record = {
-            id: editId || 'ISS-' + Date.now().toString(36),
-            project: document.getElementById('issue-project').value,
-            door_code: document.getElementById('issue-door').value,
-            line: document.getElementById('issue-line').value,
-            status: document.getElementById('issue-status').value,
-            issue: document.getElementById('issue-text').value.trim(),
-            solution: document.getElementById('issue-solution').value.trim()
-          };
-          if (!record.issue) return;
-          if (editId) {
-            const idx = state.issues.findIndex((i) => i.id === editId);
-            if (idx >= 0) state.issues[idx] = record;
-          } else {
-            state.issues.unshift(record);
-          }
-          persistState();
-          closeIssueModal();
-          renderIssuesTab();
-          renderKpis(computeComputedBom());
-          showToast('Saved issue & solution.', 'success');
-        });
-
-        document.getElementById('qr-project-filter').addEventListener('change', renderQrTab);
-        document.getElementById('qr-mode-select').addEventListener('change', renderQrTab);
-        document.getElementById('qr-default-line').addEventListener('change', renderQrTab);
-
-        document.getElementById('btn-qr-select-all').addEventListener('click', () => {
-          const proj = document.getElementById('qr-project-filter').value;
-          const allDoors = Array.from(new Set(state.bom.filter((b) => proj === 'ALL' || b.project === proj).map((b) => b.door_code)));
-          state.ui.selectedQrDoors = Array.from(new Set([...state.ui.selectedQrDoors, ...allDoors]));
-          renderQrTab();
-        });
-
         document.getElementById('btn-qr-clear-all').addEventListener('click', () => {
-          const proj = document.getElementById('qr-project-filter').value;
-          const projDoors = new Set(state.bom.filter((b) => proj === 'ALL' || b.project === proj).map((b) => b.door_code));
-          state.ui.selectedQrDoors = state.ui.selectedQrDoors.filter((d) => !projDoors.has(d));
-          renderQrTab();
+          state.ui.selectedQrDoors = [];
+          renderQrTab(computeComputedBom());
         });
+        document.getElementById('btn-print-qr').addEventListener('click', () => {
+          const printArea = document.getElementById('qr-print-area');
+          if (!printArea || !printArea.querySelector('.qr-traveler-card')) {
+            showToast('Select at least one door code before printing cards.', 'warning');
+            return;
+          }
 
-        document.getElementById('btn-print-qr').addEventListener('click', () => window.print());
-        document.getElementById('btn-export-xlsx').addEventListener('click', exportXlsx);
-        document.getElementById('btn-export-csv').addEventListener('click', exportCsv);
+          // Convert canvas QR elements into single crisp data-URL images and remove qrcode.js's duplicate fallback <img>
+          const clone = printArea.cloneNode(true);
+          clone.querySelectorAll('img').forEach((existingImg) => existingImg.remove());
+
+          const origCanvases = printArea.querySelectorAll('canvas');
+          const cloneCanvases = clone.querySelectorAll('canvas');
+          origCanvases.forEach((origCanvas, idx) => {
+            if (cloneCanvases[idx]) {
+              try {
+                const img = document.createElement('img');
+                img.src = origCanvas.toDataURL('image/png');
+                img.style.width = origCanvas.style.width || '104px';
+                img.style.height = origCanvas.style.height || '104px';
+                img.style.display = 'block';
+                cloneCanvases[idx].parentNode.replaceChild(img, cloneCanvases[idx]);
+              } catch (_e) {
+                // Keep canvas fallback if toDataURL is restricted
+              }
+            }
+          });
+
+          const popup = window.open('', '_blank', 'width=1024,height=768');
+          if (popup && popup.document) {
+            popup.document.open();
+            popup.document.write(`<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>JLR Project 2026 — QR Routing Traveler Cards</title>
+  <script src="https://cdn.tailwindcss.com"><\/script>
+  <style>
+    @page { size: A4 portrait; margin: 10mm; }
+    body { font-family: Inter, system-ui, sans-serif; background: #fff; color: #0f172a; margin: 0; padding: 12px; }
+    .qr-traveler-card { break-inside: avoid; page-break-inside: avoid; border: 2px solid #0f172a !important; background: #fff !important; color: #0f172a !important; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;border-bottom:2px solid #0f172a;padding-bottom:6px;">
+    <strong style="font-size:14px;">JLR Resources Sdn Bhd — JLR Project 2026 QR Routing Traveler Cards</strong>
+    <span style="font-size:11px;font-family:monospace;">Printed: ${escapeHtml(formatLocalIsoDate(getReferenceLocalDate()))}</span>
+  </div>
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">${clone.innerHTML}</div>
+  <script>
+    window.onload = function() {
+      setTimeout(function() { window.focus(); window.print(); }, 450);
+    };
+  <\/script>
+</body>
+</html>`);
+            popup.document.close();
+          } else {
+            // Fallback for strict iframe sandboxes where popups are blocked
+            window.focus();
+            window.print();
+          }
+        });
+        document.getElementById('btn-export-xlsx').addEventListener('click', () => exportWorkbook('xlsx'));
+        document.getElementById('btn-export-csv').addEventListener('click', () => exportWorkbook('csv'));
         document.getElementById('import-file-input').addEventListener('change', handleImportFile);
+
         window.addEventListener('resize', syncStickyColumns);
       }
 
-      function boot() {
-        if (appBooted) return;
-        appBooted = true;
+      window.addEventListener('DOMContentLoaded', () => {
         loadState();
-        if (state.ui.pcDateOverride) {
-          const ovEl = document.getElementById('pc-date-override');
-          if (ovEl) ovEl.value = state.ui.pcDateOverride;
-        }
         resetKitEditorForm('KSN');
-        populateEntryDoors();
-        bindEvents();
-        updatePcDateTimeDisplay();
+        bindAllEvents();
+        updatePcDateClock();
+        setInterval(updatePcDateClock, 1000);
+        setReceiverPanelOpen(true);
         refreshAllViews();
-        setInterval(updatePcDateTimeDisplay, 1000);
-      }
-
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', boot);
-      } else {
-        boot();
-      }
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      });
     })();
   </script>
 </body>
