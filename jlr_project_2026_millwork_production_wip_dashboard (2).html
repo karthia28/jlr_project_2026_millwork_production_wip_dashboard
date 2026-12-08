@@ -1,0 +1,3402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JLR Resources Sdn Bhd — JLR Project 2026: Millwork Production &amp; WIP Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .matrix-scroll::-webkit-scrollbar {
+      height: 10px;
+      width: 10px;
+    }
+    .matrix-scroll::-webkit-scrollbar-track {
+      background: #e2e8f0;
+      border-radius: 6px;
+    }
+    .dark .matrix-scroll::-webkit-scrollbar-track {
+      background: #1e293b;
+    }
+    .matrix-scroll::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 6px;
+    }
+    .matrix-scroll::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+
+    /* Sticky left columns while scrolling horizontally across L1-L8 */
+    .sticky-col-1 {
+      position: sticky;
+      left: 0px;
+    }
+    .sticky-col-2 {
+      position: sticky;
+      left: var(--sticky-col2-left, 140px);
+      box-shadow: 3px 0 6px -2px rgba(15, 23, 42, 0.16);
+    }
+    .dark .sticky-col-2 {
+      box-shadow: 3px 0 8px -2px rgba(0, 0, 0, 0.65);
+    }
+
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #qr-print-area,
+      #qr-print-area * {
+        visibility: visible;
+      }
+      #qr-print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .qr-traveler-card {
+        page-break-inside: avoid;
+        break-inside: avoid;
+        border: 2px solid #0f172a !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        margin-bottom: 12px !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-md w-full pointer-events-none px-3 sm:px-0 no-print"></div>
+
+  <!-- Top Header & PC Date / Clock Bar -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-md no-print">
+    <div class="max-w-[1800px] mx-auto px-3 sm:px-6 py-3 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand & Project Header -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-700 flex flex-col items-center justify-center border border-sky-400/30 shrink-0 shadow">
+            <span class="font-black text-sm tracking-tight leading-none">JLR</span>
+            <span class="text-[9px] font-mono text-sky-200 tracking-widest mt-0.5">2026</span>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="font-extrabold text-sm sm:text-base lg:text-lg tracking-tight leading-snug">
+                JLR Resources Sdn Bhd — JLR Project 2026
+              </h1>
+              <span class="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                MILLWORK PRODUCTION &amp; WIP
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 truncate">
+              KSN (16 Items) &amp; BIYADHO (8 Items) • Lines L1–L8 (Rough Mill to Packing) • ETD Priority &amp; CONWIP Control
+            </p>
+          </div>
+        </div>
+
+        <!-- Global Reset & Theme Actions -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" id="btn-clear-logs" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow transition cursor-pointer">
+            <i data-lucide="eraser" class="w-4 h-4"></i>
+            <span>Clear All Shop-Floor Logs</span>
+          </button>
+          <button type="button" id="btn-reset-bom" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow transition cursor-pointer">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            <span>Reset / Load Official 24-Item BOM</span>
+          </button>
+          <button type="button" id="btn-theme-toggle" title="Toggle Light / Dark Theme" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+            <i data-lucide="moon" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- PC Date / Clock Strip + 7 Navigation Tabs -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-slate-800/90">
+        <!-- Local PC Date & Clock Controls -->
+        <div class="flex flex-wrap items-center gap-2 bg-slate-800/90 border border-slate-700/80 rounded-xl px-3 py-1.5 text-xs">
+          <div class="flex items-center gap-1.5">
+            <i data-lucide="monitor" class="w-3.5 h-3.5 text-sky-400"></i>
+            <span class="text-slate-400 font-semibold">PC Date:</span>
+            <span id="pc-date-readable" class="font-mono font-bold text-white">--</span>
+            <span id="pc-date-iso" class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-900 text-sky-300 border border-slate-700">----/--/--</span>
+          </div>
+          <span class="text-slate-600">|</span>
+          <div class="flex items-center gap-1">
+            <span class="text-slate-400 font-semibold">PC Time:</span>
+            <span id="pc-clock-display" class="font-mono font-extrabold text-emerald-300">--:--:--</span>
+          </div>
+          <span class="text-slate-600">|</span>
+          <div class="flex items-center gap-1.5">
+            <label for="pc-date-override" class="text-[11px] text-slate-400 font-semibold">Date Override:</label>
+            <input type="date" id="pc-date-override" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-0.5 text-[11px] font-mono text-amber-300 focus:outline-none focus:ring-1 focus:ring-sky-500" />
+            <button type="button" id="btn-reset-pc-date" class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-sky-600 hover:bg-sky-500 text-white transition cursor-pointer">
+              Reset PC Date
+            </button>
+          </div>
+        </div>
+
+        <!-- 7 Navigation Tabs -->
+        <nav class="flex items-center gap-1 bg-slate-800/90 p-1 rounded-xl border border-slate-700/80 overflow-x-auto max-w-full" aria-label="Primary Tabs">
+          <button type="button" data-tab="board" class="tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer bg-sky-600 text-white shadow">
+            <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+            <span>Whiteboard Live WIP</span>
+          </button>
+          <button type="button" data-tab="projects" class="tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70">
+            <i data-lucide="folder-kanban" class="w-3.5 h-3.5"></i>
+            <span>Projects &amp; Master BOM</span>
+          </button>
+          <button type="button" data-tab="entry" class="tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70">
+            <i data-lucide="scan-barcode" class="w-3.5 h-3.5"></i>
+            <span>Shop-Floor Entry &amp; Log</span>
+          </button>
+          <button type="button" data-tab="kpi" class="tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70">
+            <i data-lucide="gauge" class="w-3.5 h-3.5"></i>
+            <span>Line KPIs &amp; CONWIP</span>
+          </button>
+          <button type="button" data-tab="completed" class="tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+            <span>Completed &amp; Delivered</span>
+          </button>
+          <button type="button" data-tab="issues" class="tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70">
+            <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i>
+            <span>Issues &amp; Solutions</span>
+          </button>
+          <button type="button" data-tab="qr" class="tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70">
+            <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
+            <span>QR Routing Cards &amp; Import/Export</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1800px] w-full mx-auto px-3 sm:px-6 py-4 space-y-4">
+
+    <!-- Top 6 KPI Cards -->
+    <section id="kpi-strip" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 no-print">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <span>Active BOM Rows</span>
+          <span class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"><i data-lucide="layers" class="w-3.5 h-3.5"></i></span>
+        </div>
+        <div id="kpi-total-rows" class="text-2xl font-black font-mono mt-1 text-slate-900 dark:text-white">0</div>
+        <div id="kpi-total-rows-sub" class="text-[11px] text-slate-500 mt-0.5">0 child rows</div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <span>Active Parent Kits</span>
+          <span class="p-1.5 rounded-lg bg-sky-50 dark:bg-sky-950 text-sky-600"><i data-lucide="door-open" class="w-3.5 h-3.5"></i></span>
+        </div>
+        <div id="kpi-parent-kits" class="text-2xl font-black font-mono mt-1 text-sky-600 dark:text-sky-400">0</div>
+        <div id="kpi-parent-kits-sub" class="text-[11px] text-slate-500 mt-0.5">KSN &amp; BIYADHO</div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <span>Active Line WIP (pcs)</span>
+          <span class="p-1.5 rounded-lg bg-amber-50 dark:bg-amber-950 text-amber-600"><i data-lucide="activity" class="w-3.5 h-3.5"></i></span>
+        </div>
+        <div id="kpi-active-wip" class="text-2xl font-black font-mono mt-1 text-amber-600 dark:text-amber-400">0</div>
+        <div class="text-[11px] text-slate-500 mt-0.5">Held across L1–L8</div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <span>Buildable Door Sets</span>
+          <span class="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950 text-emerald-600"><i data-lucide="package-check" class="w-3.5 h-3.5"></i></span>
+        </div>
+        <div id="kpi-buildable-sets" class="text-2xl font-black font-mono mt-1 text-emerald-600 dark:text-emerald-400">0</div>
+        <div class="text-[11px] text-slate-500 mt-0.5">Ratio-aware child capacity</div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <span>Critical / Overdue ETD</span>
+          <span class="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950 text-rose-600"><i data-lucide="alarm-clock" class="w-3.5 h-3.5"></i></span>
+        </div>
+        <div id="kpi-critical-etd" class="text-2xl font-black font-mono mt-1 text-rose-600 dark:text-rose-400">0</div>
+        <div class="text-[11px] text-slate-500 mt-0.5">Overdue, today or &le;3d</div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <span>Completed / Delivered</span>
+          <span class="p-1.5 rounded-lg bg-purple-50 dark:bg-purple-950 text-purple-600"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i></span>
+        </div>
+        <div id="kpi-completed-kits" class="text-2xl font-black font-mono mt-1 text-purple-600 dark:text-purple-400">0</div>
+        <div id="kpi-open-issues-sub" class="text-[11px] text-slate-500 mt-0.5">0 open issues</div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 1: WHITEBOARD LIVE WIP ==================== -->
+    <section id="tab-panel-board" class="space-y-3">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex flex-wrap items-center gap-2 flex-1">
+          <!-- Expand All vs Parent Only Toggle -->
+          <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
+            <button type="button" id="btn-mode-expand" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs transition cursor-pointer">
+              Expand All (Parent + Child)
+            </button>
+            <button type="button" id="btn-mode-parent" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer">
+              Parent Doors Only
+            </button>
+          </div>
+
+          <!-- Project Filter -->
+          <select id="board-filter-project" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-extrabold">
+            <option value="ALL">All Projects</option>
+            <option value="KSN">KSN</option>
+            <option value="BIYADHO">BIYADHO</option>
+          </select>
+
+          <!-- Area Filter -->
+          <select id="board-filter-area" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold">
+            <option value="ALL">All Areas</option>
+          </select>
+
+          <!-- Priority / Status Filter -->
+          <select id="board-filter-status" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold">
+            <option value="ALL">All ETD &amp; Status</option>
+            <option value="OVERDUE">OVERDUE</option>
+            <option value="DUE TODAY">DUE TODAY</option>
+            <option value="CRITICAL">CRITICAL (1–3d)</option>
+            <option value="HIGH">HIGH (4–7d)</option>
+            <option value="ON TRACK">ON TRACK (&gt;7d)</option>
+            <option value="NO ETD SET">NO ETD SET</option>
+            <option value="STATUS_IN_PROGRESS">IN PROGRESS</option>
+            <option value="STATUS_NOT_STARTED">NOT STARTED</option>
+          </select>
+
+          <!-- Search Box -->
+          <div class="relative min-w-[210px] flex-1 sm:flex-initial">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="board-search" placeholder="Search door code, part tag, spec..." class="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+        </div>
+
+        <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+          Priority sorted by <span class="font-mono font-bold text-slate-700 dark:text-slate-200">ETD vs PC Date</span> → Door Code → Parent/Child
+        </div>
+      </div>
+
+      <!-- Matrix Table -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+        <div id="board-scroll-container" class="overflow-x-auto matrix-scroll max-h-[72vh]">
+          <table id="board-matrix-table" class="w-full text-left border-collapse text-xs whitespace-nowrap">
+            <thead class="sticky top-0 z-30 bg-slate-900 text-white shadow">
+              <tr>
+                <th data-sticky-col="1" class="py-2.5 px-3 sticky-col-1 z-40 bg-slate-900 border-r border-slate-700">Project / Area</th>
+                <th data-sticky-col="2" class="py-2.5 px-3 sticky-col-2 z-40 bg-slate-900 border-r border-slate-700">Door Code &amp; Part Tag</th>
+                <th class="py-2.5 px-3 border-r border-slate-700">Level &amp; Spec</th>
+                <th class="py-2.5 px-2.5 border-r border-slate-700">ETD Priority</th>
+                <th class="py-2.5 px-2.5 border-r border-slate-700">Drw / ETD / ETA</th>
+                <th class="py-2.5 px-2.5 border-r border-slate-700">Routing</th>
+                <th class="py-2.5 px-2 text-right border-r border-slate-700">Target Qty</th>
+                <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-slate-800">L1<br><span class="text-[9px] font-normal text-slate-400">Rough Mill</span></th>
+                <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-slate-800">L2<br><span class="text-[9px] font-normal text-slate-400">Moulder</span></th>
+                <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-slate-800">L3<br><span class="text-[9px] font-normal text-slate-400">Sanding</span></th>
+                <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-slate-800">L4<br><span class="text-[9px] font-normal text-slate-400">Lamination</span></th>
+                <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-slate-800">L5<br><span class="text-[9px] font-normal text-slate-400">Boring</span></th>
+                <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-slate-800">L6<br><span class="text-[9px] font-normal text-slate-400">Polishing</span></th>
+                <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-slate-800">L7<br><span class="text-[9px] font-normal text-slate-400">QC</span></th>
+                <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-slate-800">L8<br><span class="text-[9px] font-normal text-slate-400">Packing</span></th>
+                <th class="py-2.5 px-3 border-r border-slate-700">Buildable Sets &amp; Readiness</th>
+                <th class="py-2.5 px-2 text-center bg-slate-900">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="board-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: PROJECTS & MASTER BOM ==================== -->
+    <section id="tab-panel-projects" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Add / Edit Door Kit Form -->
+        <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+            <div>
+              <h2 id="kit-form-title" class="text-base font-extrabold">Add / Edit Door Kit &amp; Child Parts</h2>
+              <p class="text-xs text-slate-500">Create a new project or kit, or edit any existing KSN / BIYADHO kit.</p>
+            </div>
+            <button type="button" id="btn-cancel-kit-edit" class="hidden px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">
+              Cancel Edit
+            </button>
+          </div>
+
+          <form id="kit-editor-form" class="space-y-3 text-xs">
+            <input type="hidden" id="kit-editing-original-door" value="" />
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label class="block font-bold text-slate-500 mb-1">Project</label>
+                <input type="text" id="kit-project" list="project-suggestions" required placeholder="KSN / BIYADHO" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-extrabold uppercase" />
+                <datalist id="project-suggestions">
+                  <option value="KSN"></option>
+                  <option value="BIYADHO"></option>
+                </datalist>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-500 mb-1">Door Code</label>
+                <input type="text" id="kit-door-code" required placeholder="KSN-17" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-mono font-extrabold uppercase" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-500 mb-1">Area</label>
+                <input type="text" id="kit-area" required placeholder="BEACH VILLA" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-bold" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label class="block font-bold text-slate-500 mb-1">Drw</label>
+                <select id="kit-drw" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 font-bold">
+                  <option value="Approved">Approved</option>
+                  <option value="Pending">Pending</option>
+                  <option value="Revised">Revised</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-500 mb-1">ETD</label>
+                <input type="date" id="kit-etd" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 font-mono" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-500 mb-1">ETA</label>
+                <input type="date" id="kit-eta" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 font-mono" />
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-sky-700 dark:text-sky-400">Parent Part</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-500 mb-0.5">Parent Tag</label>
+                  <input type="text" id="kit-parent-tag" required placeholder="KSN-17-DOOR" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 font-mono font-bold uppercase" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-500 mb-0.5">Parent Target Qty</label>
+                  <input type="number" id="kit-parent-qty" min="1" required value="20" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 font-mono font-extrabold" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div class="sm:col-span-2">
+                  <label class="block text-[11px] font-semibold text-slate-500 mb-0.5">Parent Spec / Dimensions</label>
+                  <input type="text" id="kit-parent-desc" required placeholder="Door (60 x 1100 x 2400)" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-500 mb-0.5">Routing</label>
+                  <input type="text" id="kit-parent-routing" required value="L5>L6>L7>L8" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 font-mono font-bold uppercase" />
+                </div>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">Child Parts (Jam, Head, Thr, Facia, etc.)</span>
+                <button type="button" id="btn-add-child-row" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-[11px] cursor-pointer">
+                  + Add Child
+                </button>
+              </div>
+              <div id="kit-children-container" class="space-y-2"></div>
+            </div>
+
+            <button type="submit" id="btn-save-kit" class="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-xs shadow transition cursor-pointer">
+              Save Door Kit to Master BOM
+            </button>
+          </form>
+        </div>
+
+        <!-- Existing Kits Directory & Project Batch Tools -->
+        <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+            <div>
+              <h2 class="text-base font-extrabold">Projects &amp; Door Kits Directory</h2>
+              <p class="text-xs text-slate-500">Edit or delete door kits, rename a project, or batch-set ETD/ETA dates.</p>
+            </div>
+            <input type="text" id="proj-dir-search" placeholder="Search project, door code, area..." class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs font-medium" />
+          </div>
+
+          <!-- Rename Project & Batch Dates Bar -->
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5 text-xs">
+            <div class="flex flex-wrap items-end gap-2">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Project</label>
+                <select id="batch-proj-select" class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 font-extrabold"></select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Batch ETD</label>
+                <input type="date" id="batch-proj-etd" class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 font-mono" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Batch ETA</label>
+                <input type="date" id="batch-proj-eta" class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 font-mono" />
+              </div>
+              <button type="button" id="btn-apply-batch-dates" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">
+                Apply Dates
+              </button>
+            </div>
+            <div class="flex flex-wrap items-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-700">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Rename Selected Project To</label>
+                <input type="text" id="rename-proj-input" placeholder="NEW PROJECT CODE" class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 font-mono font-bold uppercase" />
+              </div>
+              <button type="button" id="btn-rename-project" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold cursor-pointer">
+                Rename Project
+              </button>
+            </div>
+          </div>
+
+          <div id="projects-kit-list" class="space-y-2.5 max-h-[580px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: SHOP-FLOOR ENTRY & LOG ==================== -->
+    <section id="tab-panel-entry" class="hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold">Shop-Floor Movement Entry (IN / OUT / SCRAP)</h2>
+              <p class="text-xs text-slate-500">Validates routing sequence, upstream WIP balance, and child kit readiness.</p>
+            </div>
+            <label class="inline-flex items-center gap-2 bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 px-3 py-1.5 rounded-xl cursor-pointer">
+              <input type="checkbox" id="entry-override" class="rounded text-amber-600 w-4 h-4" />
+              <span class="text-xs font-extrabold text-amber-800 dark:text-amber-300">Supervisor Override</span>
+            </label>
+          </div>
+
+          <form id="entry-form" class="space-y-4 mt-4 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block font-bold text-slate-500 mb-1">Operator</label>
+                <input type="text" id="entry-operator" required value="Abel" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-bold" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-500 mb-1">Project</label>
+                <select id="entry-project" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-extrabold">
+                  <option value="ALL">All Projects</option>
+                  <option value="KSN">KSN</option>
+                  <option value="BIYADHO">BIYADHO</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-500 mb-1">Door Code</label>
+                <select id="entry-door" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-mono font-extrabold"></select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-500 mb-1">Part Tag (Parent or Child)</label>
+              <select id="entry-part" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 font-mono font-bold"></select>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="block font-bold text-slate-500">Select Production Line (L1–L8)</label>
+                <span id="entry-route-info" class="font-mono font-bold text-sky-600">Route: -</span>
+              </div>
+              <div id="entry-line-buttons" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+            </div>
+
+            <div class="rounded-2xl bg-slate-900 text-white p-3.5 border border-slate-800 space-y-2">
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
+                <div class="bg-slate-800 rounded-xl p-2">
+                  <div class="text-[10px] text-slate-400">Target</div>
+                  <div id="entry-stat-target" class="font-mono font-black text-sm">0</div>
+                </div>
+                <div class="bg-slate-800 rounded-xl p-2">
+                  <div class="text-[10px] text-slate-400">Upstream Avail</div>
+                  <div id="entry-stat-upstream" class="font-mono font-black text-sm text-sky-400">0</div>
+                </div>
+                <div class="bg-slate-800 rounded-xl p-2">
+                  <div class="text-[10px] text-slate-400">Line IN</div>
+                  <div id="entry-stat-in" class="font-mono font-black text-sm text-indigo-300">0</div>
+                </div>
+                <div class="bg-slate-800 rounded-xl p-2">
+                  <div class="text-[10px] text-slate-400">Line OUT</div>
+                  <div id="entry-stat-out" class="font-mono font-black text-sm text-emerald-400">0</div>
+                </div>
+                <div class="col-span-2 sm:col-span-1 bg-slate-800 rounded-xl p-2 border border-amber-500/40">
+                  <div class="text-[10px] text-amber-300">Line WIP BAL</div>
+                  <div id="entry-stat-bal" class="font-mono font-black text-sm text-amber-400">0</div>
+                </div>
+              </div>
+              <div id="entry-validation-text" class="text-xs font-semibold text-sky-300">Select part, line, direction, and quantity.</div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div class="sm:col-span-6">
+                <label class="block font-bold text-slate-500 mb-1">Direction</label>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <button type="button" data-dir="IN" class="entry-dir-btn py-2.5 rounded-xl font-extrabold border-2 border-sky-600 bg-sky-600 text-white cursor-pointer">IN</button>
+                  <button type="button" data-dir="OUT" class="entry-dir-btn py-2.5 rounded-xl font-extrabold border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 cursor-pointer">OUT</button>
+                  <button type="button" data-dir="SCRAP" class="entry-dir-btn py-2.5 rounded-xl font-extrabold border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 cursor-pointer">SCRAP</button>
+                </div>
+              </div>
+              <div class="sm:col-span-6">
+                <div class="flex items-center justify-between mb-1">
+                  <label class="block font-bold text-slate-500">Quantity</label>
+                  <button type="button" id="btn-fill-max-qty" class="text-[11px] font-extrabold text-sky-600 hover:underline cursor-pointer">Max Valid</button>
+                </div>
+                <input type="number" id="entry-qty" min="1" required placeholder="Qty" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-mono font-black text-sm" />
+              </div>
+            </div>
+
+            <div>
+              <input type="text" id="entry-remarks" placeholder="Optional remarks..." class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2" />
+            </div>
+
+            <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-extrabold text-sm shadow transition cursor-pointer">
+              Submit Shop-Floor Movement
+            </button>
+          </form>
+        </div>
+
+        <!-- Movement Log -->
+        <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+            <div>
+              <h3 class="text-base font-extrabold">Shop-Floor Movement Log</h3>
+              <p class="text-xs text-slate-500">Undo reverses WIP impact immediately.</p>
+            </div>
+            <span id="log-count-pill" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-mono text-xs font-bold">0</span>
+          </div>
+          <div class="mt-3">
+            <input type="text" id="log-filter-input" placeholder="Filter by project, door, part, line, operator..." class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div id="log-list-container" class="mt-3 space-y-2 max-h-[520px] overflow-y-auto pr-1 flex-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: LINE KPIs & CONWIP ==================== -->
+    <section id="tab-panel-kpi" class="hidden space-y-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold">Line KPIs &amp; CONWIP Bottleneck Monitor (L1–L8)</h2>
+            <p class="text-xs text-slate-500">Edit CONWIP limits inline to detect bottlenecks and compare Shift OUT vs. Live WIP.</p>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <label for="kpi-date-input" class="font-bold text-slate-500">PC Shift Date:</label>
+            <input type="date" id="kpi-date-input" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 font-mono font-bold" />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-900 text-white uppercase text-[11px]">
+                <th class="py-3 px-3 rounded-tl-xl">Line</th>
+                <th class="py-3 px-3">Process</th>
+                <th class="py-3 px-3 text-right">Shift IN</th>
+                <th class="py-3 px-3 text-right">Shift OUT</th>
+                <th class="py-3 px-3 text-right">Shift SCRAP</th>
+                <th class="py-3 px-3 text-right">Scrap %</th>
+                <th class="py-3 px-3 text-right">Live WIP Bal</th>
+                <th class="py-3 px-3 text-center">Active Batches</th>
+                <th class="py-3 px-3 text-center">CONWIP Limit</th>
+                <th class="py-3 px-3">Shift OUT vs Live WIP</th>
+                <th class="py-3 px-3 rounded-tr-xl">Health Status</th>
+              </tr>
+            </thead>
+            <tbody id="kpi-line-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: COMPLETED & DELIVERED ==================== -->
+    <section id="tab-panel-completed" class="hidden space-y-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold">Completed &amp; Delivered Archive</h2>
+            <p class="text-xs text-slate-500">Items marked DELIVERED or COMPLETED are moved out of the active list automatically. Reopen or delete rows when ready.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <button type="button" id="btn-delete-selected-completed" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold cursor-pointer">
+              Delete Selected
+            </button>
+            <button type="button" id="btn-purge-all-completed" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold cursor-pointer">
+              Purge All Completed
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <select id="completed-filter-project" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-extrabold">
+            <option value="ALL">All Projects</option>
+            <option value="KSN">KSN</option>
+            <option value="BIYADHO">BIYADHO</option>
+          </select>
+          <input type="text" id="completed-search" placeholder="Search door code, part tag, area, DO/remarks..." class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 min-w-[240px]" />
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-900 text-white uppercase text-[11px]">
+                <th class="py-3 px-3 rounded-tl-xl w-10 text-center">
+                  <input type="checkbox" id="completed-select-all" class="rounded cursor-pointer" />
+                </th>
+                <th class="py-3 px-3">Project / Area</th>
+                <th class="py-3 px-3">Door Code &amp; Part Tag</th>
+                <th class="py-3 px-3">Level &amp; Spec</th>
+                <th class="py-3 px-3 text-right">Target / Done</th>
+                <th class="py-3 px-3">ETD / Delivered Date</th>
+                <th class="py-3 px-3">Status / DO Ref</th>
+                <th class="py-3 px-3 rounded-tr-xl text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="completed-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: ISSUES & SOLUTIONS ==================== -->
+    <section id="tab-panel-issues" class="hidden">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold">Issues &amp; Solutions Tracker</h2>
+            <p class="text-xs text-slate-500">Log shop-floor issues and corrective solutions across KSN &amp; BIYADHO.</p>
+          </div>
+          <button type="button" id="btn-open-issue-modal" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold shadow cursor-pointer">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Add Issue</span>
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-900 text-white uppercase text-[11px]">
+                <th class="py-3 px-3 rounded-tl-xl w-14">No.</th>
+                <th class="py-3 px-3 w-24">Project</th>
+                <th class="py-3 px-3 w-32">Door Code</th>
+                <th class="py-3 px-3 w-20">Line</th>
+                <th class="py-3 px-3">ISSUE</th>
+                <th class="py-3 px-3">SOLUTION</th>
+                <th class="py-3 px-3 w-28">Status</th>
+                <th class="py-3 px-3 rounded-tr-xl text-center w-28">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="issues-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 7: QR ROUTING CARDS & IMPORT/EXPORT ==================== -->
+    <section id="tab-panel-qr" class="hidden space-y-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3 no-print">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold">QR Routing Traveler Cards &amp; Excel / CSV Import-Export</h2>
+            <p class="text-xs text-slate-500">Print QR routing traveler cards with L1–L8 sign-off boxes, or export/import .xlsx and .csv files.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <button type="button" id="btn-export-xlsx" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">Export .XLSX</button>
+            <button type="button" id="btn-export-csv" class="px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold cursor-pointer">Export .CSV</button>
+            <label class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold cursor-pointer">
+              <span>Import .XLSX / .CSV</span>
+              <input type="file" id="import-file-input" accept=".xlsx,.xls,.csv" class="hidden" />
+            </label>
+            <button type="button" id="btn-print-qr" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold shadow cursor-pointer">
+              <i data-lucide="printer" class="w-4 h-4"></i>
+              <span>Print Cards</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-800 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="qr-project-filter" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 font-bold">
+              <option value="ALL">All Projects</option>
+              <option value="KSN">KSN</option>
+              <option value="BIYADHO">BIYADHO</option>
+            </select>
+            <select id="qr-mode-select" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 font-bold">
+              <option value="KIT">Door Kit Traveler (Parent + Children)</option>
+              <option value="PART">Individual Part Tag Cards</option>
+            </select>
+            <button type="button" id="btn-qr-select-all" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold cursor-pointer">Select All</button>
+            <button type="button" id="btn-qr-clear-all" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold cursor-pointer">Clear Selection</button>
+          </div>
+          <div id="qr-door-selector" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+
+      <div id="qr-print-area" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL: QUICK LOG ==================== -->
+  <div id="quick-log-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 no-print">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
+        <h3 class="text-sm font-extrabold">Quick Shop-Floor Movement</h3>
+        <button type="button" id="btn-close-ql" class="p-1 rounded-lg bg-slate-800 text-slate-300 hover:text-white cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="quick-log-form" class="p-4 space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-500 mb-1">Part Tag</label>
+          <select id="ql-part" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-mono font-bold"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-bold text-slate-500 mb-1">Line</label>
+            <select id="ql-line" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-bold"></select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-500 mb-1">Direction</label>
+            <select id="ql-dir" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-extrabold">
+              <option value="IN">IN</option>
+              <option value="OUT">OUT</option>
+              <option value="SCRAP">SCRAP</option>
+            </select>
+          </div>
+        </div>
+        <div id="ql-hint" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono text-[11px]"></div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-bold text-slate-500 mb-1">Quantity</label>
+            <input type="number" id="ql-qty" min="1" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-mono font-black" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-500 mb-1">Operator</label>
+            <input type="text" id="ql-operator" required value="Abel" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-bold" />
+          </div>
+        </div>
+        <label class="inline-flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" id="ql-override" class="rounded text-amber-600" />
+          <span class="font-bold text-amber-700 dark:text-amber-400">Supervisor Override</span>
+        </label>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="btn-cancel-ql" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold cursor-pointer">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: MARK COMPLETED & DELIVERED ==================== -->
+  <div id="deliver-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 no-print">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
+        <h3 class="text-sm font-extrabold">Mark Kit Completed &amp; Delivered</h3>
+        <button type="button" id="btn-close-deliver" class="p-1 rounded-lg bg-slate-800 text-slate-300 hover:text-white cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="deliver-form" class="p-4 space-y-3 text-xs">
+        <input type="hidden" id="deliver-door-code" value="" />
+        <div id="deliver-summary-box" class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 font-semibold"></div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-bold text-slate-500 mb-1">Archive Status</label>
+            <select id="deliver-status" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 font-extrabold">
+              <option value="DELIVERED">DELIVERED</option>
+              <option value="COMPLETED">COMPLETED</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-500 mb-1">Delivered Date</label>
+            <input type="date" id="deliver-date" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 font-mono font-bold" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-500 mb-1">DO Number / Delivery Remarks</label>
+          <input type="text" id="deliver-remarks" placeholder="e.g. DO-2026-088 • Site signed" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="btn-cancel-deliver" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold cursor-pointer">Move to Completed &amp; Delivered</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ISSUE & SOLUTION ==================== -->
+  <div id="issue-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 no-print">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
+        <h3 id="issue-modal-title" class="text-sm font-extrabold">Add Issue &amp; Solution</h3>
+        <button type="button" id="btn-close-issue" class="p-1 rounded-lg bg-slate-800 text-slate-300 hover:text-white cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="issue-form" class="p-4 space-y-3 text-xs">
+        <input type="hidden" id="issue-edit-id" value="" />
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block font-bold text-slate-500 mb-1">Project</label>
+            <select id="issue-project" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 font-extrabold"></select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-500 mb-1">Door Code</label>
+            <select id="issue-door" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 font-mono font-bold"></select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-500 mb-1">Line</label>
+            <select id="issue-line" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 font-bold"></select>
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-500 mb-1">Status</label>
+          <select id="issue-status" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-extrabold">
+            <option value="OPEN">OPEN</option>
+            <option value="IN PROGRESS">IN PROGRESS</option>
+            <option value="RESOLVED">RESOLVED</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-500 mb-1">ISSUE</label>
+          <textarea id="issue-text" rows="3" required placeholder="Describe production issue..." class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl p-2.5"></textarea>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-500 mb-1">SOLUTION</label>
+          <textarea id="issue-solution" rows="3" placeholder="Enter root cause &amp; solution..." class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl p-2.5"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="btn-cancel-issue" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold cursor-pointer">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==================== CONSTANTS & LOCAL PC DATE HELPERS ====================
+      const STORAGE_KEY = 'jlr_project_2026_millwork_v3';
+
+      const LINES = [
+        { id: 'L1', name: 'Rough Mill', defaultConwip: 220 },
+        { id: 'L2', name: 'Moulder', defaultConwip: 200 },
+        { id: 'L3', name: 'Sanding', defaultConwip: 180 },
+        { id: 'L4', name: 'Lamination', defaultConwip: 160 },
+        { id: 'L5', name: 'Boring', defaultConwip: 140 },
+        { id: 'L6', name: 'Polishing', defaultConwip: 120 },
+        { id: 'L7', name: 'QC', defaultConwip: 100 },
+        { id: 'L8', name: 'Packing', defaultConwip: 120 }
+      ];
+
+      const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+      function pad2(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      function formatLocalIsoDate(dateObj) {
+        return `${dateObj.getFullYear()}-${pad2(dateObj.getMonth() + 1)}-${pad2(dateObj.getDate())}`;
+      }
+
+      function formatLocalReadableDate(dateObj) {
+        return `${WEEKDAYS[dateObj.getDay()]}, ${pad2(dateObj.getDate())} ${MONTHS[dateObj.getMonth()]} ${dateObj.getFullYear()}`;
+      }
+
+      function formatLocalClock(dateObj) {
+        return `${pad2(dateObj.getHours())}:${pad2(dateObj.getMinutes())}:${pad2(dateObj.getSeconds())}`;
+      }
+
+      function parseIsoToLocalMidnight(isoStr) {
+        if (!isoStr || typeof isoStr !== 'string') return null;
+        const parts = isoStr.trim().split('-');
+        if (parts.length !== 3) return null;
+        const y = Number(parts[0]);
+        const m = Number(parts[1]) - 1;
+        const d = Number(parts[2]);
+        if (!y || m < 0 || m > 11 || !d) return null;
+        return new Date(y, m, d, 0, 0, 0, 0);
+      }
+
+      function addDaysToLocalDate(baseDate, offsetDays) {
+        return new Date(
+          baseDate.getFullYear(),
+          baseDate.getMonth(),
+          baseDate.getDate() + Number(offsetDays || 0),
+          0, 0, 0, 0
+        );
+      }
+
+      function getReferenceLocalDate() {
+        const overrideIso = state.ui.pcDateOverride;
+        if (overrideIso) {
+          const parsed = parseIsoToLocalMidnight(overrideIso);
+          if (parsed) return parsed;
+        }
+        const now = new Date();
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+      }
+
+      // ==================== OFFICIAL 24-ITEM BOM (16 KSN + 8 BIYADHO) ====================
+      function createOfficial24Bom() {
+        const now = new Date();
+        const base = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+        const rel = (days) => formatLocalIsoDate(addDaysToLocalDate(base, days));
+
+        const kits = [
+          // KSN (16 items)
+          {
+            project: 'KSN', door_code: 'KSN-01', area: 'Beach Villa',
+            parent: { tag: 'KSN-01-DOOR', desc: 'Door (60 x 1100 x 2400)', qty: 41, routing: 'L5>L6>L7>L8', drw: 'Approved', etd: rel(1), eta: rel(8) },
+            children: [
+              { tag: 'KSN-01-JAM', desc: 'Jam (42 x 200 x 2400)', qty: 82, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-01-HEAD', desc: 'Head (42 x 200 x 1100)', qty: 41, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-01-THR', desc: 'Thr (40 x 200 x 1100)', qty: 41, routing: 'L1>L2>L3>L4' }
+            ]
+          },
+          {
+            project: 'KSN', door_code: 'KSN-02', area: 'WATER VILLA',
+            parent: { tag: 'KSN-02-DOOR', desc: 'Door (60 x 1100 x 2400)', qty: 61, routing: 'L5>L6>L7>L8', drw: 'Approved', etd: rel(2), eta: rel(9) },
+            children: [
+              { tag: 'KSN-02-JAM', desc: 'Jam (42 x 200 x 2400)', qty: 122, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-02-HEAD', desc: 'Head (42 x 200 x 1100)', qty: 61, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-02-THR', desc: 'Thr (42 x 200 x 1100)', qty: 61, routing: 'L1>L2>L3>L4' }
+            ]
+          },
+          {
+            project: 'KSN', door_code: 'KSN-03', area: 'BEACH VILLA',
+            parent: { tag: 'KSN-03-DOOR', desc: 'Door (60 x 800 x 2400)', qty: 41, routing: 'L5>L6>L7>L8', drw: 'Approved', etd: rel(3), eta: rel(10) },
+            children: [
+              { tag: 'KSN-03-JAM', desc: 'Jam (42 x 190 x 2400)', qty: 82, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-03-HEAD', desc: 'Head (42 x 190 x 800)', qty: 41, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-03-THR', desc: 'Thr (42 x 190 x 800)', qty: 41, routing: 'L1>L2>L3>L4' }
+            ]
+          },
+          {
+            project: 'KSN', door_code: 'KSN-04', area: 'WATER VILLA',
+            parent: { tag: 'KSN-04-DOOR', desc: 'Door (60 x 800 x 2400)', qty: 62, routing: 'L5>L6>L7>L8', drw: 'Approved', etd: rel(5), eta: rel(12) },
+            children: [
+              { tag: 'KSN-04-JAM', desc: 'Jam (42 x 190 x 2400)', qty: 124, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-04-HEAD', desc: 'Head (42 x 190 x 800)', qty: 62, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-04-THR', desc: 'Thr (42 x 190 x 800)', qty: 62, routing: 'L1>L2>L3>L4' }
+            ]
+          },
+          {
+            project: 'KSN', door_code: 'KSN-05', area: 'BEACH VILLA',
+            parent: { tag: 'KSN-05-DOOR', desc: 'Door(60 x 1601 x 2316)', qty: 41, routing: 'L5>L6>L7>L8', drw: 'Pending', etd: rel(6), eta: rel(13) },
+            children: [
+              { tag: 'KSN-05-JAM', desc: 'Jam (42 x 140 x 2400)', qty: 82, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-05-HEAD', desc: 'Head (42 x 104 x 3545)', qty: 41, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-05-THR', desc: 'Thr (42 x 104 x 3545)', qty: 41, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-05-FACIA', desc: 'Facia (18 x 120 x 3545)', qty: 82, routing: 'L1>L2>L3>L4' }
+            ]
+          },
+          {
+            project: 'KSN', door_code: 'KSN-06', area: 'WATER VILLA',
+            parent: { tag: 'KSN-06-DOOR', desc: 'Door (60 x 2000 x 2266)', qty: 41, routing: 'L5>L6>L7>L8', drw: 'Approved', etd: rel(7), eta: rel(14) },
+            children: [
+              { tag: 'KSN-06-JAM', desc: 'Jam (42 x 140 x 2400)', qty: 124, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-06-HEAD', desc: 'Head (42 x 104 x 3445)', qty: 62, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-06-THR', desc: 'Thr (42 x 104 x 3445)', qty: 62, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-06-FACIA', desc: 'Facia (18 x 120 x 3545)', qty: 124, routing: 'L1>L2>L3>L4' }
+            ]
+          },
+          {
+            project: 'KSN', door_code: 'KSN-07', area: 'BEACH VILLA',
+            parent: { tag: 'KSN-07-DOOR', desc: 'Door (60 x 745 x 2395)', qty: 81, routing: 'L5>L6>L7>L8', drw: 'Approved', etd: rel(8), eta: rel(15) },
+            children: [
+              { tag: 'KSN-07-JAM', desc: 'Jam (42 x 200 x 2400)', qty: 162, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-07-HEAD', desc: 'Head (42 x 200 x 1250)', qty: 81, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-07-PLM', desc: 'PLM (20 x 200 x 3100)', qty: 81, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-07-TSC', desc: 'Tsc (20 x 130 x 3100)', qty: 81, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-07-PE', desc: 'Pe (20 x 200 x 400)', qty: 81, routing: 'L1>L2>L3>L4' }
+            ]
+          },
+          {
+            project: 'KSN', door_code: 'KSN-08', area: 'WATER VILLA',
+            parent: { tag: 'KSN-08-DOOR', desc: 'Door (60 x 745 x 2395)', qty: 62, routing: 'L5>L6>L7>L8', drw: 'Approved', etd: rel(9), eta: rel(16) },
+            children: [
+              { tag: 'KSN-08-JAM', desc: 'Jam (42 x 200 x 2400)', qty: 124, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-08-HEAD', desc: 'Head (42 x 200 x 1250)', qty: 62, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-08-PLM', desc: 'PLM (20 x 200 x 3100)', qty: 62, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-08-TSC', desc: 'Tsc (20 x 130 x 3100)', qty: 62, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-08-PE', desc: 'Pe (20 x 200 x 400)', qty: 62, routing: 'L1>L2>L3>L4' }
+            ]
+          },
+          {
+            project: 'KSN', door_code: 'KSN-09', area: 'WATER VILLA',
+            parent: { tag: 'KSN-09-DOOR', desc: 'Door (60 x 1601 x 2316)', qty: 62, routing: 'L5>L6>L7>L8', drw: 'Approved', etd: rel(10), eta: rel(17) },
+            children: [
+              { tag: 'KSN-09-JAM', desc: 'Jam (42 x 140 x 2400)', qty: 124, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-09-HEAD', desc: 'Head (42 x 104 x 3445)', qty: 62, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-09-PLM', desc: 'PLM (20 x 200 x 3100)', qty: 62, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-09-THR', desc: 'Thr (42 x 140 x 3445)', qty: 62, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-09-FACIA', desc: 'Facia (18 x 120 x 3445)', qty: 124, routing: 'L1>L2>L3>L4' }
+            ]
+          },
+          {
+            project: 'KSN', door_code: 'KSN-10', area: 'WATER VILLA',
+            parent: { tag: 'KSN-10-DOOR', desc: 'Door (60 x 1900 x 2266)', qty: 62, routing: 'L5>L6>L7>L8', drw: 'Approved', etd: rel(12), eta: rel(19) },
+            children: [
+              { tag: 'KSN-10-JAM', desc: 'Jam (42 x 140 x 2400)', qty: 124, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-10-HEAD', desc: 'Head (42 x 104 x 3445)', qty: 62, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-10-FACIA', desc: 'Facia (18 x 120 x 3445)', qty: 124, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-10-THR', desc: 'Thr (42 x 140 x 3445)', qty: 62, routing: 'L1>L2>L3>L4' }
+            ]
+          },
+          {
+            project: 'KSN', door_code: 'KSN-11', area: 'WATER VILLA',
+            parent: { tag: 'KSN-11-WIN', desc: 'WINDOW(2960 x 1750)', qty: 61, routing: 'L5>L6>L7>L8', drw: 'Approved', etd: rel(13), eta: rel(20) },
+            children: [
+              { tag: 'KSN-11-JAM', desc: 'Jam (42 x 90 x 1750)', qty: 122, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-11-HEAD', desc: 'Head (42 x 90 x 2960)', qty: 61, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-11-SL', desc: 'SL (42 x 120 x 1480)', qty: 61, routing: 'L1>L2>L3>L4' }
+            ]
+          },
+          {
+            project: 'KSN', door_code: 'KSN-12', area: 'BEACH VILLA',
+            parent: { tag: 'KSN-12-WIN', desc: 'Window (2960 x 1750)', qty: 61, routing: 'L5>L6>L7>L8', drw: 'Approved', etd: rel(15), eta: rel(22) },
+            children: [
+              { tag: 'KSN-12-JAM', desc: 'Jam (42 x 90 x 1750)', qty: 122, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-12-HEAD', desc: 'Head (42 x 90 x 2500)', qty: 61, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-12-SL', desc: 'SL (42 x 90 x 2500)', qty: 61, routing: 'L1>L2>L3>L4' }
+            ]
+          },
+          {
+            project: 'KSN', door_code: 'KSN-13', area: 'BEACH VILLA',
+            parent: { tag: 'KSN-13-WIN', desc: 'Window (1480 x 1750)', qty: 40, routing: 'L5>L6>L7>L8', drw: 'Approved', etd: rel(16), eta: rel(23) },
+            children: [
+              { tag: 'KSN-13-JAM', desc: 'Jam (42 x 120 x 1750)', qty: 80, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-13-HEAD', desc: 'Head (42 x 120 x 1480)', qty: 40, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-13-SL', desc: 'SL (42 x 120 x 1480)', qty: 40, routing: 'L1>L2>L3>L4' }
+            ]
+          },
+          {
+            project: 'KSN', door_code: 'KSN-14', area: 'WATER VILLA',
+            parent: { tag: 'KSN-14-WIN', desc: 'Window (1400 x 1750)', qty: 61, routing: 'L5>L6>L7>L8', drw: 'Approved', etd: rel(18), eta: rel(25) },
+            children: [
+              { tag: 'KSN-14-JAM', desc: 'Jam (42 x 120 x 1750)', qty: 122, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-14-HEAD', desc: 'Head (42 x 120 x 1400)', qty: 61, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-14-SL', desc: 'SL (42 x 120 x 1400)', qty: 61, routing: 'L1>L2>L3>L4' }
+            ]
+          },
+          {
+            project: 'KSN', door_code: 'KSN-15', area: 'BEACH VILLA',
+            parent: { tag: 'KSN-15-DOOR', desc: 'Door (60 x 940 x 2363)', qty: 41, routing: 'L5>L6>L7>L8', drw: 'Approved', etd: rel(20), eta: rel(27) },
+            children: [
+              { tag: 'KSN-15-JAM', desc: 'Jam (42 x 120 x 2400)', qty: 82, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-15-HEAD', desc: 'Head (42 x 120 x 2610)', qty: 41, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-15-THR', desc: 'Thr (42 x 120 x 1000)', qty: 41, routing: 'L1>L2>L3>L4' }
+            ]
+          },
+          {
+            project: 'KSN', door_code: 'KSN-16', area: 'WATER VILLA',
+            parent: { tag: 'KSN-16-DOOR', desc: 'Door (60 x 940 x 2363)', qty: 62, routing: 'L5>L6>L7>L8', drw: 'Approved', etd: rel(22), eta: rel(29) },
+            children: [
+              { tag: 'KSN-16-JAM', desc: 'Jam (42 x 120 x 2400)', qty: 122, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-16-HEAD', desc: 'Head (42 x 120 x 2610)', qty: 61, routing: 'L1>L2>L3>L4' },
+              { tag: 'KSN-16-THR', desc: 'Thr (42 x 120 x 1000)', qty: 61, routing: 'L1>L2>L3>L4' }
+            ]
+          },
+
+          // BIYADHO (8 items)
+          {
+            project: 'BIYADHO', door_code: 'BIYADHO-01', area: 'BEACH VILLA 1',
+            parent: { tag: 'BIYADHO-01-DOOR', desc: 'Door (160 x 1500 x 2400)', qty: 12, routing: 'L5>L6>L7>L8', drw: 'Approved', etd: rel(-2), eta: rel(5) },
+            children: [
+              { tag: 'BIYADHO-01-JAM', desc: 'Jam (42 x 160 x 2400)', qty: 24, routing: 'L1>L2>L3>L4' },
+              { tag: 'BIYADHO-01-HEAD', desc: 'Head (42 x 160 x 1500)', qty: 12, routing: 'L1>L2>L3>L4' }
+            ]
+          },
+          {
+            project: 'BIYADHO', door_code: 'BIYADHO-02', area: 'BEACH VILLA 2',
+            parent: { tag: 'BIYADHO-02-DOOR', desc: 'Door (200 x 1500 x 2400)', qty: 6, routing: 'L5>L6>L7>L8', drw: 'Approved', etd: rel(0), eta: rel(7) },
+            children: [
+              { tag: 'BIYADHO-02-JAM', desc: 'Jam (42 x 200 x 2400)', qty: 12, routing: 'L1>L2>L3>L4' },
+              { tag: 'BIYADHO-02-HEAD', desc: 'Head (42 x 200 x 1100)', qty: 6, routing: 'L1>L2>L3>L4' }
+            ]
+          },
+          {
+            project: 'BIYADHO', door_code: 'BIYADHO-03', area: 'WATER VILLA 1 & 2',
+            parent: { tag: 'BIYADHO-03-DOOR', desc: 'Door (200 x 1500 x 2400)', qty: 28, routing: 'L5>L6>L7>L8', drw: 'Approved', etd: rel(2), eta: rel(9) },
+            children: [
+              { tag: 'BIYADHO-03-JAM', desc: 'Jam (42 x 200 x 2400)', qty: 56, routing: 'L1>L2>L3>L4' },
+              { tag: 'BIYADHO-03-HEAD', desc: 'Head (42 x 200 x 1500)', qty: 28, routing: 'L1>L2>L3>L4' }
+            ]
+          },
+          {
+            project: 'BIYADHO', door_code: 'BIYADHO-04', area: 'WATER VILLA 2N',
+            parent: { tag: 'BIYADHO-04-DOOR', desc: 'Door (200 x 1380 x 2400)', qty: 20, routing: 'L5>L6>L7>L8', drw: 'Approved', etd: rel(4), eta: rel(11) },
+            children: [
+              { tag: 'BIYADHO-04-JAM', desc: 'Jam (42 x 200 x 2400)', qty: 40, routing: 'L1>L2>L3>L4' },
+              { tag: 'BIYADHO-04-HEAD', desc: 'Head (42 x 200 x 1380)', qty: 20, routing: 'L1>L2>L3>L4' }
+            ]
+          },
+          {
+            project: 'BIYADHO', door_code: 'BIYADHO-05', area: 'GRILL BEACH VILLA',
+            parent: { tag: 'BIYADHO-05-SCR', desc: 'Screen (140 x 2070 x 1600)', qty: 12, routing: 'L5>L6>L7>L8', drw: 'Approved', etd: rel(6), eta: rel(13) },
+            children: [
+              { tag: 'BIYADHO-05-JAM', desc: 'Jam (42 x 140 x 200)', qty: 24, routing: 'L1>L2>L3>L4' }
+            ]
+          },
+          {
+            project: 'BIYADHO', door_code: 'BIYADHO-06', area: 'GRILL BEACH VILLA',
+            parent: { tag: 'BIYADHO-06-SCR', desc: 'Screen (140 x 2440 x 1600)', qty: 41, routing: 'L1>L2>L3>L4>L5>L6>L7>L8', drw: 'Approved', etd: rel(8), eta: rel(15) },
+            children: []
+          },
+          {
+            project: 'BIYADHO', door_code: 'BIYADHO-07', area: 'WATER VILLA 1 & 2',
+            parent: { tag: 'BIYADHO-07-DOOR', desc: 'Door (170 x 1000 x 2400)', qty: 81, routing: 'L5>L6>L7>L8', drw: 'Approved', etd: rel(11), eta: rel(18) },
+            children: [
+              { tag: 'BIYADHO-07-JAM', desc: 'Jam (42 x 170 x 2400)', qty: 162, routing: 'L1>L2>L3>L4' },
+              { tag: 'BIYADHO-07-HEAD', desc: 'Head (42 x 170 x 1000)', qty: 81, routing: 'L1>L2>L3>L4' }
+            ]
+          },
+          {
+            project: 'BIYADHO', door_code: 'BIYADHO-08', area: 'WATER VILLA 2N',
+            parent: { tag: 'BIYADHO-08-DOOR', desc: 'Door (170 x 800 x 2200)', qty: 20, routing: 'L5>L6>L7>L8', drw: 'Approved', etd: rel(14), eta: rel(21) },
+            children: [
+              { tag: 'BIYADHO-08-JAM', desc: 'Jam (42 x 170 x 2200)', qty: 40, routing: 'L1>L2>L3>L4' },
+              { tag: 'BIYADHO-08-HEAD', desc: 'Head (42 x 170 x 800)', qty: 20, routing: 'L1>L2>L3>L4' }
+            ]
+          }
+        ];
+
+        const rows = [];
+        kits.forEach((k) => {
+          const pQty = Number(k.parent.qty) || 1;
+          rows.push({
+            project: k.project,
+            area: k.area,
+            door_code: k.door_code,
+            part_tag: k.parent.tag,
+            level: 'Parent',
+            part_desc: k.parent.desc,
+            routing_path: k.parent.routing,
+            target_qty: pQty,
+            ratio: 1,
+            drw: k.parent.drw || 'Approved',
+            etd: k.parent.etd || '',
+            eta: k.parent.eta || '',
+            archive_status: '',
+            delivered_date: '',
+            delivery_remarks: ''
+          });
+          k.children.forEach((c) => {
+            const cQty = Number(c.qty) || 1;
+            rows.push({
+              project: k.project,
+              area: k.area,
+              door_code: k.door_code,
+              part_tag: c.tag,
+              level: 'Child',
+              part_desc: c.desc,
+              routing_path: c.routing,
+              target_qty: cQty,
+              ratio: Math.max(1, Math.round(cQty / pQty)),
+              drw: k.parent.drw || 'Approved',
+              etd: k.parent.etd || '',
+              eta: k.parent.eta || '',
+              archive_status: '',
+              delivered_date: '',
+              delivery_remarks: ''
+            });
+          });
+        });
+        return rows;
+      }
+
+      function getDefaultConwipMap() {
+        const map = {};
+        LINES.forEach((l) => {
+          map[l.id] = l.defaultConwip;
+        });
+        return map;
+      }
+
+      // ==================== STATE & STORAGE ====================
+      let memoryFallback = null;
+
+      let state = {
+        bom: [],
+        transactions: [],
+        issues: [],
+        conwipLimits: getDefaultConwipMap(),
+        ui: {
+          activeTab: 'board',
+          boardViewMode: 'EXPAND',
+          entryLine: 'L1',
+          entryDir: 'IN',
+          pcDateOverride: '',
+          selectedQrDoors: ['KSN-01', 'BIYADHO-01', 'BIYADHO-02', 'BIYADHO-06'],
+          selectedCompletedDoors: []
+        }
+      };
+
+      function persistState() {
+        const payload = {
+          bom: state.bom,
+          transactions: state.transactions,
+          issues: state.issues,
+          conwipLimits: state.conwipLimits,
+          pcDateOverride: state.ui.pcDateOverride
+        };
+        memoryFallback = payload;
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (_err) {
+          // Safe fallback to in-memory state
+        }
+      }
+
+      function loadState() {
+        let parsed = null;
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (raw) parsed = JSON.parse(raw);
+        } catch (_err) {
+          parsed = memoryFallback;
+        }
+
+        if (parsed && Array.isArray(parsed.bom) && parsed.bom.length > 0) {
+          state.bom = parsed.bom;
+          state.transactions = Array.isArray(parsed.transactions) ? parsed.transactions : [];
+          state.issues = Array.isArray(parsed.issues) ? parsed.issues : [];
+          state.conwipLimits = Object.assign(getDefaultConwipMap(), parsed.conwipLimits || {});
+          state.ui.pcDateOverride = typeof parsed.pcDateOverride === 'string' ? parsed.pcDateOverride : '';
+        } else {
+          state.bom = createOfficial24Bom();
+          state.transactions = [];
+          state.issues = [];
+          state.conwipLimits = getDefaultConwipMap();
+          state.ui.pcDateOverride = '';
+          persistState();
+        }
+      }
+
+      function clearAllShopFloorLogs() {
+        state.transactions = [];
+        persistState();
+        refreshAllViews();
+        showToast('Cleared all shop-floor movement logs. All L1–L8 counts are 0.', 'warning');
+      }
+
+      function resetToOfficial24Bom() {
+        state.bom = createOfficial24Bom();
+        state.transactions = [];
+        state.issues = [];
+        state.conwipLimits = getDefaultConwipMap();
+        state.ui.pcDateOverride = '';
+        state.ui.selectedCompletedDoors = [];
+        const overrideEl = document.getElementById('pc-date-override');
+        if (overrideEl) overrideEl.value = '';
+        persistState();
+        refreshAllViews();
+        showToast('Reset to Official 24-Item BOM with empty logs and empty issues.', 'success');
+      }
+
+      function showToast(msg, type) {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const styles = {
+          success: 'bg-emerald-600 text-white border-emerald-500',
+          error: 'bg-rose-600 text-white border-rose-500',
+          warning: 'bg-amber-400 text-slate-950 border-amber-300',
+          info: 'bg-slate-800 text-white border-slate-700'
+        };
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-lg text-xs font-bold flex items-center justify-between gap-3 ${styles[type] || styles.info}`;
+        const span = document.createElement('span');
+        span.textContent = msg;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'font-black opacity-80 hover:opacity-100 cursor-pointer';
+        btn.textContent = '×';
+        btn.addEventListener('click', () => toast.remove());
+        toast.appendChild(span);
+        toast.appendChild(btn);
+        container.appendChild(toast);
+        setTimeout(() => {
+          if (toast.parentNode) toast.remove();
+        }, 4200);
+      }
+
+      // ==================== ETD PRIORITY & WIP ENGINE ====================
+      function parseRoutingList(routingStr) {
+        return String(routingStr || '')
+          .split('>')
+          .map((s) => s.trim().toUpperCase())
+          .filter((id) => LINES.some((l) => l.id === id));
+      }
+
+      function evaluateEtdPriority(etdIsoStr) {
+        const etdDate = parseIsoToLocalMidnight(etdIsoStr);
+        if (!etdDate) {
+          return {
+            category: 'NO ETD SET',
+            daysDelta: null,
+            sortKey: 999999,
+            label: 'NO ETD SET',
+            deltaText: 'No ETD set',
+            badgeClass: 'bg-slate-100 text-slate-600 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
+          };
+        }
+        const refDate = getReferenceLocalDate();
+        const msPerDay = 24 * 60 * 60 * 1000;
+        const diffDays = Math.round((etdDate.getTime() - refDate.getTime()) / msPerDay);
+
+        if (diffDays < 0) {
+          return {
+            category: 'OVERDUE',
+            daysDelta: diffDays,
+            sortKey: diffDays,
+            label: 'OVERDUE',
+            deltaText: `${Math.abs(diffDays)}d late`,
+            badgeClass: 'bg-rose-600 text-white border-rose-700'
+          };
+        }
+        if (diffDays === 0) {
+          return {
+            category: 'DUE TODAY',
+            daysDelta: 0,
+            sortKey: 0,
+            label: 'DUE TODAY',
+            deltaText: '0d (Today)',
+            badgeClass: 'bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950 dark:text-rose-300 dark:border-rose-800'
+          };
+        }
+        if (diffDays <= 3) {
+          return {
+            category: 'CRITICAL',
+            daysDelta: diffDays,
+            sortKey: diffDays,
+            label: 'CRITICAL',
+            deltaText: `${diffDays}d left`,
+            badgeClass: 'bg-orange-100 text-orange-800 border-orange-300 dark:bg-orange-950 dark:text-orange-300 dark:border-orange-800'
+          };
+        }
+        if (diffDays <= 7) {
+          return {
+            category: 'HIGH',
+            daysDelta: diffDays,
+            sortKey: diffDays,
+            label: 'HIGH',
+            deltaText: `${diffDays}d left`,
+            badgeClass: 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800'
+          };
+        }
+        return {
+          category: 'ON TRACK',
+          daysDelta: diffDays,
+          sortKey: diffDays,
+          label: 'ON TRACK',
+          deltaText: `${diffDays}d left`,
+          badgeClass: 'bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-950 dark:text-sky-300 dark:border-sky-800'
+        };
+      }
+
+      function computeComputedBom() {
+        const txMap = {};
+        state.transactions.forEach((tx) => {
+          const key = `${tx.part_tag}|${tx.line}`;
+          if (!txMap[key]) txMap[key] = { IN: 0, OUT: 0, SCRAP: 0 };
+          if (tx.direction === 'IN' || tx.direction === 'OUT' || tx.direction === 'SCRAP') {
+            txMap[key][tx.direction] += Number(tx.qty) || 0;
+          }
+        });
+
+        const rows = state.bom.map((raw) => {
+          const route = parseRoutingList(raw.routing_path);
+          const firstLine = route.length > 0 ? route[0] : 'L1';
+          const lastLine = route.length > 0 ? route[route.length - 1] : 'L8';
+
+          const lineStats = {};
+          let totalWipBal = 0;
+          const wipLines = [];
+
+          LINES.forEach((l) => {
+            const agg = txMap[`${raw.part_tag}|${l.id}`] || { IN: 0, OUT: 0, SCRAP: 0 };
+            const bal = Math.max(0, agg.IN - agg.OUT - agg.SCRAP);
+            lineStats[l.id] = {
+              in: agg.IN,
+              out: agg.OUT,
+              scrap: agg.SCRAP,
+              bal,
+              inRoute: route.includes(l.id)
+            };
+            totalWipBal += bal;
+            if (bal > 0) wipLines.push(`${l.id}(${bal})`);
+          });
+
+          const finalOut = lineStats[lastLine] ? lineStats[lastLine].out : 0;
+          const targetQty = Number(raw.target_qty) || 0;
+          const arch = String(raw.archive_status || '').toUpperCase();
+          const isArchived = arch === 'DELIVERED' || arch === 'COMPLETED';
+          const status = isArchived
+            ? arch
+            : (finalOut >= targetQty && targetQty > 0
+              ? 'COMPLETED'
+              : (totalWipBal > 0 || finalOut > 0 ? 'IN PROGRESS' : 'NOT STARTED'));
+
+          return {
+            ...raw,
+            target_qty: targetQty,
+            route,
+            firstLine,
+            lastLine,
+            lineStats,
+            totalWipBal,
+            wipLines,
+            finalOut,
+            status,
+            isArchived,
+            priority: evaluateEtdPriority(raw.etd),
+            buildableSets: null,
+            readinessText: ''
+          };
+        });
+
+        const doorGroups = {};
+        rows.forEach((r) => {
+          if (!doorGroups[r.door_code]) doorGroups[r.door_code] = [];
+          doorGroups[r.door_code].push(r);
+        });
+
+        Object.values(doorGroups).forEach((group) => {
+          const parents = group.filter((x) => x.level === 'Parent');
+          const children = group.filter((x) => x.level === 'Child');
+
+          parents.forEach((p) => {
+            if (p.isArchived) {
+              p.buildableSets = p.target_qty;
+              p.readinessText = `${p.status} (${p.delivered_date || 'Archived'})`;
+            } else if (children.length === 0) {
+              p.buildableSets = p.target_qty;
+              p.readinessText = 'STANDALONE (NO CHILDREN)';
+            } else {
+              const capacities = children.map((c) => {
+                const ratio = p.target_qty > 0 ? (c.target_qty / p.target_qty) : (Number(c.ratio) || 1);
+                return Math.floor(c.finalOut / (ratio > 0 ? ratio : 1));
+              });
+              p.buildableSets = Math.max(0, Math.min(p.target_qty, ...capacities));
+
+              const missing = children
+                .filter((c) => c.finalOut < c.target_qty)
+                .map((c) => {
+                  const tagShort = c.part_tag.replace(`${p.door_code}-`, '');
+                  return `${tagShort} (${c.finalOut}/${c.target_qty})`;
+                });
+              p.readinessText = missing.length === 0
+                ? 'ALL CHILDREN READY'
+                : `MISSING: ${missing.join(', ')}`;
+            }
+          });
+
+          children.forEach((c) => {
+            if (c.isArchived) {
+              c.readinessText = `${c.status} (${c.delivered_date || 'Archived'})`;
+            } else if (c.finalOut >= c.target_qty && c.target_qty > 0) {
+              c.readinessText = `DONE @ ${c.lastLine} (${c.finalOut}/${c.target_qty})`;
+            } else if (c.wipLines.length > 0) {
+              c.readinessText = `WIP: ${c.wipLines.join(', ')}`;
+            } else {
+              c.readinessText = `PENDING (${c.finalOut}/${c.target_qty})`;
+            }
+          });
+        });
+
+        rows.sort((a, b) => {
+          if (a.priority.sortKey !== b.priority.sortKey) return a.priority.sortKey - b.priority.sortKey;
+          if (a.door_code !== b.door_code) return a.door_code.localeCompare(b.door_code, undefined, { numeric: true });
+          if (a.level !== b.level) return a.level === 'Parent' ? -1 : 1;
+          return a.part_tag.localeCompare(b.part_tag);
+        });
+
+        return rows;
+      }
+
+      // ==================== KPI RENDER ====================
+      function renderKpis(computed) {
+        const activeRows = computed.filter((x) => !x.isArchived);
+        const archivedParents = computed.filter((x) => x.isArchived && x.level === 'Parent');
+        const parents = activeRows.filter((x) => x.level === 'Parent');
+        const children = activeRows.filter((x) => x.level === 'Child');
+        const activeWip = activeRows.reduce((s, x) => s + x.totalWipBal, 0);
+        const buildableSets = parents.reduce((s, x) => s + (Number(x.buildableSets) || 0), 0);
+        const criticalCount = parents.filter((x) => {
+          const c = x.priority.category;
+          return (c === 'OVERDUE' || c === 'DUE TODAY' || c === 'CRITICAL') && x.status !== 'COMPLETED';
+        }).length;
+        const openIssues = state.issues.filter((i) => i.status !== 'RESOLVED').length;
+
+        document.getElementById('kpi-total-rows').textContent = activeRows.length;
+        document.getElementById('kpi-total-rows-sub').textContent = `${children.length} active child rows`;
+        document.getElementById('kpi-parent-kits').textContent = parents.length;
+        document.getElementById('kpi-parent-kits-sub').textContent = `KSN: ${parents.filter((x) => x.project === 'KSN').length} • BIYADHO: ${parents.filter((x) => x.project === 'BIYADHO').length}`;
+        document.getElementById('kpi-active-wip').textContent = activeWip.toLocaleString();
+        document.getElementById('kpi-buildable-sets').textContent = buildableSets.toLocaleString();
+        document.getElementById('kpi-critical-etd').textContent = criticalCount;
+        document.getElementById('kpi-completed-kits').textContent = archivedParents.length;
+        document.getElementById('kpi-open-issues-sub').textContent = `${openIssues} open issue(s)`;
+      }
+
+      // ==================== TAB 1: WHITEBOARD LIVE WIP ====================
+      function syncBoardFilters() {
+        const activeBom = state.bom.filter((b) => {
+          const a = String(b.archive_status || '').toUpperCase();
+          return a !== 'DELIVERED' && a !== 'COMPLETED';
+        });
+        const projSel = document.getElementById('board-filter-project');
+        const prevProj = projSel.value;
+        const projects = Array.from(new Set(activeBom.map((b) => b.project))).sort();
+        projSel.innerHTML = `<option value="ALL">All Projects</option>` +
+          projects.map((p) => `<option value="${escapeAttr(p)}">${escapeHtml(p)}</option>`).join('');
+        if (projects.includes(prevProj)) projSel.value = prevProj;
+
+        const curProj = projSel.value;
+        const areaSel = document.getElementById('board-filter-area');
+        const prevArea = areaSel.value;
+        const areas = Array.from(
+          new Set(
+            activeBom
+              .filter((b) => curProj === 'ALL' || b.project === curProj)
+              .map((b) => b.area)
+              .filter(Boolean)
+          )
+        ).sort();
+        areaSel.innerHTML = `<option value="ALL">All Areas (${areas.length})</option>` +
+          areas.map((a) => `<option value="${escapeAttr(a)}">${escapeHtml(a)}</option>`).join('');
+        if (areas.includes(prevArea)) areaSel.value = prevArea;
+      }
+
+      function renderBoardTab(computed) {
+        syncBoardFilters();
+        const projFilter = document.getElementById('board-filter-project').value;
+        const areaFilter = document.getElementById('board-filter-area').value;
+        const statusFilter = document.getElementById('board-filter-status').value;
+        const searchQuery = (document.getElementById('board-search').value || '').trim().toLowerCase();
+        const parentOnly = state.ui.boardViewMode === 'PARENT_ONLY';
+
+        const filtered = computed.filter((row) => {
+          if (row.isArchived) return false;
+          if (projFilter !== 'ALL' && row.project !== projFilter) return false;
+          if (areaFilter !== 'ALL' && row.area !== areaFilter) return false;
+          if (parentOnly && row.level !== 'Parent') return false;
+          if (statusFilter !== 'ALL') {
+            if (statusFilter === 'STATUS_IN_PROGRESS' && row.status !== 'IN PROGRESS') return false;
+            else if (statusFilter === 'STATUS_NOT_STARTED' && row.status !== 'NOT STARTED') return false;
+            else if (!statusFilter.startsWith('STATUS_') && row.priority.category !== statusFilter) return false;
+          }
+          if (searchQuery) {
+            const hay = `${row.project} ${row.area} ${row.door_code} ${row.part_tag} ${row.part_desc} ${row.routing_path} ${row.priority.label}`.toLowerCase();
+            if (!hay.includes(searchQuery)) return false;
+          }
+          return true;
+        });
+
+        const tbody = document.getElementById('board-tbody');
+        if (filtered.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="17" class="py-10 text-center text-slate-400 font-bold">No active BOM items match the selected filters.</td></tr>`;
+          syncStickyColumns();
+          return;
+        }
+
+        tbody.innerHTML = filtered.map((row) => {
+          const isParent = row.level === 'Parent';
+          const trClass = isParent
+            ? 'bg-slate-100 dark:bg-slate-800 font-semibold border-t-2 border-slate-300 dark:border-slate-700'
+            : 'bg-white dark:bg-slate-900';
+          const stickyBg = isParent
+            ? 'bg-slate-100 dark:bg-slate-800'
+            : 'bg-white dark:bg-slate-900';
+
+          const lineTds = LINES.map((l) => {
+            const st = row.lineStats[l.id];
+            if (!st.inRoute && st.in === 0 && st.out === 0 && st.scrap === 0) {
+              return `<td class="py-1.5 px-1.5 text-center border-r border-slate-200 dark:border-slate-800 text-slate-300 dark:text-slate-700 font-mono text-[10px]">—</td>`;
+            }
+            let bg = 'border-r border-slate-200 dark:border-slate-800';
+            if (st.bal > 0) bg += ' bg-amber-100/80 dark:bg-amber-950/50';
+            else if (st.out >= row.target_qty && row.target_qty > 0) bg += ' bg-emerald-50/90 dark:bg-emerald-950/30';
+
+            return `
+              <td class="py-1.5 px-1.5 text-center font-mono text-[11px] ${bg}">
+                <div>
+                  <span class="text-sky-700 dark:text-sky-400">${st.in}</span>
+                  <span class="text-slate-400">/</span>
+                  <span class="text-emerald-700 dark:text-emerald-400 font-extrabold">${st.out}</span>
+                  ${st.scrap > 0 ? `<span class="text-rose-600 text-[9px] font-bold">(-${st.scrap})</span>` : ''}
+                </div>
+                <div class="text-[10px] ${st.bal > 0 ? 'text-amber-800 dark:text-amber-300 font-black' : 'text-slate-400'}">
+                  BAL:${st.bal}${row.lastLine === l.id ? '•' : ''}
+                </div>
+              </td>
+            `;
+          }).join('');
+
+          const schedCell = isParent
+            ? `
+              <div class="flex flex-col gap-1 text-[10px]">
+                <div class="flex items-center gap-1">
+                  <span class="text-slate-400 font-bold w-7">Drw:</span>
+                  <select data-door="${escapeAttr(row.door_code)}" data-field="drw" class="inline-sched-input bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-1 py-0.5 font-bold">
+                    <option value="Approved" ${row.drw === 'Approved' ? 'selected' : ''}>Approved</option>
+                    <option value="Pending" ${row.drw === 'Pending' ? 'selected' : ''}>Pending</option>
+                    <option value="Revised" ${row.drw === 'Revised' ? 'selected' : ''}>Revised</option>
+                  </select>
+                </div>
+                <div class="flex items-center gap-1">
+                  <span class="text-slate-400 font-bold w-7">ETD:</span>
+                  <input type="date" data-door="${escapeAttr(row.door_code)}" data-field="etd" value="${escapeAttr(row.etd || '')}" class="inline-sched-input bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-1 py-0.5 font-mono" />
+                </div>
+                <div class="flex items-center gap-1">
+                  <span class="text-slate-400 font-bold w-7">ETA:</span>
+                  <input type="date" data-door="${escapeAttr(row.door_code)}" data-field="eta" value="${escapeAttr(row.eta || '')}" class="inline-sched-input bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-1 py-0.5 font-mono" />
+                </div>
+              </div>
+            `
+            : `<span class="font-mono text-[10px] text-slate-400">ETD: ${escapeHtml(row.etd || '—')}</span>`;
+
+          const readinessCell = isParent
+            ? `
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md font-mono font-black text-[11px] bg-slate-900 text-white dark:bg-sky-600">
+                  ${row.buildableSets}/${row.target_qty} Sets
+                </span>
+                <span class="text-[11px] font-bold ${row.readinessText.startsWith('MISSING') ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'}">
+                  ${escapeHtml(row.readinessText)}
+                </span>
+              </div>
+            `
+            : `<span class="text-[11px] font-semibold ${row.finalOut >= row.target_qty && row.target_qty > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-300'}">${escapeHtml(row.readinessText)}</span>`;
+
+          const actionBtns = isParent
+            ? `
+              <div class="inline-flex items-center gap-1">
+                <button type="button" data-quick-part="${escapeAttr(row.part_tag)}" class="btn-quick-log px-2 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-[10px] cursor-pointer">+ Log</button>
+                <button type="button" data-deliver-door="${escapeAttr(row.door_code)}" class="btn-deliver-kit px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[10px] cursor-pointer" title="Mark Completed & Delivered">Deliver</button>
+              </div>
+            `
+            : `<button type="button" data-quick-part="${escapeAttr(row.part_tag)}" class="btn-quick-log px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-[10px] cursor-pointer">+ Log</button>`;
+
+          return `
+            <tr class="${trClass}">
+              <td class="py-2 px-3 sticky-col-1 z-10 ${stickyBg} border-r border-slate-200 dark:border-slate-800">
+                <div class="font-black text-[11px] ${row.project === 'KSN' ? 'text-sky-700 dark:text-sky-400' : 'text-indigo-700 dark:text-indigo-400'}">${escapeHtml(row.project)}</div>
+                <div class="text-[10px] text-slate-500 truncate max-w-[125px]" title="${escapeAttr(row.area)}">${escapeHtml(row.area)}</div>
+              </td>
+              <td class="py-2 px-3 sticky-col-2 z-10 ${stickyBg} border-r border-slate-200 dark:border-slate-800 font-mono">
+                <div class="${isParent ? 'font-black text-slate-900 dark:text-white' : 'pl-3 text-slate-700 dark:text-slate-200 font-bold'}">
+                  ${isParent ? '' : '↳ '}${escapeHtml(row.part_tag)}
+                </div>
+                <div class="text-[10px] text-slate-400 ${isParent ? '' : 'pl-3'}">${escapeHtml(row.door_code)}</div>
+              </td>
+              <td class="py-2 px-3 border-r border-slate-200 dark:border-slate-800">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold mr-1.5 ${isParent ? 'bg-slate-900 text-white dark:bg-sky-600' : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200'}">
+                  ${escapeHtml(row.level.toUpperCase())}
+                </span>
+                <span>${escapeHtml(row.part_desc)}</span>
+              </td>
+              <td class="py-2 px-2.5 border-r border-slate-200 dark:border-slate-800">
+                <span class="inline-block px-2 py-0.5 rounded border text-[10px] font-extrabold ${row.priority.badgeClass}">${escapeHtml(row.priority.label)}</span>
+                <div class="font-mono text-[10px] text-slate-500 mt-0.5">${escapeHtml(row.priority.deltaText)}</div>
+              </td>
+              <td class="py-1.5 px-2.5 border-r border-slate-200 dark:border-slate-800">${schedCell}</td>
+              <td class="py-2 px-2.5 border-r border-slate-200 dark:border-slate-800 font-mono text-[11px] font-bold">${escapeHtml(row.routing_path)}</td>
+              <td class="py-2 px-2 text-right border-r border-slate-200 dark:border-slate-800 font-mono font-black">${row.target_qty}</td>
+              ${lineTds}
+              <td class="py-2 px-3 border-r border-slate-200 dark:border-slate-800">${readinessCell}</td>
+              <td class="py-2 px-2 text-center">${actionBtns}</td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.querySelectorAll('.inline-sched-input').forEach((el) => {
+          el.addEventListener('change', (ev) => {
+            const door = ev.target.getAttribute('data-door');
+            const field = ev.target.getAttribute('data-field');
+            const val = ev.target.value;
+            state.bom.forEach((b) => {
+              if (b.door_code === door) b[field] = val;
+            });
+            persistState();
+            refreshAllViews();
+            showToast(`Updated ${door} ${field.toUpperCase()}.`, 'info');
+          });
+        });
+
+        tbody.querySelectorAll('.btn-quick-log').forEach((btn) => {
+          btn.addEventListener('click', () => openQuickLogModal(btn.getAttribute('data-quick-part')));
+        });
+
+        tbody.querySelectorAll('.btn-deliver-kit').forEach((btn) => {
+          btn.addEventListener('click', () => openDeliverModal(btn.getAttribute('data-deliver-door')));
+        });
+
+        syncStickyColumns();
+      }
+
+      function syncStickyColumns() {
+        const table = document.getElementById('board-matrix-table');
+        if (!table) return;
+        const firstTh = table.querySelector('thead th[data-sticky-col="1"]');
+        if (!firstTh) return;
+        const w = Math.round(firstTh.getBoundingClientRect().width);
+        if (w > 0) {
+          table.style.setProperty('--sticky-col2-left', `${w}px`);
+        }
+      }
+
+      // ==================== DELIVER MODAL & COMPLETED TAB ====================
+      function openDeliverModal(doorCode) {
+        const group = state.bom.filter((b) => b.door_code === doorCode);
+        if (group.length === 0) return;
+        const parent = group.find((g) => g.level === 'Parent') || group[0];
+
+        document.getElementById('deliver-door-code').value = doorCode;
+        document.getElementById('deliver-summary-box').textContent =
+          `${parent.project} • ${doorCode} (${parent.area}) — ${parent.part_desc} [Target: ${parent.target_qty}]`;
+        document.getElementById('deliver-status').value = 'DELIVERED';
+        document.getElementById('deliver-date').value = formatLocalIsoDate(getReferenceLocalDate());
+        document.getElementById('deliver-remarks').value = parent.delivery_remarks || '';
+        document.getElementById('deliver-modal').classList.remove('hidden');
+      }
+
+      function closeDeliverModal() {
+        document.getElementById('deliver-modal').classList.add('hidden');
+      }
+
+      function handleDeliverSubmit(ev) {
+        ev.preventDefault();
+        const doorCode = document.getElementById('deliver-door-code').value;
+        const archStatus = document.getElementById('deliver-status').value;
+        const delivDate = document.getElementById('deliver-date').value;
+        const remarks = document.getElementById('deliver-remarks').value.trim();
+
+        state.bom.forEach((b) => {
+          if (b.door_code === doorCode) {
+            b.archive_status = archStatus;
+            b.delivered_date = delivDate;
+            b.delivery_remarks = remarks;
+          }
+        });
+
+        persistState();
+        closeDeliverModal();
+        refreshAllViews();
+        showToast(`Moved ${doorCode} to Completed & Delivered (${archStatus}).`, 'success');
+      }
+
+      function reopenDoorKit(doorCode) {
+        state.bom.forEach((b) => {
+          if (b.door_code === doorCode) {
+            b.archive_status = '';
+          }
+        });
+        state.ui.selectedCompletedDoors = state.ui.selectedCompletedDoors.filter((d) => d !== doorCode);
+        persistState();
+        refreshAllViews();
+        showToast(`Reopened ${doorCode} to Active WIP list.`, 'info');
+      }
+
+      function deleteArchivedDoorKit(doorCode) {
+        const removedTags = new Set(state.bom.filter((b) => b.door_code === doorCode).map((b) => b.part_tag));
+        state.bom = state.bom.filter((b) => b.door_code !== doorCode);
+        state.transactions = state.transactions.filter((t) => t.door_code !== doorCode && !removedTags.has(t.part_tag));
+        state.ui.selectedCompletedDoors = state.ui.selectedCompletedDoors.filter((d) => d !== doorCode);
+        persistState();
+        refreshAllViews();
+        showToast(`Deleted archived kit ${doorCode}.`, 'warning');
+      }
+
+      function deleteSelectedCompleted() {
+        const doors = Array.from(new Set(state.ui.selectedCompletedDoors));
+        if (doors.length === 0) {
+          showToast('Select at least one completed/delivered item first.', 'warning');
+          return;
+        }
+        const doorSet = new Set(doors);
+        const removedTags = new Set(state.bom.filter((b) => doorSet.has(b.door_code)).map((b) => b.part_tag));
+        state.bom = state.bom.filter((b) => !doorSet.has(b.door_code));
+        state.transactions = state.transactions.filter((t) => !doorSet.has(t.door_code) && !removedTags.has(t.part_tag));
+        state.ui.selectedCompletedDoors = [];
+        persistState();
+        refreshAllViews();
+        showToast(`Deleted ${doors.length} completed/delivered kit(s).`, 'warning');
+      }
+
+      function purgeAllCompleted() {
+        const archivedDoors = Array.from(
+          new Set(
+            state.bom
+              .filter((b) => {
+                const a = String(b.archive_status || '').toUpperCase();
+                return a === 'DELIVERED' || a === 'COMPLETED';
+              })
+              .map((b) => b.door_code)
+          )
+        );
+        if (archivedDoors.length === 0) {
+          showToast('No completed or delivered items to purge.', 'info');
+          return;
+        }
+        const doorSet = new Set(archivedDoors);
+        const removedTags = new Set(state.bom.filter((b) => doorSet.has(b.door_code)).map((b) => b.part_tag));
+        state.bom = state.bom.filter((b) => !doorSet.has(b.door_code));
+        state.transactions = state.transactions.filter((t) => !doorSet.has(t.door_code) && !removedTags.has(t.part_tag));
+        state.ui.selectedCompletedDoors = [];
+        persistState();
+        refreshAllViews();
+        showToast(`Purged ${archivedDoors.length} completed/delivered kit(s).`, 'warning');
+      }
+
+      function renderCompletedTab(computed) {
+        const projFilter = document.getElementById('completed-filter-project').value;
+        const q = (document.getElementById('completed-search').value || '').trim().toLowerCase();
+
+        const archivedRows = computed.filter((r) => {
+          if (!r.isArchived) return false;
+          if (projFilter !== 'ALL' && r.project !== projFilter) return false;
+          if (q) {
+            const hay = `${r.project} ${r.area} ${r.door_code} ${r.part_tag} ${r.part_desc} ${r.status} ${r.delivered_date} ${r.delivery_remarks}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        const tbody = document.getElementById('completed-tbody');
+        if (archivedRows.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400 font-bold">No completed or delivered items in archive.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = archivedRows.map((r) => {
+          const isParent = r.level === 'Parent';
+          const checked = state.ui.selectedCompletedDoors.includes(r.door_code) ? 'checked' : '';
+          return `
+            <tr class="${isParent ? 'bg-slate-50/90 dark:bg-slate-800/40 font-semibold' : ''}">
+              <td class="py-2.5 px-3 text-center">
+                ${isParent ? `<input type="checkbox" data-comp-door="${escapeAttr(r.door_code)}" class="comp-row-chk rounded cursor-pointer" ${checked} />` : ''}
+              </td>
+              <td class="py-2.5 px-3">
+                <div class="font-black">${escapeHtml(r.project)}</div>
+                <div class="text-[10px] text-slate-500">${escapeHtml(r.area)}</div>
+              </td>
+              <td class="py-2.5 px-3 font-mono">
+                <div class="font-bold">${isParent ? '' : '↳ '}${escapeHtml(r.part_tag)}</div>
+                <div class="text-[10px] text-slate-400">${escapeHtml(r.door_code)}</div>
+              </td>
+              <td class="py-2.5 px-3">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold mr-1 bg-slate-200 dark:bg-slate-700">${escapeHtml(r.level)}</span>
+                <span>${escapeHtml(r.part_desc)}</span>
+              </td>
+              <td class="py-2.5 px-3 text-right font-mono font-bold">${r.finalOut} / ${r.target_qty}</td>
+              <td class="py-2.5 px-3 font-mono text-[11px]">
+                <div>ETD: ${escapeHtml(r.etd || '—')}</div>
+                <div class="text-emerald-700 dark:text-emerald-400 font-bold">Deliv: ${escapeHtml(r.delivered_date || '—')}</div>
+              </td>
+              <td class="py-2.5 px-3">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">${escapeHtml(r.status)}</span>
+                ${r.delivery_remarks ? `<div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(r.delivery_remarks)}</div>` : ''}
+              </td>
+              <td class="py-2.5 px-3 text-center">
+                ${isParent
+                  ? `<div class="inline-flex items-center gap-1.5">
+                      <button type="button" data-reopen-door="${escapeAttr(r.door_code)}" class="btn-reopen-door px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-[10px] cursor-pointer">Reopen</button>
+                      <button type="button" data-del-arch="${escapeAttr(r.door_code)}" class="btn-del-arch px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-[10px] cursor-pointer">Delete</button>
+                    </div>`
+                  : `<span class="text-[10px] text-slate-400">Kit item</span>`}
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.querySelectorAll('.comp-row-chk').forEach((chk) => {
+          chk.addEventListener('change', (ev) => {
+            const dc = ev.target.getAttribute('data-comp-door');
+            if (ev.target.checked) {
+              if (!state.ui.selectedCompletedDoors.includes(dc)) state.ui.selectedCompletedDoors.push(dc);
+            } else {
+              state.ui.selectedCompletedDoors = state.ui.selectedCompletedDoors.filter((x) => x !== dc);
+            }
+          });
+        });
+
+        tbody.querySelectorAll('.btn-reopen-door').forEach((btn) => {
+          btn.addEventListener('click', () => reopenDoorKit(btn.getAttribute('data-reopen-door')));
+        });
+
+        tbody.querySelectorAll('.btn-del-arch').forEach((btn) => {
+          btn.addEventListener('click', () => deleteArchivedDoorKit(btn.getAttribute('data-del-arch')));
+        });
+      }
+
+      // ==================== TAB 2: PROJECTS & MASTER BOM ====================
+      function createChildRowElement(childData) {
+        const div = document.createElement('div');
+        div.className = 'child-row-item p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 grid grid-cols-1 sm:grid-cols-12 gap-1.5 items-center';
+        div.innerHTML = `
+          <input type="text" placeholder="Child Tag" value="${escapeAttr(childData?.part_tag || '')}" class="child-tag sm:col-span-3 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 font-mono font-bold uppercase" />
+          <input type="text" placeholder="Spec (Jam/Head/Thr)" value="${escapeAttr(childData?.part_desc || '')}" class="child-desc sm:col-span-4 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded px-2 py-1" />
+          <input type="number" min="1" placeholder="Qty" value="${escapeAttr(childData?.target_qty ?? 20)}" class="child-qty sm:col-span-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 font-mono font-bold" />
+          <input type="text" placeholder="L1>L2>L3>L4" value="${escapeAttr(childData?.routing_path || 'L1>L2>L3>L4')}" class="child-route sm:col-span-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 font-mono uppercase" />
+          <button type="button" class="btn-remove-child sm:col-span-1 py-1 rounded bg-rose-50 dark:bg-rose-950 text-rose-600 font-black cursor-pointer" title="Remove">×</button>
+        `;
+        div.querySelector('.btn-remove-child').addEventListener('click', () => div.remove());
+        return div;
+      }
+
+      function suggestNextDoorCode(projectName) {
+        const cleanProj = String(projectName || 'KSN').trim().toUpperCase();
+        const nums = state.bom
+          .filter((b) => b.project.toUpperCase() === cleanProj)
+          .map((b) => {
+            const m = b.door_code.match(/(\d+)$/);
+            return m ? Number(m[1]) : 0;
+          });
+        const nextNum = (nums.length > 0 ? Math.max(...nums) : 0) + 1;
+        return `${cleanProj}-${pad2(nextNum)}`;
+      }
+
+      function resetKitEditorForm(preselectProj) {
+        const proj = (preselectProj || document.getElementById('kit-project').value || 'KSN').trim().toUpperCase();
+        const nextCode = suggestNextDoorCode(proj);
+        const refDate = getReferenceLocalDate();
+
+        document.getElementById('kit-editing-original-door').value = '';
+        document.getElementById('kit-form-title').textContent = 'Add / Edit Door Kit & Child Parts';
+        document.getElementById('btn-cancel-kit-edit').classList.add('hidden');
+        document.getElementById('btn-save-kit').textContent = 'Save Door Kit to Master BOM';
+
+        document.getElementById('kit-project').value = proj;
+        document.getElementById('kit-door-code').value = nextCode;
+        document.getElementById('kit-area').value = proj === 'BIYADHO' ? 'BEACH VILLA 1' : 'BEACH VILLA';
+        document.getElementById('kit-drw').value = 'Approved';
+        document.getElementById('kit-etd').value = formatLocalIsoDate(addDaysToLocalDate(refDate, 7));
+        document.getElementById('kit-eta').value = formatLocalIsoDate(addDaysToLocalDate(refDate, 14));
+        document.getElementById('kit-parent-tag').value = `${nextCode}-DOOR`;
+        document.getElementById('kit-parent-qty').value = '20';
+        document.getElementById('kit-parent-desc').value = 'Door (60 x 1100 x 2400)';
+        document.getElementById('kit-parent-routing').value = 'L5>L6>L7>L8';
+
+        const childContainer = document.getElementById('kit-children-container');
+        childContainer.innerHTML = '';
+        childContainer.appendChild(createChildRowElement({
+          part_tag: `${nextCode}-JAM`,
+          part_desc: 'Jam (42 x 200 x 2400)',
+          target_qty: 40,
+          routing_path: 'L1>L2>L3>L4'
+        }));
+        childContainer.appendChild(createChildRowElement({
+          part_tag: `${nextCode}-HEAD`,
+          part_desc: 'Head (42 x 200 x 1100)',
+          target_qty: 20,
+          routing_path: 'L1>L2>L3>L4'
+        }));
+      }
+
+      function loadKitIntoEditor(doorCode) {
+        const group = state.bom.filter((b) => b.door_code === doorCode);
+        if (group.length === 0) return;
+        const parent = group.find((g) => g.level === 'Parent') || group[0];
+        const children = group.filter((g) => g.level === 'Child');
+
+        document.getElementById('kit-editing-original-door').value = doorCode;
+        document.getElementById('kit-form-title').textContent = `Edit Door Kit: ${doorCode}`;
+        document.getElementById('btn-cancel-kit-edit').classList.remove('hidden');
+        document.getElementById('btn-save-kit').textContent = `Update Kit (${doorCode})`;
+
+        document.getElementById('kit-project').value = parent.project;
+        document.getElementById('kit-door-code').value = parent.door_code;
+        document.getElementById('kit-area').value = parent.area;
+        document.getElementById('kit-drw').value = parent.drw || 'Approved';
+        document.getElementById('kit-etd').value = parent.etd || '';
+        document.getElementById('kit-eta').value = parent.eta || '';
+        document.getElementById('kit-parent-tag').value = parent.part_tag;
+        document.getElementById('kit-parent-qty').value = parent.target_qty;
+        document.getElementById('kit-parent-desc').value = parent.part_desc;
+        document.getElementById('kit-parent-routing').value = parent.routing_path;
+
+        const childContainer = document.getElementById('kit-children-container');
+        childContainer.innerHTML = '';
+        children.forEach((c) => childContainer.appendChild(createChildRowElement(c)));
+      }
+
+      function deleteDoorKit(doorCode) {
+        const removedTags = new Set(state.bom.filter((b) => b.door_code === doorCode).map((b) => b.part_tag));
+        state.bom = state.bom.filter((b) => b.door_code !== doorCode);
+        state.transactions = state.transactions.filter((t) => t.door_code !== doorCode && !removedTags.has(t.part_tag));
+        persistState();
+        resetKitEditorForm();
+        refreshAllViews();
+        showToast(`Deleted kit ${doorCode}.`, 'warning');
+      }
+
+      function handleKitFormSubmit(ev) {
+        ev.preventDefault();
+        const origDoor = document.getElementById('kit-editing-original-door').value.trim();
+        const project = document.getElementById('kit-project').value.trim().toUpperCase();
+        const doorCode = document.getElementById('kit-door-code').value.trim().toUpperCase();
+        const area = document.getElementById('kit-area').value.trim();
+        const drw = document.getElementById('kit-drw').value;
+        const etd = document.getElementById('kit-etd').value;
+        const eta = document.getElementById('kit-eta').value;
+        const parentTag = document.getElementById('kit-parent-tag').value.trim().toUpperCase();
+        const parentQty = Math.max(1, Number(document.getElementById('kit-parent-qty').value) || 1);
+        const parentDesc = document.getElementById('kit-parent-desc').value.trim();
+        const parentRouting = document.getElementById('kit-parent-routing').value.trim().toUpperCase();
+
+        if (!project || !doorCode || !parentTag || !parentDesc) {
+          showToast('Project, Door Code, Parent Tag, and Parent Spec are required.', 'error');
+          return;
+        }
+
+        const existingGroup = state.bom.filter((b) => b.door_code === (origDoor || doorCode));
+        const existingParent = existingGroup.find((b) => b.level === 'Parent');
+
+        const newEntries = [{
+          project,
+          area,
+          door_code: doorCode,
+          part_tag: parentTag,
+          level: 'Parent',
+          part_desc: parentDesc,
+          routing_path: parentRouting || 'L5>L6>L7>L8',
+          target_qty: parentQty,
+          ratio: 1,
+          drw,
+          etd,
+          eta,
+          archive_status: existingParent?.archive_status || '',
+          delivered_date: existingParent?.delivered_date || '',
+          delivery_remarks: existingParent?.delivery_remarks || ''
+        }];
+
+        document.querySelectorAll('#kit-children-container .child-row-item').forEach((rowEl) => {
+          const cTag = rowEl.querySelector('.child-tag').value.trim().toUpperCase();
+          const cDesc = rowEl.querySelector('.child-desc').value.trim();
+          const cQty = Math.max(1, Number(rowEl.querySelector('.child-qty').value) || 1);
+          const cRoute = rowEl.querySelector('.child-route').value.trim().toUpperCase();
+          if (cTag && cDesc) {
+            newEntries.push({
+              project,
+              area,
+              door_code: doorCode,
+              part_tag: cTag,
+              level: 'Child',
+              part_desc: cDesc,
+              routing_path: cRoute || 'L1>L2>L3>L4',
+              target_qty: cQty,
+              ratio: Math.max(1, Math.round(cQty / parentQty)),
+              drw,
+              etd,
+              eta,
+              archive_status: existingParent?.archive_status || '',
+              delivered_date: existingParent?.delivered_date || '',
+              delivery_remarks: existingParent?.delivery_remarks || ''
+            });
+          }
+        });
+
+        const removeKey = origDoor || doorCode;
+        state.bom = state.bom.filter((b) => b.door_code !== removeKey && b.door_code !== doorCode);
+        state.bom.push(...newEntries);
+
+        if (origDoor && origDoor !== doorCode) {
+          state.transactions.forEach((tx) => {
+            if (tx.door_code === origDoor) {
+              tx.door_code = doorCode;
+              tx.project = project;
+            }
+          });
+        }
+
+        persistState();
+        resetKitEditorForm(project);
+        refreshAllViews();
+        showToast(`Saved ${doorCode} (${newEntries.length} rows).`, 'success');
+      }
+
+      function renderProjectsTab(computed) {
+        const projects = Array.from(new Set(state.bom.map((b) => b.project))).sort();
+        const batchSel = document.getElementById('batch-proj-select');
+        const prevSel = batchSel.value;
+        batchSel.innerHTML = projects.map((p) => `<option value="${escapeAttr(p)}">${escapeHtml(p)}</option>`).join('');
+        if (projects.includes(prevSel)) batchSel.value = prevSel;
+
+        const q = (document.getElementById('proj-dir-search').value || '').trim().toLowerCase();
+        const parents = computed.filter((x) => x.level === 'Parent').filter((x) => {
+          if (!q) return true;
+          return `${x.project} ${x.door_code} ${x.area} ${x.part_desc}`.toLowerCase().includes(q);
+        });
+
+        const listEl = document.getElementById('projects-kit-list');
+        if (parents.length === 0) {
+          listEl.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">No door kits found.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = parents.map((p) => {
+          const childCount = computed.filter((c) => c.door_code === p.door_code && c.level === 'Child').length;
+          return `
+            <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="space-y-0.5">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2 py-0.5 rounded bg-slate-900 text-white dark:bg-sky-600 font-mono font-bold text-[11px]">${escapeHtml(p.project)}</span>
+                  <span class="font-mono font-black text-sm">${escapeHtml(p.door_code)}</span>
+                  <span class="text-slate-500 font-semibold">${escapeHtml(p.area)}</span>
+                  ${p.isArchived
+                    ? `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">${escapeHtml(p.status)}</span>`
+                    : `<span class="px-2 py-0.5 rounded border text-[10px] font-extrabold ${p.priority.badgeClass}">${escapeHtml(p.priority.label)} (${escapeHtml(p.priority.deltaText)})</span>`}
+                </div>
+                <div class="text-slate-700 dark:text-slate-200 font-medium">${escapeHtml(p.part_desc)} • Target: <strong>${p.target_qty}</strong> • ${childCount} Child Part(s)</div>
+                <div class="font-mono text-[10px] text-slate-500">ETD: ${escapeHtml(p.etd || '—')} | ETA: ${escapeHtml(p.eta || '—')} | Route: ${escapeHtml(p.routing_path)}</div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-edit-door="${escapeAttr(p.door_code)}" class="btn-edit-kit px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold cursor-pointer">Edit</button>
+                <button type="button" data-del-door="${escapeAttr(p.door_code)}" class="btn-del-kit px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold cursor-pointer">Delete</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('.btn-edit-kit').forEach((btn) => {
+          btn.addEventListener('click', () => loadKitIntoEditor(btn.getAttribute('data-edit-door')));
+        });
+        listEl.querySelectorAll('.btn-del-kit').forEach((btn) => {
+          btn.addEventListener('click', () => deleteDoorKit(btn.getAttribute('data-del-door')));
+        });
+      }
+
+      // ==================== TAB 3: SHOP-FLOOR ENTRY & LOG ====================
+      function validateMovement(partTag, lineId, direction, qty, override, computedArr) {
+        const list = computedArr || computeComputedBom();
+        const part = list.find((p) => p.part_tag === partTag);
+        if (!part) {
+          return { ok: false, msg: 'Part not found.', maxQty: 0, part: null, st: null, upstreamAvail: 0 };
+        }
+
+        const st = part.lineStats[lineId];
+        const idx = part.route.indexOf(lineId);
+        let upstreamAvail = 0;
+
+        if (idx === 0) {
+          if (part.level === 'Parent' && part.buildableSets !== null) {
+            upstreamAvail = Math.max(0, Math.min(part.target_qty, part.buildableSets) - st.in);
+          } else {
+            upstreamAvail = Math.max(0, part.target_qty - st.in);
+          }
+        } else if (idx > 0) {
+          const prevSt = part.lineStats[part.route[idx - 1]];
+          upstreamAvail = Math.max(0, prevSt.out - st.in);
+        }
+
+        if (override) {
+          return {
+            ok: true,
+            msg: `Supervisor Override enabled for ${qty} pcs ${direction} on ${lineId}.`,
+            maxQty: Math.max(qty, part.target_qty),
+            part,
+            st,
+            upstreamAvail
+          };
+        }
+
+        if (idx === -1) {
+          return {
+            ok: false,
+            msg: `${lineId} is not in routing (${part.routing_path}). Enable Supervisor Override to bypass.`,
+            maxQty: 0,
+            part,
+            st,
+            upstreamAvail
+          };
+        }
+
+        if (direction === 'OUT' || direction === 'SCRAP') {
+          if (qty > st.bal) {
+            return {
+              ok: false,
+              msg: `Insufficient WIP on ${lineId}: BAL is ${st.bal} pcs (IN ${st.in}, OUT ${st.out}, SCRAP ${st.scrap}).`,
+              maxQty: st.bal,
+              part,
+              st,
+              upstreamAvail
+            };
+          }
+          return {
+            ok: true,
+            msg: `Valid ${direction}: ${st.bal - qty} pcs will remain in ${lineId} WIP.`,
+            maxQty: st.bal,
+            part,
+            st,
+            upstreamAvail
+          };
+        }
+
+        if (qty > upstreamAvail) {
+          const detail = idx === 0
+            ? (part.level === 'Parent' ? `only ${upstreamAvail} buildable child sets ready` : `only ${upstreamAvail} pcs remaining vs target ${part.target_qty}`)
+            : `upstream ${part.route[idx - 1]} has only ${upstreamAvail} pcs available`;
+          return {
+            ok: false,
+            msg: `Cannot induct ${qty} pcs IN to ${lineId}: ${detail}.`,
+            maxQty: upstreamAvail,
+            part,
+            st,
+            upstreamAvail
+          };
+        }
+
+        return {
+          ok: true,
+          msg: `Valid IN to ${lineId}: ${upstreamAvail - qty} pcs available upstream/target.`,
+          maxQty: upstreamAvail,
+          part,
+          st,
+          upstreamAvail
+        };
+      }
+
+      function populateEntryDoors() {
+        const proj = document.getElementById('entry-project').value;
+        const doorSel = document.getElementById('entry-door');
+        const doors = Array.from(
+          new Set(
+            state.bom
+              .filter((b) => {
+                const a = String(b.archive_status || '').toUpperCase();
+                return a !== 'DELIVERED' && a !== 'COMPLETED' && (proj === 'ALL' || b.project === proj);
+              })
+              .map((b) => b.door_code)
+          )
+        ).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+        doorSel.innerHTML = doors.map((d) => `<option value="${escapeAttr(d)}">${escapeHtml(d)}</option>`).join('');
+        populateEntryParts();
+      }
+
+      function populateEntryParts() {
+        const door = document.getElementById('entry-door').value;
+        const partSel = document.getElementById('entry-part');
+        const parts = state.bom.filter((b) => b.door_code === door);
+        partSel.innerHTML = parts
+          .map((p) => `<option value="${escapeAttr(p.part_tag)}">[${p.level.toUpperCase()}] ${escapeHtml(p.part_tag)} — ${escapeHtml(p.part_desc)} (${escapeHtml(p.routing_path)})</option>`)
+          .join('');
+        const first = parts[0];
+        if (first) {
+          const r = parseRoutingList(first.routing_path);
+          if (r.length > 0 && !r.includes(state.ui.entryLine)) {
+            state.ui.entryLine = r[0];
+          }
+        }
+        renderEntryLineButtons();
+        updateEntryPreview();
+      }
+
+      function renderEntryLineButtons() {
+        const partTag = document.getElementById('entry-part').value;
+        const part = state.bom.find((b) => b.part_tag === partTag);
+        const route = part ? parseRoutingList(part.routing_path) : [];
+        const container = document.getElementById('entry-line-buttons');
+        document.getElementById('entry-route-info').textContent = `Route: ${part ? part.routing_path : '-'}`;
+
+        container.innerHTML = LINES.map((l) => {
+          const selected = state.ui.entryLine === l.id;
+          const onRoute = route.includes(l.id);
+          let cls = 'py-2 px-2.5 rounded-xl border-2 text-left flex items-center justify-between transition cursor-pointer ';
+          if (selected) {
+            cls += 'border-sky-600 bg-sky-50 dark:bg-sky-950 text-sky-950 dark:text-white font-extrabold';
+          } else if (onRoute) {
+            cls += 'border-emerald-300 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-950/20 font-bold';
+          } else {
+            cls += 'border-slate-200 dark:bg-slate-900 dark:border-slate-800 text-slate-400';
+          }
+          return `
+            <button type="button" data-line-id="${l.id}" class="entry-line-btn ${cls}">
+              <span class="truncate">${l.id}: ${l.name}</span>
+              ${onRoute ? '<span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>' : ''}
+            </button>
+          `;
+        }).join('');
+
+        container.querySelectorAll('.entry-line-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.ui.entryLine = btn.getAttribute('data-line-id');
+            renderEntryLineButtons();
+            updateEntryPreview();
+          });
+        });
+      }
+
+      function setEntryDirButtons(dir) {
+        state.ui.entryDir = dir;
+        document.querySelectorAll('.entry-dir-btn').forEach((btn) => {
+          const d = btn.getAttribute('data-dir');
+          if (d === dir) {
+            const palette = {
+              IN: 'border-sky-600 bg-sky-600 text-white',
+              OUT: 'border-emerald-600 bg-emerald-600 text-white',
+              SCRAP: 'border-rose-600 bg-rose-600 text-white'
+            };
+            btn.className = `entry-dir-btn py-2.5 rounded-xl font-extrabold border-2 cursor-pointer ${palette[d]}`;
+          } else {
+            btn.className = 'entry-dir-btn py-2.5 rounded-xl font-extrabold border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 cursor-pointer';
+          }
+        });
+        updateEntryPreview();
+      }
+
+      function updateEntryPreview() {
+        const partTag = document.getElementById('entry-part').value;
+        const qty = Math.max(1, Number(document.getElementById('entry-qty').value) || 1);
+        const override = document.getElementById('entry-override').checked;
+        const res = validateMovement(partTag, state.ui.entryLine, state.ui.entryDir, qty, override);
+        if (!res.part || !res.st) return;
+
+        document.getElementById('entry-stat-target').textContent = res.part.target_qty;
+        document.getElementById('entry-stat-upstream').textContent = res.upstreamAvail;
+        document.getElementById('entry-stat-in').textContent = res.st.in;
+        document.getElementById('entry-stat-out').textContent = res.st.out;
+        document.getElementById('entry-stat-bal').textContent = res.st.bal;
+
+        const msgEl = document.getElementById('entry-validation-text');
+        msgEl.textContent = res.msg;
+        msgEl.className = res.ok ? 'text-xs font-semibold text-emerald-400' : 'text-xs font-semibold text-rose-400';
+      }
+
+      function commitMovement(partTag, lineId, direction, qty, operator, remarks, override) {
+        const cleanQty = Math.floor(Number(qty) || 0);
+        if (cleanQty <= 0) {
+          showToast('Quantity must be greater than 0.', 'error');
+          return false;
+        }
+        const computed = computeComputedBom();
+        const check = validateMovement(partTag, lineId, direction, cleanQty, override, computed);
+        if (!check.ok || !check.part) {
+          showToast(check.msg, 'error');
+          return false;
+        }
+
+        const now = new Date();
+        const isoDate = formatLocalIsoDate(now);
+        const clockStr = formatLocalClock(now);
+
+        state.transactions.unshift({
+          id: 'TX-' + now.getTime().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+          timestamp: `${isoDate} ${clockStr}`,
+          date: isoDate,
+          operator: (operator || 'Operator').trim(),
+          project: check.part.project,
+          door_code: check.part.door_code,
+          part_tag: check.part.part_tag,
+          line: lineId,
+          direction,
+          qty: cleanQty,
+          remarks: (remarks || (override ? 'Supervisor Override' : '')).trim()
+        });
+
+        persistState();
+        refreshAllViews();
+        showToast(`Logged ${cleanQty} pcs ${direction} (${check.part.part_tag} @ ${lineId}).`, 'success');
+        return true;
+      }
+
+      function renderTransactionLog() {
+        const q = (document.getElementById('log-filter-input').value || '').trim().toLowerCase();
+        const filtered = state.transactions.filter((tx) => {
+          if (!q) return true;
+          return `${tx.project} ${tx.door_code} ${tx.part_tag} ${tx.line} ${tx.direction} ${tx.operator} ${tx.remarks} ${tx.timestamp}`
+            .toLowerCase()
+            .includes(q);
+        });
+
+        document.getElementById('log-count-pill').textContent = filtered.length;
+        const container = document.getElementById('log-list-container');
+
+        if (filtered.length === 0) {
+          container.innerHTML = `<div class="text-center py-10 text-xs text-slate-400 font-semibold">No shop-floor logs recorded.</div>`;
+          return;
+        }
+
+        container.innerHTML = filtered.map((tx) => {
+          const badge = tx.direction === 'IN'
+            ? 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300'
+            : (tx.direction === 'OUT'
+              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+              : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300');
+
+          return `
+            <div class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex items-center justify-between gap-2 text-xs">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-mono font-black">${escapeHtml(tx.part_tag)}</span>
+                  <span class="px-2 py-0.5 rounded font-extrabold text-[10px] ${badge}">${escapeHtml(tx.line)} • ${escapeHtml(tx.direction)} ${tx.qty}</span>
+                </div>
+                <div class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHtml(tx.timestamp)} • ${escapeHtml(tx.operator)}${tx.remarks ? ` • ${escapeHtml(tx.remarks)}` : ''}</div>
+              </div>
+              <button type="button" data-delete-tx="${escapeAttr(tx.id)}" class="btn-delete-tx px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-rose-600 font-bold text-[11px] shrink-0 hover:bg-rose-50 cursor-pointer">
+                Undo
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        container.querySelectorAll('.btn-delete-tx').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-delete-tx');
+            state.transactions = state.transactions.filter((t) => t.id !== id);
+            persistState();
+            refreshAllViews();
+            showToast('Undid transaction and updated WIP.', 'warning');
+          });
+        });
+      }
+
+      // ==================== QUICK LOG MODAL ====================
+      function openQuickLogModal(partTag) {
+        const partSel = document.getElementById('ql-part');
+        partSel.innerHTML = state.bom
+          .map((b) => `<option value="${escapeAttr(b.part_tag)}">[${escapeHtml(b.project)}] ${escapeHtml(b.part_tag)} (${escapeHtml(b.routing_path)})</option>`)
+          .join('');
+        if (partTag) partSel.value = partTag;
+
+        const lineSel = document.getElementById('ql-line');
+        lineSel.innerHTML = LINES.map((l) => `<option value="${l.id}">${l.id} — ${l.name}</option>`).join('');
+
+        const found = state.bom.find((b) => b.part_tag === partSel.value);
+        if (found) {
+          const r = parseRoutingList(found.routing_path);
+          if (r.length > 0) lineSel.value = r[0];
+        }
+        document.getElementById('ql-qty').value = '';
+        document.getElementById('ql-override').checked = false;
+        updateQuickLogHint();
+        document.getElementById('quick-log-modal').classList.remove('hidden');
+      }
+
+      function closeQuickLogModal() {
+        document.getElementById('quick-log-modal').classList.add('hidden');
+      }
+
+      function updateQuickLogHint() {
+        const partTag = document.getElementById('ql-part').value;
+        const lineId = document.getElementById('ql-line').value;
+        const dir = document.getElementById('ql-dir').value;
+        const override = document.getElementById('ql-override').checked;
+        const check = validateMovement(partTag, lineId, dir, 1, override);
+        document.getElementById('ql-hint').textContent = check.msg;
+      }
+
+      // ==================== TAB 4: LINE KPIs & CONWIP ====================
+      function renderLineKpiTab(computed) {
+        const activeRows = computed.filter((x) => !x.isArchived);
+        const dateInp = document.getElementById('kpi-date-input');
+        const shiftDate = dateInp.value || formatLocalIsoDate(getReferenceLocalDate());
+        if (!dateInp.value) dateInp.value = shiftDate;
+
+        const tbody = document.getElementById('kpi-line-tbody');
+        tbody.innerHTML = LINES.map((l) => {
+          let sIn = 0;
+          let sOut = 0;
+          let sScrap = 0;
+          state.transactions.forEach((tx) => {
+            if (tx.line === l.id && tx.date === shiftDate) {
+              if (tx.direction === 'IN') sIn += Number(tx.qty) || 0;
+              if (tx.direction === 'OUT') sOut += Number(tx.qty) || 0;
+              if (tx.direction === 'SCRAP') sScrap += Number(tx.qty) || 0;
+            }
+          });
+
+          const scrapPct = (sOut + sScrap) > 0 ? ((sScrap / (sOut + sScrap)) * 100).toFixed(1) : '0.0';
+          const liveWip = activeRows.reduce((s, p) => s + p.lineStats[l.id].bal, 0);
+          const activeBatches = activeRows.filter((p) => p.lineStats[l.id].bal > 0).length;
+          const limit = Number(state.conwipLimits[l.id]) || l.defaultConwip;
+
+          const maxScale = Math.max(limit, sOut, liveWip, 10);
+          const outPct = Math.min(100, Math.round((sOut / maxScale) * 100));
+          const wipPct = Math.min(100, Math.round((liveWip / maxScale) * 100));
+
+          let statusText = 'IDLE';
+          let badgeClass = 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
+          if (Number(scrapPct) > 5) {
+            statusText = 'HIGH SCRAP';
+            badgeClass = 'bg-rose-600 text-white';
+          } else if (liveWip > limit) {
+            statusText = 'BOTTLENECK';
+            badgeClass = 'bg-orange-600 text-white';
+          } else if (liveWip > 0) {
+            statusText = 'FLOWING';
+            badgeClass = 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300';
+          }
+
+          return `
+            <tr class="${liveWip > limit ? 'bg-orange-50/60 dark:bg-orange-950/20' : ''}">
+              <td class="py-2.5 px-3 font-mono font-black text-sky-700 dark:text-sky-400">${l.id}</td>
+              <td class="py-2.5 px-3 font-bold">${l.name}</td>
+              <td class="py-2.5 px-3 text-right font-mono font-bold text-sky-700 dark:text-sky-400">${sIn}</td>
+              <td class="py-2.5 px-3 text-right font-mono font-bold text-emerald-700 dark:text-emerald-400">${sOut}</td>
+              <td class="py-2.5 px-3 text-right font-mono font-bold text-rose-600">${sScrap}</td>
+              <td class="py-2.5 px-3 text-right font-mono">${scrapPct}%</td>
+              <td class="py-2.5 px-3 text-right font-mono font-black ${liveWip > limit ? 'text-orange-600' : 'text-amber-600'}">${liveWip}</td>
+              <td class="py-2.5 px-3 text-center font-mono font-bold">${activeBatches}</td>
+              <td class="py-2.5 px-3 text-center">
+                <input type="number" min="1" data-conwip-line="${l.id}" value="${limit}" class="conwip-limit-input w-20 text-center bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg py-1 font-mono font-bold" />
+              </td>
+              <td class="py-2.5 px-3 min-w-[160px]">
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between text-[10px] font-mono">
+                    <span class="text-emerald-600 font-bold">OUT ${sOut}</span>
+                    <span class="text-amber-600 font-bold">WIP ${liveWip} / ${limit}</span>
+                  </div>
+                  <div class="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                    <div class="h-full bg-emerald-500" style="width:${outPct}%"></div>
+                  </div>
+                  <div class="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                    <div class="h-full ${liveWip > limit ? 'bg-orange-600' : 'bg-amber-400'}" style="width:${wipPct}%"></div>
+                  </div>
+                </div>
+              </td>
+              <td class="py-2.5 px-3">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${badgeClass}">${statusText}</span>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.querySelectorAll('.conwip-limit-input').forEach((inp) => {
+          inp.addEventListener('change', (ev) => {
+            const lid = ev.target.getAttribute('data-conwip-line');
+            state.conwipLimits[lid] = Math.max(1, Number(ev.target.value) || 100);
+            persistState();
+            refreshAllViews();
+          });
+        });
+      }
+
+      // ==================== TAB 6: ISSUES & SOLUTIONS ====================
+      function renderIssuesTab() {
+        const tbody = document.getElementById('issues-tbody');
+        if (state.issues.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400 font-bold">No issues recorded. Click "Add Issue" to log an issue.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = state.issues.map((iss, idx) => {
+          const badge = iss.status === 'RESOLVED'
+            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+            : (iss.status === 'IN PROGRESS'
+              ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+              : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300');
+
+          return `
+            <tr>
+              <td class="py-2.5 px-3 font-mono font-black">${idx + 1}</td>
+              <td class="py-2.5 px-3 font-mono font-bold">${escapeHtml(iss.project)}</td>
+              <td class="py-2.5 px-3 font-mono font-bold">${escapeHtml(iss.door_code)}</td>
+              <td class="py-2.5 px-3 font-mono font-bold text-sky-700 dark:text-sky-400">${escapeHtml(iss.line)}</td>
+              <td class="py-2.5 px-3 font-medium">${escapeHtml(iss.issue)}</td>
+              <td class="py-2.5 px-3 text-slate-600 dark:text-slate-300">${escapeHtml(iss.solution || '—')}</td>
+              <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${badge}">${escapeHtml(iss.status)}</span></td>
+              <td class="py-2.5 px-3 text-center space-x-2">
+                <button type="button" data-edit-issue="${escapeAttr(iss.id)}" class="btn-edit-issue text-sky-600 hover:underline font-bold cursor-pointer">Edit</button>
+                <button type="button" data-del-issue="${escapeAttr(iss.id)}" class="btn-del-issue text-rose-600 hover:underline font-bold cursor-pointer">Delete</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.querySelectorAll('.btn-edit-issue').forEach((btn) => {
+          btn.addEventListener('click', () => openIssueModal(btn.getAttribute('data-edit-issue')));
+        });
+        tbody.querySelectorAll('.btn-del-issue').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-del-issue');
+            state.issues = state.issues.filter((i) => i.id !== id);
+            persistState();
+            renderIssuesTab();
+            renderKpis(computeComputedBom());
+            showToast('Deleted issue.', 'info');
+          });
+        });
+      }
+
+      function openIssueModal(editId) {
+        const projects = Array.from(new Set(state.bom.map((b) => b.project)));
+        const doors = Array.from(new Set(state.bom.map((b) => b.door_code)));
+
+        document.getElementById('issue-project').innerHTML = projects.map((p) => `<option value="${escapeAttr(p)}">${escapeHtml(p)}</option>`).join('');
+        document.getElementById('issue-door').innerHTML = doors.map((d) => `<option value="${escapeAttr(d)}">${escapeHtml(d)}</option>`).join('');
+        document.getElementById('issue-line').innerHTML = LINES.map((l) => `<option value="${l.id}">${l.id}</option>`).join('');
+
+        document.getElementById('issue-edit-id').value = editId || '';
+        if (editId) {
+          const item = state.issues.find((i) => i.id === editId);
+          if (item) {
+            document.getElementById('issue-modal-title').textContent = 'Edit Issue & Solution';
+            document.getElementById('issue-project').value = item.project;
+            document.getElementById('issue-door').value = item.door_code;
+            document.getElementById('issue-line').value = item.line;
+            document.getElementById('issue-status').value = item.status;
+            document.getElementById('issue-text').value = item.issue;
+            document.getElementById('issue-solution').value = item.solution || '';
+          }
+        } else {
+          document.getElementById('issue-modal-title').textContent = 'Add Issue & Solution';
+          document.getElementById('issue-status').value = 'OPEN';
+          document.getElementById('issue-text').value = '';
+          document.getElementById('issue-solution').value = '';
+        }
+
+        document.getElementById('issue-modal').classList.remove('hidden');
+      }
+
+      function closeIssueModal() {
+        document.getElementById('issue-modal').classList.add('hidden');
+      }
+
+      // ==================== TAB 7: QR ROUTING CARDS & IMPORT/EXPORT ====================
+      function renderQrTab() {
+        const projFilter = document.getElementById('qr-project-filter').value;
+        const mode = document.getElementById('qr-mode-select').value;
+
+        const matchingBom = state.bom.filter((b) => projFilter === 'ALL' || b.project === projFilter);
+        const doorCodes = Array.from(new Set(matchingBom.map((b) => b.door_code)));
+
+        const selectorEl = document.getElementById('qr-door-selector');
+        selectorEl.innerHTML = doorCodes.map((dc) => {
+          const active = state.ui.selectedQrDoors.includes(dc);
+          return `
+            <button type="button" data-qr-door="${escapeAttr(dc)}" class="qr-pill-btn px-2 py-1 rounded-lg font-mono text-[11px] font-bold border cursor-pointer ${active ? 'bg-sky-600 text-white border-sky-600' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700'}">
+              ${escapeHtml(dc)}
+            </button>
+          `;
+        }).join('');
+
+        selectorEl.querySelectorAll('.qr-pill-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const dc = btn.getAttribute('data-qr-door');
+            const idx = state.ui.selectedQrDoors.indexOf(dc);
+            if (idx >= 0) state.ui.selectedQrDoors.splice(idx, 1);
+            else state.ui.selectedQrDoors.push(dc);
+            renderQrTab();
+          });
+        });
+
+        const selectedRows = matchingBom.filter((b) => state.ui.selectedQrDoors.includes(b.door_code));
+        const printArea = document.getElementById('qr-print-area');
+
+        if (selectedRows.length === 0) {
+          printArea.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl p-8 text-center text-xs text-slate-400 border border-slate-200 dark:border-slate-800">Select one or more Door Codes to generate QR traveler cards.</div>`;
+          return;
+        }
+
+        const qrTargets = [];
+
+        if (mode === 'KIT') {
+          const byDoor = {};
+          selectedRows.forEach((r) => {
+            if (!byDoor[r.door_code]) byDoor[r.door_code] = [];
+            byDoor[r.door_code].push(r);
+          });
+
+          printArea.innerHTML = Object.entries(byDoor).map(([dc, list]) => {
+            const parent = list.find((x) => x.level === 'Parent') || list[0];
+            const qrDomId = `qr-kit-${dc.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+            qrTargets.push({ domId: qrDomId, payload: `JLR2026|${parent.project}|${dc}|ETD:${parent.etd || 'NA'}` });
+
+            const partRows = list.map((x) => `
+              <tr class="border-b border-slate-300 text-[11px]">
+                <td class="py-1 px-2 font-mono font-bold">${escapeHtml(x.part_tag)}</td>
+                <td class="py-1 px-2">${escapeHtml(x.level)}</td>
+                <td class="py-1 px-2">${escapeHtml(x.part_desc)}</td>
+                <td class="py-1 px-2 font-mono">${escapeHtml(x.routing_path)}</td>
+                <td class="py-1 px-2 text-right font-mono font-black">${x.target_qty}</td>
+              </tr>
+            `).join('');
+
+            const signBoxes = LINES.map((l) => `
+              <div class="border border-slate-400 rounded p-1.5 text-[10px]">
+                <div class="font-extrabold border-b border-slate-300 pb-0.5 mb-1">${l.id} ${l.name}</div>
+                <div class="flex justify-between"><span>☐ IN</span><span>___</span></div>
+                <div class="flex justify-between"><span>☐ OUT</span><span>___</span></div>
+                <div class="text-[9px] text-slate-500 mt-0.5">Sign: ____</div>
+              </div>
+            `).join('');
+
+            return `
+              <div class="qr-traveler-card bg-white text-slate-900 rounded-2xl p-4 border-2 border-slate-900 space-y-3">
+                <div class="flex items-start justify-between gap-3 border-b-2 border-slate-900 pb-2.5">
+                  <div>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono text-[11px] font-bold">${escapeHtml(parent.project)}</span>
+                      <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-900 text-[11px] font-bold">${escapeHtml(parent.area)}</span>
+                      <span class="font-mono text-[11px] font-bold border border-slate-900 px-1.5 py-0.5 rounded">ETD: ${escapeHtml(parent.etd || '—')}</span>
+                    </div>
+                    <h3 class="text-lg font-black font-mono mt-1">${escapeHtml(dc)}</h3>
+                    <p class="text-xs font-bold">${escapeHtml(parent.part_desc)}</p>
+                  </div>
+                  <div id="${qrDomId}" class="p-1 bg-white border border-slate-300 rounded-lg shrink-0"></div>
+                </div>
+                <table class="w-full text-left border-collapse border border-slate-300">
+                  <thead class="bg-slate-100 text-[10px] uppercase">
+                    <tr class="border-b border-slate-300">
+                      <th class="py-1 px-2">Tag</th>
+                      <th class="py-1 px-2">Level</th>
+                      <th class="py-1 px-2">Spec</th>
+                      <th class="py-1 px-2">Route</th>
+                      <th class="py-1 px-2 text-right">Qty</th>
+                    </tr>
+                  </thead>
+                  <tbody>${partRows}</tbody>
+                </table>
+                <div class="grid grid-cols-4 gap-1.5">${signBoxes}</div>
+              </div>
+            `;
+          }).join('');
+        } else {
+          printArea.innerHTML = selectedRows.map((p) => {
+            const qrDomId = `qr-part-${p.part_tag.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+            qrTargets.push({ domId: qrDomId, payload: `JLR2026|${p.project}|${p.door_code}|${p.part_tag}|QTY:${p.target_qty}` });
+            const activeRoute = parseRoutingList(p.routing_path);
+
+            const signBoxes = LINES.map((l) => {
+              const onRoute = activeRoute.includes(l.id);
+              return `
+                <div class="border ${onRoute ? 'border-slate-800 bg-white' : 'border-slate-200 bg-slate-50 opacity-45'} rounded p-1.5 text-[10px]">
+                  <div class="font-extrabold border-b border-slate-300 pb-0.5 mb-1">${l.id} ${l.name}</div>
+                  <div class="flex justify-between"><span>☐ IN</span><span>___</span></div>
+                  <div class="flex justify-between"><span>☐ OUT</span><span>___</span></div>
+                </div>
+              `;
+            }).join('');
+
+            return `
+              <div class="qr-traveler-card bg-white text-slate-900 rounded-2xl p-4 border-2 border-slate-900 space-y-2.5">
+                <div class="flex items-start justify-between gap-3 border-b border-slate-900 pb-2">
+                  <div>
+                    <div class="flex items-center gap-1.5">
+                      <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono text-[11px] font-bold">${escapeHtml(p.project)}</span>
+                      <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-900 font-mono text-[11px] font-bold">${escapeHtml(p.level)}</span>
+                      <span class="font-mono text-[11px] font-bold">ETD: ${escapeHtml(p.etd || '—')}</span>
+                    </div>
+                    <h3 class="text-base font-black font-mono mt-1">${escapeHtml(p.part_tag)}</h3>
+                    <p class="text-xs font-bold">${escapeHtml(p.part_desc)}</p>
+                    <p class="text-[11px] font-mono">Route: <strong>${escapeHtml(p.routing_path)}</strong> • Qty: <strong>${p.target_qty}</strong></p>
+                  </div>
+                  <div id="${qrDomId}" class="p-1 bg-white border border-slate-300 rounded-lg shrink-0"></div>
+                </div>
+                <div class="grid grid-cols-4 gap-1.5">${signBoxes}</div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        qrTargets.forEach((t) => {
+          const el = document.getElementById(t.domId);
+          if (!el) return;
+          el.innerHTML = '';
+          if (typeof window.QRCode !== 'undefined') {
+            new window.QRCode(el, {
+              text: t.payload,
+              width: 64,
+              height: 64,
+              colorDark: '#0f172a',
+              colorLight: '#ffffff'
+            });
+          } else {
+            el.innerHTML = `<div class="w-16 h-16 flex items-center justify-center font-mono text-[9px] font-bold border border-slate-400">QR</div>`;
+          }
+        });
+      }
+
+      function buildExportRows() {
+        const computed = computeComputedBom();
+        return computed.map((r) => {
+          const obj = {
+            Project: r.project,
+            Area: r.area,
+            Door_Code: r.door_code,
+            Part_Tag: r.part_tag,
+            Level: r.level,
+            Part_Desc: r.part_desc,
+            Drw: r.drw || '',
+            ETD: r.etd || '',
+            ETA: r.eta || '',
+            ETD_Priority: r.priority.label,
+            Archive_Status: r.archive_status || '',
+            Delivered_Date: r.delivered_date || '',
+            Routing_Path: r.routing_path,
+            Target_Qty: r.target_qty,
+            Final_Line_OUT: r.finalOut,
+            Total_WIP_Bal: r.totalWipBal,
+            Buildable_Sets: r.buildableSets ?? '',
+            Readiness: r.readinessText
+          };
+          LINES.forEach((l) => {
+            const st = r.lineStats[l.id];
+            obj[`${l.id}_IN`] = st.in;
+            obj[`${l.id}_OUT`] = st.out;
+            obj[`${l.id}_SCRAP`] = st.scrap;
+            obj[`${l.id}_BAL`] = st.bal;
+          });
+          return obj;
+        });
+      }
+
+      function exportXlsx() {
+        if (typeof window.XLSX === 'undefined') {
+          showToast('SheetJS unavailable; exporting CSV instead.', 'warning');
+          exportCsv();
+          return;
+        }
+        const wb = window.XLSX.utils.book_new();
+        const wsMatrix = window.XLSX.utils.json_to_sheet(buildExportRows());
+        const wsLogs = window.XLSX.utils.json_to_sheet(
+          state.transactions.length > 0
+            ? state.transactions
+            : [{ Timestamp: '', Operator: '', Project: '', Door_Code: '', Part_Tag: '', Line: '', Direction: '', Qty: '', Remarks: '' }]
+        );
+        const wsIssues = window.XLSX.utils.json_to_sheet(
+          state.issues.length > 0
+            ? state.issues.map((item, idx) => ({ No: idx + 1, ...item }))
+            : [{ No: '', Project: '', Door_Code: '', Line: '', Status: '', issue: '', solution: '' }]
+        );
+
+        window.XLSX.utils.book_append_sheet(wb, wsMatrix, 'WIP_Matrix');
+        window.XLSX.utils.book_append_sheet(wb, wsLogs, 'Shop_Floor_Logs');
+        window.XLSX.utils.book_append_sheet(wb, wsIssues, 'Issues_Solutions');
+        window.XLSX.writeFile(wb, `JLR_Project_2026_WIP_${formatLocalIsoDate(new Date())}.xlsx`);
+        showToast('Exported .XLSX workbook.', 'success');
+      }
+
+      function exportCsv() {
+        const rowsObj = buildExportRows();
+        if (rowsObj.length === 0) return;
+        const headers = Object.keys(rowsObj[0]);
+        const lines = [headers.join(',')];
+        rowsObj.forEach((obj) => {
+          lines.push(headers.map((h) => `"${String(obj[h] ?? '').replace(/"/g, '""')}"`).join(','));
+        });
+        const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `JLR_Project_2026_WIP_${formatLocalIsoDate(new Date())}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Exported .CSV report.', 'success');
+      }
+
+      function handleImportFile(ev) {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+
+        reader.onload = (e) => {
+          try {
+            const lower = file.name.toLowerCase();
+            if ((lower.endsWith('.xlsx') || lower.endsWith('.xls')) && typeof window.XLSX !== 'undefined') {
+              const data = new Uint8Array(e.target.result);
+              const wb = window.XLSX.read(data, { type: 'array' });
+              const firstSheetName = wb.SheetNames[0];
+              const sheetRows = window.XLSX.utils.sheet_to_json(wb.Sheets[firstSheetName], { defval: '' });
+              applyImportedRecords(sheetRows);
+            } else {
+              const text = String(e.target.result || '');
+              const parsed = parseSimpleCsv(text);
+              if (parsed.length < 2) {
+                showToast('Imported CSV contains no data rows.', 'error');
+                return;
+              }
+              const hdrs = parsed[0].map((h) => h.trim());
+              const objs = parsed.slice(1).map((r) => {
+                const o = {};
+                hdrs.forEach((h, i) => { o[h] = r[i] ?? ''; });
+                return o;
+              });
+              applyImportedRecords(objs);
+            }
+          } catch (_err) {
+            showToast('Unable to import file.', 'error');
+          }
+          ev.target.value = '';
+        };
+
+        if (file.name.toLowerCase().endsWith('.xlsx') || file.name.toLowerCase().endsWith('.xls')) {
+          reader.readAsArrayBuffer(file);
+        } else {
+          reader.readAsText(file);
+        }
+      }
+
+      function applyImportedRecords(records) {
+        if (!Array.isArray(records) || records.length === 0) {
+          showToast('No records found in file.', 'error');
+          return;
+        }
+        const first = records[0];
+        if ('Part_Tag' in first && 'Line' in first && 'Direction' in first && 'Qty' in first) {
+          let added = 0;
+          records.forEach((r) => {
+            const pTag = String(r.Part_Tag || '').trim().toUpperCase();
+            const ln = String(r.Line || '').trim().toUpperCase();
+            const dr = String(r.Direction || '').trim().toUpperCase();
+            const qv = Number(r.Qty) || 0;
+            const op = String(r.Operator || 'Import').trim();
+            if (pTag && ln && dr && qv > 0) {
+              if (commitMovement(pTag, ln, dr, qv, op, 'File Import', true)) added++;
+            }
+          });
+          showToast(`Imported ${added} shop-floor movement rows.`, 'success');
+          return;
+        }
+
+        if ('Project' in first && 'Door_Code' in first && 'Part_Tag' in first) {
+          const importedBom = records
+            .filter((r) => String(r.Part_Tag || '').trim() !== '')
+            .map((r) => ({
+              project: String(r.Project || 'KSN').trim().toUpperCase(),
+              area: String(r.Area || 'BEACH VILLA').trim(),
+              door_code: String(r.Door_Code || '').trim().toUpperCase(),
+              part_tag: String(r.Part_Tag || '').trim().toUpperCase(),
+              level: String(r.Level || 'Child').trim() === 'Parent' ? 'Parent' : 'Child',
+              part_desc: String(r.Part_Desc || '').trim(),
+              routing_path: String(r.Routing_Path || 'L1>L2>L3>L4').trim().toUpperCase(),
+              target_qty: Math.max(1, Number(r.Target_Qty) || 1),
+              ratio: Math.max(1, Number(r.Ratio) || 1),
+              drw: String(r.Drw || 'Approved').trim(),
+              etd: String(r.ETD || '').trim(),
+              eta: String(r.ETA || '').trim(),
+              archive_status: String(r.Archive_Status || '').trim(),
+              delivered_date: String(r.Delivered_Date || '').trim(),
+              delivery_remarks: ''
+            }));
+          if (importedBom.length > 0) {
+            state.bom = importedBom;
+            persistState();
+            refreshAllViews();
+            showToast(`Loaded ${importedBom.length} BOM rows from file.`, 'success');
+            return;
+          }
+        }
+
+        showToast('Unrecognized file columns.', 'error');
+      }
+
+      function parseSimpleCsv(str) {
+        const out = [];
+        let row = [];
+        let val = '';
+        let quoted = false;
+        for (let i = 0; i < str.length; i++) {
+          const c = str[i];
+          const n = str[i + 1];
+          if (quoted) {
+            if (c === '"' && n === '"') {
+              val += '"';
+              i++;
+            } else if (c === '"') {
+              quoted = false;
+            } else {
+              val += c;
+            }
+          } else if (c === '"') {
+            quoted = true;
+          } else if (c === ',') {
+            row.push(val);
+            val = '';
+          } else if (c === '\n' || c === '\r') {
+            if (c === '\r' && n === '\n') i++;
+            row.push(val);
+            if (row.some((x) => x.trim() !== '')) out.push(row);
+            row = [];
+            val = '';
+          } else {
+            val += c;
+          }
+        }
+        if (val.length > 0 || row.length > 0) {
+          row.push(val);
+          if (row.some((x) => x.trim() !== '')) out.push(row);
+        }
+        return out;
+      }
+
+      // ==================== TAB NAVIGATION & PC CLOCK ====================
+      function switchTab(tabName) {
+        state.ui.activeTab = tabName;
+        ['board', 'projects', 'entry', 'kpi', 'completed', 'issues', 'qr'].forEach((t) => {
+          const panel = document.getElementById(`tab-panel-${t}`);
+          if (panel) panel.classList.toggle('hidden', t !== tabName);
+        });
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          const active = btn.getAttribute('data-tab') === tabName;
+          btn.className = active
+            ? 'tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer bg-sky-600 text-white shadow'
+            : 'tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70';
+        });
+        refreshAllViews();
+      }
+
+      function refreshAllViews() {
+        const computed = computeComputedBom();
+        renderKpis(computed);
+        renderBoardTab(computed);
+        renderProjectsTab(computed);
+        renderTransactionLog();
+        renderLineKpiTab(computed);
+        renderCompletedTab(computed);
+        renderIssuesTab();
+        renderQrTab();
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }
+
+      function updatePcDateTimeDisplay() {
+        const now = new Date();
+        const ref = getReferenceLocalDate();
+        const readableEl = document.getElementById('pc-date-readable');
+        const isoEl = document.getElementById('pc-date-iso');
+        const clockEl = document.getElementById('pc-clock-display');
+
+        if (readableEl) readableEl.textContent = formatLocalReadableDate(ref);
+        if (isoEl) {
+          const refIso = formatLocalIsoDate(ref);
+          const nowIso = formatLocalIsoDate(now);
+          isoEl.textContent = refIso === nowIso ? refIso : `${refIso} (Override)`;
+        }
+        if (clockEl) clockEl.textContent = formatLocalClock(now);
+      }
+
+      function escapeHtml(val) {
+        return String(val ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function escapeAttr(val) {
+        return String(val ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      // ==================== EVENT WIRING & BOOTSTRAP ====================
+      let eventsBound = false;
+      let appBooted = false;
+
+      function bindEvents() {
+        if (eventsBound) return;
+        eventsBound = true;
+
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+        });
+
+        document.getElementById('btn-clear-logs').addEventListener('click', clearAllShopFloorLogs);
+        document.getElementById('btn-reset-bom').addEventListener('click', resetToOfficial24Bom);
+        document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+          document.documentElement.classList.toggle('dark');
+        });
+
+        const overrideInp = document.getElementById('pc-date-override');
+        overrideInp.addEventListener('change', () => {
+          state.ui.pcDateOverride = overrideInp.value || '';
+          persistState();
+          updatePcDateTimeDisplay();
+          refreshAllViews();
+          showToast(
+            state.ui.pcDateOverride
+              ? `PC Date override set to ${state.ui.pcDateOverride}.`
+              : 'Returned to live PC date.',
+            'info'
+          );
+        });
+
+        document.getElementById('btn-reset-pc-date').addEventListener('click', () => {
+          state.ui.pcDateOverride = '';
+          overrideInp.value = '';
+          persistState();
+          updatePcDateTimeDisplay();
+          refreshAllViews();
+          showToast('Reset to live PC date.', 'info');
+        });
+
+        document.getElementById('btn-mode-expand').addEventListener('click', () => {
+          state.ui.boardViewMode = 'EXPAND';
+          document.getElementById('btn-mode-expand').className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs transition cursor-pointer';
+          document.getElementById('btn-mode-parent').className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer';
+          renderBoardTab(computeComputedBom());
+        });
+
+        document.getElementById('btn-mode-parent').addEventListener('click', () => {
+          state.ui.boardViewMode = 'PARENT_ONLY';
+          document.getElementById('btn-mode-parent').className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs transition cursor-pointer';
+          document.getElementById('btn-mode-expand').className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer';
+          renderBoardTab(computeComputedBom());
+        });
+
+        ['board-filter-project', 'board-filter-area', 'board-filter-status', 'board-search'].forEach((id) => {
+          const el = document.getElementById(id);
+          el.addEventListener('change', () => renderBoardTab(computeComputedBom()));
+          if (id === 'board-search') {
+            el.addEventListener('input', () => renderBoardTab(computeComputedBom()));
+          }
+        });
+
+        document.getElementById('kit-project').addEventListener('change', (ev) => {
+          if (!document.getElementById('kit-editing-original-door').value) {
+            const nextCode = suggestNextDoorCode(ev.target.value);
+            document.getElementById('kit-door-code').value = nextCode;
+            document.getElementById('kit-parent-tag').value = `${nextCode}-DOOR`;
+          }
+        });
+
+        document.getElementById('btn-add-child-row').addEventListener('click', () => {
+          const dc = document.getElementById('kit-door-code').value.trim().toUpperCase() || 'KIT';
+          document.getElementById('kit-children-container').appendChild(
+            createChildRowElement({ part_tag: `${dc}-CHILD`, part_desc: '', target_qty: 20, routing_path: 'L1>L2>L3>L4' })
+          );
+        });
+
+        document.getElementById('btn-cancel-kit-edit').addEventListener('click', () => resetKitEditorForm());
+        document.getElementById('kit-editor-form').addEventListener('submit', handleKitFormSubmit);
+        document.getElementById('proj-dir-search').addEventListener('input', () => renderProjectsTab(computeComputedBom()));
+
+        document.getElementById('btn-apply-batch-dates').addEventListener('click', () => {
+          const proj = document.getElementById('batch-proj-select').value;
+          const etd = document.getElementById('batch-proj-etd').value;
+          const eta = document.getElementById('batch-proj-eta').value;
+          if (!proj) return;
+          let count = 0;
+          state.bom.forEach((b) => {
+            if (b.project === proj) {
+              if (etd) b.etd = etd;
+              if (eta) b.eta = eta;
+              count++;
+            }
+          });
+          persistState();
+          refreshAllViews();
+          showToast(`Updated dates across ${count} rows in ${proj}.`, 'success');
+        });
+
+        document.getElementById('btn-rename-project').addEventListener('click', () => {
+          const oldProj = document.getElementById('batch-proj-select').value;
+          const newProj = document.getElementById('rename-proj-input').value.trim().toUpperCase();
+          if (!oldProj || !newProj || oldProj === newProj) return;
+          state.bom.forEach((b) => {
+            if (b.project === oldProj) b.project = newProj;
+          });
+          state.transactions.forEach((t) => {
+            if (t.project === oldProj) t.project = newProj;
+          });
+          state.issues.forEach((i) => {
+            if (i.project === oldProj) i.project = newProj;
+          });
+          document.getElementById('rename-proj-input').value = '';
+          persistState();
+          refreshAllViews();
+          showToast(`Renamed project ${oldProj} to ${newProj}.`, 'success');
+        });
+
+        document.getElementById('entry-project').addEventListener('change', populateEntryDoors);
+        document.getElementById('entry-door').addEventListener('change', populateEntryParts);
+        document.getElementById('entry-part').addEventListener('change', () => {
+          renderEntryLineButtons();
+          updateEntryPreview();
+        });
+        document.getElementById('entry-qty').addEventListener('input', updateEntryPreview);
+        document.getElementById('entry-override').addEventListener('change', updateEntryPreview);
+        document.querySelectorAll('.entry-dir-btn').forEach((btn) => {
+          btn.addEventListener('click', () => setEntryDirButtons(btn.getAttribute('data-dir')));
+        });
+
+        document.getElementById('btn-fill-max-qty').addEventListener('click', () => {
+          const partTag = document.getElementById('entry-part').value;
+          const check = validateMovement(partTag, state.ui.entryLine, state.ui.entryDir, 1, false);
+          document.getElementById('entry-qty').value = check.maxQty > 0 ? check.maxQty : 1;
+          updateEntryPreview();
+        });
+
+        document.getElementById('entry-form').addEventListener('submit', (ev) => {
+          ev.preventDefault();
+          const pTag = document.getElementById('entry-part').value;
+          const qty = Number(document.getElementById('entry-qty').value);
+          const op = document.getElementById('entry-operator').value;
+          const rem = document.getElementById('entry-remarks').value;
+          const ov = document.getElementById('entry-override').checked;
+          if (commitMovement(pTag, state.ui.entryLine, state.ui.entryDir, qty, op, rem, ov)) {
+            document.getElementById('entry-qty').value = '';
+            document.getElementById('entry-remarks').value = '';
+            updateEntryPreview();
+          }
+        });
+
+        document.getElementById('log-filter-input').addEventListener('input', renderTransactionLog);
+
+        document.getElementById('btn-close-ql').addEventListener('click', closeQuickLogModal);
+        document.getElementById('btn-cancel-ql').addEventListener('click', closeQuickLogModal);
+        ['ql-part', 'ql-line', 'ql-dir', 'ql-override'].forEach((id) => {
+          document.getElementById(id).addEventListener('change', updateQuickLogHint);
+        });
+
+        document.getElementById('quick-log-form').addEventListener('submit', (ev) => {
+          ev.preventDefault();
+          const pTag = document.getElementById('ql-part').value;
+          const ln = document.getElementById('ql-line').value;
+          const dr = document.getElementById('ql-dir').value;
+          const qv = Number(document.getElementById('ql-qty').value);
+          const op = document.getElementById('ql-operator').value;
+          const ov = document.getElementById('ql-override').checked;
+          if (commitMovement(pTag, ln, dr, qv, op, 'Quick Log', ov)) {
+            closeQuickLogModal();
+          }
+        });
+
+        document.getElementById('kpi-date-input').addEventListener('change', () => renderLineKpiTab(computeComputedBom()));
+
+        document.getElementById('btn-close-deliver').addEventListener('click', closeDeliverModal);
+        document.getElementById('btn-cancel-deliver').addEventListener('click', closeDeliverModal);
+        document.getElementById('deliver-form').addEventListener('submit', handleDeliverSubmit);
+
+        document.getElementById('completed-filter-project').addEventListener('change', () => renderCompletedTab(computeComputedBom()));
+        document.getElementById('completed-search').addEventListener('input', () => renderCompletedTab(computeComputedBom()));
+        document.getElementById('completed-select-all').addEventListener('change', (ev) => {
+          const checked = ev.target.checked;
+          const proj = document.getElementById('completed-filter-project').value;
+          const doors = Array.from(
+            new Set(
+              state.bom
+                .filter((b) => {
+                  const a = String(b.archive_status || '').toUpperCase();
+                  return (a === 'DELIVERED' || a === 'COMPLETED') && (proj === 'ALL' || b.project === proj);
+                })
+                .map((b) => b.door_code)
+            )
+          );
+          state.ui.selectedCompletedDoors = checked ? doors : [];
+          renderCompletedTab(computeComputedBom());
+        });
+        document.getElementById('btn-delete-selected-completed').addEventListener('click', deleteSelectedCompleted);
+        document.getElementById('btn-purge-all-completed').addEventListener('click', purgeAllCompleted);
+
+        document.getElementById('btn-open-issue-modal').addEventListener('click', () => openIssueModal(''));
+        document.getElementById('btn-close-issue').addEventListener('click', closeIssueModal);
+        document.getElementById('btn-cancel-issue').addEventListener('click', closeIssueModal);
+
+        document.getElementById('issue-form').addEventListener('submit', (ev) => {
+          ev.preventDefault();
+          const editId = document.getElementById('issue-edit-id').value;
+          const record = {
+            id: editId || 'ISS-' + Date.now().toString(36),
+            project: document.getElementById('issue-project').value,
+            door_code: document.getElementById('issue-door').value,
+            line: document.getElementById('issue-line').value,
+            status: document.getElementById('issue-status').value,
+            issue: document.getElementById('issue-text').value.trim(),
+            solution: document.getElementById('issue-solution').value.trim()
+          };
+          if (!record.issue) return;
+          if (editId) {
+            const idx = state.issues.findIndex((i) => i.id === editId);
+            if (idx >= 0) state.issues[idx] = record;
+          } else {
+            state.issues.unshift(record);
+          }
+          persistState();
+          closeIssueModal();
+          renderIssuesTab();
+          renderKpis(computeComputedBom());
+          showToast('Saved issue & solution.', 'success');
+        });
+
+        document.getElementById('qr-project-filter').addEventListener('change', renderQrTab);
+        document.getElementById('qr-mode-select').addEventListener('change', renderQrTab);
+
+        document.getElementById('btn-qr-select-all').addEventListener('click', () => {
+          const proj = document.getElementById('qr-project-filter').value;
+          const allDoors = Array.from(new Set(state.bom.filter((b) => proj === 'ALL' || b.project === proj).map((b) => b.door_code)));
+          state.ui.selectedQrDoors = Array.from(new Set([...state.ui.selectedQrDoors, ...allDoors]));
+          renderQrTab();
+        });
+
+        document.getElementById('btn-qr-clear-all').addEventListener('click', () => {
+          const proj = document.getElementById('qr-project-filter').value;
+          const projDoors = new Set(state.bom.filter((b) => proj === 'ALL' || b.project === proj).map((b) => b.door_code));
+          state.ui.selectedQrDoors = state.ui.selectedQrDoors.filter((d) => !projDoors.has(d));
+          renderQrTab();
+        });
+
+        document.getElementById('btn-print-qr').addEventListener('click', () => window.print());
+        document.getElementById('btn-export-xlsx').addEventListener('click', exportXlsx);
+        document.getElementById('btn-export-csv').addEventListener('click', exportCsv);
+        document.getElementById('import-file-input').addEventListener('change', handleImportFile);
+        window.addEventListener('resize', syncStickyColumns);
+      }
+
+      function boot() {
+        if (appBooted) return;
+        appBooted = true;
+        loadState();
+        if (state.ui.pcDateOverride) {
+          const ovEl = document.getElementById('pc-date-override');
+          if (ovEl) ovEl.value = state.ui.pcDateOverride;
+        }
+        resetKitEditorForm('KSN');
+        populateEntryDoors();
+        bindEvents();
+        updatePcDateTimeDisplay();
+        refreshAllViews();
+        setInterval(updatePcDateTimeDisplay, 1000);
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot);
+      } else {
+        boot();
+      }
+    })();
+  </script>
+</body>
+</html>
