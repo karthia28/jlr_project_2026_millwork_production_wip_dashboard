@@ -151,24 +151,25 @@
         <div class="flex flex-wrap items-center gap-2">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/30 font-extrabold">
             <i data-lucide="tablet-smartphone" class="w-3.5 h-3.5"></i>
-            <span>TOUCHPAD QR AUTO-RECEIVE</span>
+            <span>TOUCHPAD SINGLE-QR RECEIVER</span>
           </span>
           <span id="global-touchpad-status" class="font-mono text-[11px] text-emerald-300 font-bold">
-            Ready — Scan QR 1 (Info) or QR 2 (Qty) from any tab
+            Ready — Scan the Part QR from any tab to load &amp; post to Shop-Floor Movement
           </span>
         </div>
+
         <div class="flex flex-wrap items-center gap-2">
-          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-700 cursor-pointer select-none">
-            <input type="checkbox" id="touchpad-kiosk-focus" checked class="rounded text-sky-500 w-3.5 h-3.5" />
-            <span class="font-bold text-slate-200">Kiosk Scanner Auto-Focus</span>
+          <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-300 font-semibold bg-slate-900/80 border border-slate-700 px-2.5 py-1 rounded-lg cursor-pointer select-none">
+            <input type="checkbox" id="touchpad-kiosk-focus" checked class="rounded text-sky-500" />
+            <span>Kiosk Auto-Focus</span>
           </label>
           <button type="button" id="btn-global-open-cam" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-extrabold shadow cursor-pointer">
             <i data-lucide="camera" class="w-3.5 h-3.5"></i>
-            <span>Touchpad Camera Scan</span>
+            <span>Camera Scan</span>
           </button>
           <button type="button" id="btn-global-go-entry" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shadow cursor-pointer">
-            <i data-lucide="scan-line" class="w-3.5 h-3.5"></i>
-            <span>Open Receiver Panel</span>
+            <i data-lucide="panel-top-close" class="w-3.5 h-3.5"></i>
+            <span>Close Receiver Panel</span>
           </button>
         </div>
       </div>
@@ -518,7 +519,7 @@
 
     <!-- ==================== TAB 3: SHOP-FLOOR ENTRY & LOG ==================== -->
     <section id="tab-panel-entry" class="hidden space-y-4">
-      <!-- Touchpad Dual-QR Auto-Receive Console -->
+      <!-- Touchpad Single-QR Auto-Receive Console -->
       <div id="touchpad-receiver-panel" class="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 border-2 border-sky-500/60 shadow-lg space-y-3.5">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
           <div class="flex items-center gap-3">
@@ -527,17 +528,17 @@
             </div>
             <div>
               <div class="flex items-center gap-2 flex-wrap">
-                <h2 class="text-base sm:text-lg font-black tracking-tight">Touchpad Dual-QR Auto-Receiver</h2>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">AUTO-SWITCH &amp; AUTO-POST</span>
+                <h2 class="text-base sm:text-lg font-black tracking-tight">Touchpad Direct Batch-QR Auto-Receiver</h2>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">+1 / +5 / +10 PCS DIRECT QR</span>
               </div>
-              <p class="text-xs text-slate-300">Scan <strong>QR 1 (Part/Info)</strong> to lock Part &amp; Line, then scan <strong>QR 2 (Qty Scan)</strong> to auto-post directly into Shop-Floor Movement.</p>
+              <p class="text-xs text-slate-300">Scan the <strong>+1 PCS</strong>, <strong>+5 PCS</strong>, or <strong>+10 PCS</strong> QR code on any traveler card to auto-lookup Area/ETD and post directly to Shop-Floor Movement.</p>
             </div>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
             <label class="inline-flex items-center gap-2 bg-slate-800 border border-slate-700 px-3 py-2 rounded-xl cursor-pointer select-none">
               <input type="checkbox" id="qr-auto-submit-toggle" checked class="rounded text-emerald-500 w-4 h-4" />
-              <span class="text-xs font-extrabold text-emerald-300">Auto-Post on Scan / Tap</span>
+              <span class="text-xs font-extrabold text-emerald-300">Auto-Post Immediately on QR Scan</span>
             </label>
             <button type="button" id="btn-start-touchpad-cam" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold shadow cursor-pointer">
               <i data-lucide="camera" class="w-4 h-4"></i>
@@ -565,62 +566,69 @@
 
         <!-- Quick Touchpad Operator Chips & Direction Toggle -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
-          <div class="lg:col-span-7 space-y-1.5">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">1. Tap Operator / Supervisor Badge</div>
-            <div class="flex flex-wrap gap-1.5" id="touch-operator-chips">
-              <button type="button" data-op-name="Supervisor" class="op-chip-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 cursor-pointer">Supervisor</button>
-              <button type="button" data-op-name="Abel" class="op-chip-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-sky-600 border border-sky-400 text-white cursor-pointer">Abel</button>
-              <button type="button" data-op-name="L1-L4 Mill Op" class="op-chip-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 cursor-pointer">L1–L4 Mill Op</button>
-              <button type="button" data-op-name="L5-L6 CNC/Polish" class="op-chip-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 cursor-pointer">L5–L6 CNC/Polish</button>
-              <button type="button" data-op-name="L7-L8 QC/Pack" class="op-chip-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 cursor-pointer">L7–L8 QC/Pack</button>
+          <div class="lg:col-span-4 space-y-1.5">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">1. Station Line (This Touchpad)</div>
+            <div class="flex flex-wrap gap-1" id="touch-station-lines">
+              <button type="button" data-station-line="AUTO" class="station-line-btn px-2.5 py-2 rounded-xl text-xs font-black bg-emerald-600 border border-emerald-400 text-white cursor-pointer">AUTO</button>
+              <button type="button" data-station-line="L1" class="station-line-btn px-2.5 py-2 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 cursor-pointer">L1</button>
+              <button type="button" data-station-line="L2" class="station-line-btn px-2.5 py-2 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 cursor-pointer">L2</button>
+              <button type="button" data-station-line="L3" class="station-line-btn px-2.5 py-2 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 cursor-pointer">L3</button>
+              <button type="button" data-station-line="L4" class="station-line-btn px-2.5 py-2 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 cursor-pointer">L4</button>
+              <button type="button" data-station-line="L5" class="station-line-btn px-2.5 py-2 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 cursor-pointer">L5</button>
+              <button type="button" data-station-line="L6" class="station-line-btn px-2.5 py-2 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 cursor-pointer">L6</button>
+              <button type="button" data-station-line="L7" class="station-line-btn px-2.5 py-2 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 cursor-pointer">L7</button>
+              <button type="button" data-station-line="L8" class="station-line-btn px-2.5 py-2 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 cursor-pointer">L8</button>
             </div>
           </div>
 
-          <div class="lg:col-span-5 space-y-1.5">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">2. Tap Movement Direction (Posts QR 1 Immediately if Staged)</div>
+          <div class="lg:col-span-4 space-y-1.5">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">2. Operator / Supervisor</div>
+            <div class="flex flex-wrap gap-1.5" id="touch-operator-chips">
+              <button type="button" data-op-name="Supervisor" class="op-chip-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-sky-600 border border-sky-400 text-white cursor-pointer">Supervisor</button>
+              <button type="button" data-op-name="L1-L4 Mill Op" class="op-chip-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 cursor-pointer">L1–L4 Op</button>
+              <button type="button" data-op-name="L5-L8 Finish Op" class="op-chip-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 cursor-pointer">L5–L8 Op</button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 space-y-1.5">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">3. Action (IN = Receive / OUT = Pass Next)</div>
             <div class="grid grid-cols-3 gap-2">
               <button type="button" data-dir="IN" data-kiosk-dir="true" class="entry-dir-btn py-2.5 rounded-xl text-xs font-black border-2 border-sky-500 bg-sky-600 text-white cursor-pointer">IN (Receive)</button>
-              <button type="button" data-dir="OUT" data-kiosk-dir="true" class="entry-dir-btn py-2.5 rounded-xl text-xs font-black border-2 border-slate-700 bg-slate-800 text-slate-200 cursor-pointer">OUT (Done)</button>
+              <button type="button" data-dir="OUT" data-kiosk-dir="true" class="entry-dir-btn py-2.5 rounded-xl text-xs font-black border-2 border-slate-700 bg-slate-800 text-slate-200 cursor-pointer">OUT (Pass)</button>
               <button type="button" data-dir="SCRAP" data-kiosk-dir="true" class="entry-dir-btn py-2.5 rounded-xl text-xs font-black border-2 border-slate-700 bg-slate-800 text-slate-200 cursor-pointer">SCRAP</button>
             </div>
           </div>
         </div>
 
-        <!-- Always-Ready Touchpad Scanner Input + Simulate QR Buttons -->
+        <!-- Always-Ready Touchpad Scanner Input + Direct Qty QR Test Buttons -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-center bg-slate-950/90 p-3 rounded-xl border border-slate-800">
-          <div class="lg:col-span-7 relative">
+          <div class="lg:col-span-6 relative">
             <i data-lucide="scan" class="w-4 h-4 text-sky-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-            <input type="text" id="touchpad-qr-wedge-input" autocomplete="off" placeholder="Touchpad QR Scanner Input (Bluetooth/USB scanner auto-types here & presses Enter)..." class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-900 border border-sky-500/50 text-xs font-mono text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-400" />
+            <input type="text" id="touchpad-qr-wedge-input" autocomplete="off" placeholder="Touchpad Batch-QR Scanner Input (Bluetooth/USB scanner auto-types here)..." class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-900 border border-sky-500/50 text-xs font-mono text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-400" />
           </div>
-          <div class="lg:col-span-5 flex flex-wrap items-center justify-end gap-2">
-            <button type="button" id="btn-sim-qr1" class="px-3 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold cursor-pointer">
-              Simulate QR 1 (Info)
+          <div class="lg:col-span-6 flex flex-wrap items-center justify-end gap-2">
+            <button type="button" data-sim-qty="1" class="btn-sim-qty-qr px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold cursor-pointer">
+              Scan QR +1 pcs
             </button>
-            <button type="button" data-sim-qty="1" class="btn-sim-qr2-preset px-2.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold cursor-pointer">
-              QR 2 (+1)
+            <button type="button" data-sim-qty="5" class="btn-sim-qty-qr px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold cursor-pointer">
+              Scan QR +5 pcs
             </button>
-            <button type="button" data-sim-qty="5" class="btn-sim-qr2-preset px-2.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold cursor-pointer">
-              QR 2 (+5)
-            </button>
-            <button type="button" data-sim-qty="10" class="btn-sim-qr2-preset px-2.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold cursor-pointer">
-              QR 2 (+10)
+            <button type="button" data-sim-qty="10" class="btn-sim-qty-qr px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold cursor-pointer">
+              Scan QR +10 pcs
             </button>
             <button type="button" id="btn-reset-qr-sim" class="px-2.5 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-600 text-xs font-extrabold cursor-pointer">
-              Reset QR
+              Reset
             </button>
           </div>
         </div>
 
-        <!-- Step 1 & Step 2 Live Receipt Status Badges -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
-          <div id="qr-step1-badge" class="p-3 rounded-xl bg-slate-800/80 border border-slate-700 flex items-center justify-between gap-2">
-            <span class="font-mono font-black text-sky-400 shrink-0">STEP 1 • QR 1:</span>
-            <span id="qr-step1-text" class="font-mono text-slate-300 truncate">Waiting for QR 1 scan...</span>
+        <!-- Batch-QR Live Receipt Banner -->
+        <div id="qr-single-badge" class="p-3 rounded-xl bg-slate-800/80 border border-slate-700 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="font-mono font-black text-emerald-400 shrink-0">LAST BATCH QR:</span>
+            <span id="qr-single-text" class="font-mono text-slate-300 truncate">Waiting for +1 / +5 / +10 PCS QR scan...</span>
           </div>
-          <div id="qr-step2-badge" class="p-3 rounded-xl bg-slate-800/80 border border-slate-700 flex items-center justify-between gap-2">
-            <span class="font-mono font-black text-emerald-400 shrink-0">STEP 2 • QR 2:</span>
-            <span id="qr-step2-text" class="font-mono text-slate-300 truncate">Waiting for QR 2 scan...</span>
-          </div>
+          <span id="qr-single-meta" class="font-mono text-[11px] text-slate-400"></span>
         </div>
       </div>
 
@@ -711,7 +719,7 @@
               <div class="space-y-2">
                 <div>
                   <label class="block font-bold text-slate-500 mb-1">Operator / Supervisor</label>
-                  <input type="text" id="entry-operator" required value="Abel" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-bold" />
+                  <input type="text" id="entry-operator" required value="Supervisor" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-bold" />
                 </div>
                 <div>
                   <label class="block font-bold text-slate-500 mb-1">Remarks</label>
@@ -856,8 +864,8 @@
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3 no-print">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-base sm:text-lg font-extrabold">Dual-QR Routing Traveler Cards &amp; Excel/CSV Import/Export</h2>
-            <p class="text-xs text-slate-500">Generate printable traveler cards with QR 1 (Info + Area + ETD) and bottom QR 2 (+1, +5, +10 pcs) scan badges.</p>
+            <h2 class="text-base sm:text-lg font-extrabold">Batch-QR Routing Traveler Cards (+1 / +5 / +10 PCS) &amp; Import/Export</h2>
+            <p class="text-xs text-slate-500">Each card prints direct <strong>+1 PCS</strong>, <strong>+5 PCS</strong>, and <strong>+10 PCS</strong> QR codes (<span class="font-mono font-bold">QTY|PART_TAG|LINE|QTY</span>) — scan any batch QR to auto-receive into Shop-Floor Movement.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-xs">
             <button type="button" id="btn-print-qr" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold shadow cursor-pointer">
@@ -939,7 +947,7 @@
           </div>
           <div>
             <label class="block font-bold text-slate-500 mb-1">Operator</label>
-            <input type="text" id="ql-operator" required value="Abel" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-bold" />
+            <input type="text" id="ql-operator" required value="Supervisor" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-bold" />
           </div>
         </div>
         <label class="inline-flex items-center gap-2 cursor-pointer">
@@ -1427,6 +1435,7 @@
           boardViewMode: 'EXPAND',
           entryLine: 'L1',
           entryDir: 'IN',
+          touchStationLine: 'AUTO',
           pcDateOverride: '',
           selectedQrDoors: ['KSN-01', 'BIYADHO-01', 'BIYADHO-02', 'BIYADHO-06'],
           selectedCompletedDoors: [],
@@ -1752,14 +1761,19 @@
         return rows;
       }
 
-      // ==================== TOUCHPAD DUAL-QR AUTO-RECEIVER ====================
+      // ==================== TOUCHPAD SINGLE-QR AUTO-RECEIVER ====================
       function parseQrPayload(rawText) {
         const str = String(rawText || '').trim();
         if (!str) return null;
 
         if (str.startsWith('{') && str.endsWith('}')) {
           try {
-            return JSON.parse(str);
+            const obj = JSON.parse(str);
+            return {
+              tag: obj.tag || obj.part_tag || '',
+              line: obj.line || '',
+              qty: Number(obj.qty || obj.target_qty) || 0
+            };
           } catch (_e) {
             return null;
           }
@@ -1768,34 +1782,21 @@
         const parts = str.split('|').map((s) => s.trim());
         if (parts.length >= 2) {
           const head = parts[0].toUpperCase();
-          if (head === 'INFO' || head === 'PART_INFO') {
+          if (head === 'JLR' || head === 'INFO' || head === 'PART_INFO' || head === 'QTY' || head === 'QTY_SCAN') {
             return {
-              type: 'PART_INFO',
               tag: parts[1],
               line: parts[2] || '',
-              area: parts[3] || '',
-              etd: parts[4] || ''
+              qty: Number(parts[3]) || 0
             };
-          }
-          if (head === 'QTY' || head === 'QTY_SCAN') {
-            const parsedQty = Number(parts[3] !== undefined && parts[3] !== '' ? parts[3] : parts[2]);
-            return { type: 'QTY_SCAN', tag: parts[1], line: parts[3] ? parts[2] : '', qty: parsedQty || 1 };
           }
         }
 
         const foundPart = state.bom.find((b) => b.part_tag.toUpperCase() === str.toUpperCase());
         if (foundPart) {
           return {
-            type: 'PART_INFO',
             tag: foundPart.part_tag,
-            door_code: foundPart.door_code,
-            project: foundPart.project,
             line: parseRoutingList(foundPart.routing_path)[0] || 'L1',
-            etd: foundPart.etd,
-            area: foundPart.area,
-            route: foundPart.routing_path,
-            level: foundPart.level,
-            partName: foundPart.part_desc
+            qty: 0
           };
         }
 
@@ -1864,32 +1865,27 @@
         const remarksInput = document.getElementById('entry-remarks');
         if (remarksInput) remarksInput.value = '';
 
-        const step1Badge = document.getElementById('qr-step1-badge');
-        const step1Text = document.getElementById('qr-step1-text');
-        if (step1Badge) {
-          step1Badge.className = 'p-3 rounded-xl bg-slate-800/80 border border-slate-700 flex items-center justify-between gap-2';
+        const singleBadge = document.getElementById('qr-single-badge');
+        const singleText = document.getElementById('qr-single-text');
+        const singleMeta = document.getElementById('qr-single-meta');
+        if (singleBadge) {
+          singleBadge.className = 'p-3 rounded-xl bg-slate-800/80 border border-slate-700 flex flex-wrap items-center justify-between gap-2 text-xs';
         }
-        if (step1Text) {
-          step1Text.textContent = 'Waiting for QR 1 scan...';
+        if (singleText) {
+          singleText.textContent = 'Waiting for +1 / +5 / +10 PCS QR scan...';
         }
-
-        const step2Badge = document.getElementById('qr-step2-badge');
-        const step2Text = document.getElementById('qr-step2-text');
-        if (step2Badge) {
-          step2Badge.className = 'p-3 rounded-xl bg-slate-800/80 border border-slate-700 flex items-center justify-between gap-2';
-        }
-        if (step2Text) {
-          step2Text.textContent = 'Waiting for QR 2 scan...';
+        if (singleMeta) {
+          singleMeta.textContent = '';
         }
 
         const globalStatus = document.getElementById('global-touchpad-status');
         if (globalStatus) {
-          globalStatus.textContent = 'Ready — Scan QR 1 (Info) or QR 2 (Qty) from any tab';
+          globalStatus.textContent = 'Ready — Scan +1 / +5 / +10 PCS QR from any tab to post to Shop-Floor Movement';
         }
 
         updateEntryPreview();
         if (!silent) {
-          showToast('QR receiver & simulation state reset.', 'info');
+          showToast('QR receiver & form reset.', 'info');
         }
       }
 
@@ -1915,7 +1911,7 @@
           return;
         }
 
-        const tag = String(payload.tag || payload.part_tag || '').trim().toUpperCase();
+        const tag = String(payload.tag || '').trim().toUpperCase();
         const bomRow = state.bom.find((b) => b.part_tag.toUpperCase() === tag);
         if (!bomRow) {
           beepScan(false);
@@ -1924,146 +1920,101 @@
         }
 
         const scanLine = String(payload.line || '').trim().toUpperCase();
-        const autoSubmit = document.getElementById('qr-auto-submit-toggle')?.checked ?? true;
-        const globalStatus = document.getElementById('global-touchpad-status');
-        const op = document.getElementById('entry-operator')?.value || 'Supervisor / Worker';
+        const stationPref = String(state.ui.touchStationLine || 'AUTO').toUpperCase();
+        const partRoute = parseRoutingList(bomRow.routing_path);
+        const computedNow = computeComputedBom();
 
-        if (payload.type === 'PART_INFO') {
-          const resolvedLine = (scanLine && LINES.some((l) => l.id === scanLine))
-            ? scanLine
-            : (parseRoutingList(bomRow.routing_path)[0] || 'L1');
-          const resolvedArea = (payload.area && payload.area !== 'NA') ? payload.area : (bomRow.area || 'NA');
-          const resolvedEtd = (payload.etd && payload.etd !== 'NA') ? payload.etd : (bomRow.etd || 'NA');
-
-          state.ui.stagedQrInfo = {
-            tag: bomRow.part_tag,
-            door_code: bomRow.door_code,
-            project: bomRow.project,
-            line: resolvedLine,
-            etd: resolvedEtd,
-            area: resolvedArea,
-            route: bomRow.routing_path,
-            level: bomRow.level,
-            partName: bomRow.part_desc
-          };
-
-          applyPartSelectionToEntryForm(state.ui.stagedQrInfo, resolvedLine);
-
-          const defaultQty = Number(payload.qty || payload.target_qty) || 1;
-          const qtyInput = document.getElementById('entry-qty');
-          const remarksInput = document.getElementById('entry-remarks');
-          if (qtyInput) {
-            qtyInput.value = defaultQty;
-            updateEntryPreview();
-          }
-          if (remarksInput) {
-            remarksInput.value = `QR 1 Info Scan • Area: ${resolvedArea} • ETD: ${resolvedEtd}`;
-          }
-
-          const step1Badge = document.getElementById('qr-step1-badge');
-          const step1Text = document.getElementById('qr-step1-text');
-          if (step1Badge) {
-            step1Badge.className = 'p-3 rounded-xl bg-sky-950/90 border border-sky-400 flex items-center justify-between gap-2';
-          }
-          if (step1Text) {
-            step1Text.textContent = `${bomRow.part_tag} • ${resolvedLine} • Area: ${resolvedArea} • ETD: ${resolvedEtd} — Logged in Shop-Floor Movement`;
-          }
-          if (globalStatus) {
-            globalStatus.textContent = `QR 1 Received: ${bomRow.part_tag} @ ${resolvedLine} | Area: ${resolvedArea} | ETD: ${resolvedEtd}`;
-          }
-
-          // Record QR 1 scan event immediately in the Shop-Floor Movement Log (without double-counting WIP until QR 2)
-          const now = new Date();
-          const isoDate = formatLocalIsoDate(now);
-          const clockStr = formatLocalClock(now);
-          state.transactions.unshift({
-            id: 'QR1-' + now.getTime().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
-            timestamp: `${isoDate} ${clockStr}`,
-            date: isoDate,
-            operator: op.trim(),
-            project: bomRow.project,
-            door_code: bomRow.door_code,
-            part_tag: bomRow.part_tag,
-            line: resolvedLine,
-            direction: 'QR1 INFO',
-            qty: 0,
-            remarks: `Area: ${resolvedArea} • ETD: ${resolvedEtd} (Awaiting QR 2 Qty)`
+        let resolvedLine = partRoute[0] || 'L1';
+        if (stationPref !== 'AUTO' && LINES.some((l) => l.id === stationPref)) {
+          resolvedLine = stationPref;
+        } else if (scanLine && scanLine !== 'AUTO' && LINES.some((l) => l.id === scanLine)) {
+          resolvedLine = scanLine;
+        } else {
+          // AUTO mode: find the active line along the part's route that currently has available WIP or upstream feed
+          const matchingLine = partRoute.find((lid) => {
+            const chk = validateMovement(bomRow.part_tag, lid, state.ui.entryDir, 1, false, computedNow);
+            return chk.ok && chk.maxQty > 0;
           });
-          persistState();
-          refreshAllViews();
-
-          if (autoSubmit && Number(payload.qty || payload.target_qty) > 0) {
-            const ok = commitMovement(bomRow.part_tag, resolvedLine, state.ui.entryDir, defaultQty, op, `QR1+Qty (${resolvedArea} | ETD ${resolvedEtd})`, false);
-            beepScan(ok);
-            if (ok && qtyInput) {
-              qtyInput.value = '';
-              updateEntryPreview();
-            }
-          } else {
-            beepScan(true);
-            showToast(`QR 1 Logged in Shop-Floor Movement: ${bomRow.part_tag} @ ${resolvedLine}. Now scan QR 2 (+Qty).`, 'info');
+          if (matchingLine) {
+            resolvedLine = matchingLine;
           }
-          return;
+        }
+        const resolvedArea = bomRow.area || 'NA';
+        const resolvedEtd = bomRow.etd || 'NA';
+
+        state.ui.stagedQrInfo = {
+          tag: bomRow.part_tag,
+          door_code: bomRow.door_code,
+          project: bomRow.project,
+          line: resolvedLine,
+          etd: resolvedEtd,
+          area: resolvedArea,
+          route: bomRow.routing_path,
+          level: bomRow.level,
+          partName: bomRow.part_desc
+        };
+
+        applyPartSelectionToEntryForm(state.ui.stagedQrInfo, resolvedLine);
+
+        const autoSubmit = document.getElementById('qr-auto-submit-toggle')?.checked ?? true;
+        const op = document.getElementById('entry-operator')?.value || 'Supervisor / Worker';
+        const check = validateMovement(bomRow.part_tag, resolvedLine, state.ui.entryDir, 1, false);
+        const batchQty = payload.qty > 0 ? payload.qty : 1;
+
+        const qtyInput = document.getElementById('entry-qty');
+        const remarksInput = document.getElementById('entry-remarks');
+        if (qtyInput) {
+          qtyInput.value = batchQty;
+          updateEntryPreview();
+        }
+        if (remarksInput) {
+          remarksInput.value = `QR +${batchQty} pcs • ${resolvedArea} • ETD ${resolvedEtd}`;
         }
 
-        if (payload.type === 'QTY_SCAN') {
-          const lineToPost = (state.ui.stagedQrInfo && state.ui.stagedQrInfo.tag === bomRow.part_tag)
-            ? state.ui.stagedQrInfo.line
-            : (scanLine && LINES.some((l) => l.id === scanLine) ? scanLine : state.ui.entryLine);
+        const singleBadge = document.getElementById('qr-single-badge');
+        const singleText = document.getElementById('qr-single-text');
+        const singleMeta = document.getElementById('qr-single-meta');
+        if (singleBadge) {
+          singleBadge.className = 'p-3 rounded-xl bg-sky-950/90 border border-sky-400 flex flex-wrap items-center justify-between gap-2 text-xs';
+        }
+        if (singleText) {
+          singleText.textContent = `${bomRow.part_tag} • ${state.ui.entryDir} +${batchQty} pcs @ ${resolvedLine}`;
+        }
+        if (singleMeta) {
+          singleMeta.textContent = `Area: ${resolvedArea} | ETD: ${resolvedEtd} | Avail: ${check.maxQty} pcs`;
+        }
 
-          applyPartSelectionToEntryForm({
-            tag: bomRow.part_tag,
-            door_code: bomRow.door_code,
-            project: bomRow.project,
-            route: bomRow.routing_path
-          }, lineToPost);
+        const globalStatus = document.getElementById('global-touchpad-status');
+        if (globalStatus) {
+          globalStatus.textContent = `Scanned: ${bomRow.part_tag} (+${batchQty} pcs) @ ${resolvedLine} (${resolvedArea} • ETD ${resolvedEtd})`;
+        }
 
-          const scanQty = Math.max(1, Number(payload.qty || payload.target_qty) || 1);
-          const stagedInfoNote = (state.ui.stagedQrInfo && state.ui.stagedQrInfo.tag === bomRow.part_tag)
-            ? ` • ${state.ui.stagedQrInfo.area} | ETD ${state.ui.stagedQrInfo.etd}`
-            : '';
-
-          const qtyInput = document.getElementById('entry-qty');
-          const remarksInput = document.getElementById('entry-remarks');
-          if (qtyInput) {
-            qtyInput.value = scanQty;
-            updateEntryPreview();
-          }
-          if (remarksInput) {
-            remarksInput.value = `QR 2 Qty Scan (+${scanQty} pcs)${stagedInfoNote}`;
-          }
-
-          const step2Badge = document.getElementById('qr-step2-badge');
-          const step2Text = document.getElementById('qr-step2-text');
-          if (step2Badge) {
-            step2Badge.className = 'p-3 rounded-xl bg-emerald-950/90 border border-emerald-400 flex items-center justify-between gap-2';
-          }
-          if (step2Text) {
-            step2Text.textContent = `${bomRow.part_tag} • ${state.ui.entryDir} +${scanQty} pcs @ ${lineToPost}`;
-          }
-          if (globalStatus) {
-            globalStatus.textContent = `QR 2 Auto-Posted: ${bomRow.part_tag} • ${state.ui.entryDir} +${scanQty} pcs @ ${lineToPost}`;
-          }
-
-          if (autoSubmit) {
-            const ok = commitMovement(
-              bomRow.part_tag,
-              lineToPost,
-              state.ui.entryDir,
-              scanQty,
-              op,
-              `QR 2 Scan (+${scanQty} pcs)${stagedInfoNote}`,
-              false
-            );
-            beepScan(ok);
-            if (ok && qtyInput) {
+        if (autoSubmit) {
+          const ok = commitMovement(
+            bomRow.part_tag,
+            resolvedLine,
+            state.ui.entryDir,
+            batchQty,
+            op,
+            `Batch QR +${batchQty} pcs (${resolvedArea} | ETD ${resolvedEtd})`,
+            false
+          );
+          beepScan(ok);
+          if (ok) {
+            if (singleBadge) {
+              singleBadge.className = 'p-3 rounded-xl bg-emerald-950/90 border border-emerald-400 flex flex-wrap items-center justify-between gap-2 text-xs';
+            }
+            if (singleMeta) {
+              singleMeta.textContent = `Posted ${state.ui.entryDir} +${batchQty} pcs @ ${resolvedLine} (${resolvedArea} | ETD ${resolvedEtd})`;
+            }
+            if (qtyInput) {
               qtyInput.value = '';
               updateEntryPreview();
             }
-          } else {
-            beepScan(true);
-            showToast(`QR 2 Staged: +${scanQty} pcs ready. Tap Submit to post.`, 'info');
           }
+        } else {
+          beepScan(true);
+          showToast(`Staged ${bomRow.part_tag} (+${batchQty} pcs) @ ${resolvedLine}. Tap IN / OUT or Commit.`, 'info');
         }
       }
 
@@ -2090,16 +2041,16 @@
             { facingMode: 'environment' },
             { fps: 10, qrbox: { width: 220, height: 220 } },
             (decodedText) => {
-              if (statusEl) statusEl.textContent = `Scanned: ${decodedText.slice(0, 48)}...`;
+              if (statusEl) statusEl.textContent = `Scanned: ${decodedText.slice(0, 48)}`;
               handleTouchpadQrReceive(decodedText);
             },
             () => {}
           )
           .then(() => {
-            if (statusEl) statusEl.textContent = 'Touchpad Camera Active — Point at QR 1 (Info) then QR 2 (Qty)';
+            if (statusEl) statusEl.textContent = 'Touchpad Camera Active — Point at the Single Part QR';
           })
           .catch(() => {
-            if (statusEl) statusEl.textContent = 'Camera permission blocked or unavailable. Use scanner input or Simulate QR buttons.';
+            if (statusEl) statusEl.textContent = 'Camera permission blocked or unavailable. Use scanner input or Simulate button.';
             html5QrScanner = null;
           });
       }
@@ -2295,7 +2246,6 @@
         updateEntryPreview();
 
         if (fromKioskTap && state.ui.stagedQrInfo) {
-          const autoSubmit = document.getElementById('qr-auto-submit-toggle')?.checked ?? true;
           const partTag = document.getElementById('entry-part').value;
           const lineId = state.ui.entryLine;
           const qtyInput = document.getElementById('entry-qty');
@@ -2304,18 +2254,18 @@
             const check = validateMovement(partTag, lineId, dir, 1, false);
             qtyVal = check.maxQty;
           }
-          if (autoSubmit && qtyVal > 0 && partTag) {
+          if (qtyVal > 0 && partTag) {
             const op = document.getElementById('entry-operator').value || 'Touchpad Operator';
             const ok = commitMovement(partTag, lineId, dir, qtyVal, op, `Touchpad ${dir} Scan Receive`, false);
             beepScan(ok);
             if (ok) {
-              const step2Badge = document.getElementById('qr-step2-badge');
-              const step2Text = document.getElementById('qr-step2-text');
-              if (step2Badge) {
-                step2Badge.className = 'p-3 rounded-xl bg-emerald-950/90 border border-emerald-400 flex items-center justify-between gap-2';
+              const singleBadge = document.getElementById('qr-single-badge');
+              const singleMeta = document.getElementById('qr-single-meta');
+              if (singleBadge) {
+                singleBadge.className = 'p-3 rounded-xl bg-emerald-950/90 border border-emerald-400 flex flex-wrap items-center justify-between gap-2 text-xs';
               }
-              if (step2Text) {
-                step2Text.textContent = `${partTag} • ${dir} ${qtyVal} pcs @ ${lineId}`;
+              if (singleMeta) {
+                singleMeta.textContent = `Posted ${dir} ${qtyVal} pcs @ ${lineId}`;
               }
               if (qtyInput) {
                 qtyInput.value = '';
@@ -2398,24 +2348,18 @@
         }
 
         container.innerHTML = filtered.map((tx) => {
-          const isQr1Info = tx.direction === 'QR1 INFO';
-          const badge = isQr1Info
-            ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-700'
-            : (tx.direction === 'IN'
-              ? 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300'
-              : (tx.direction === 'OUT'
-                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'));
-          const badgeLabel = isQr1Info
-            ? `${escapeHtml(tx.line)} • QR 1 INFO LOCKED`
-            : `${escapeHtml(tx.line)} • QR 2 ${escapeHtml(tx.direction)} ${tx.qty}`;
+          const badge = tx.direction === 'IN'
+            ? 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300'
+            : (tx.direction === 'OUT'
+              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+              : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300');
 
           return `
             <div class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex items-center justify-between gap-2 text-xs">
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="font-mono font-black">${escapeHtml(tx.part_tag)}</span>
-                  <span class="px-2 py-0.5 rounded font-extrabold text-[10px] ${badge}">${badgeLabel}</span>
+                  <span class="px-2 py-0.5 rounded font-extrabold text-[10px] ${badge}">${escapeHtml(tx.line)} • ${escapeHtml(tx.direction)} ${tx.qty}</span>
                 </div>
                 <div class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHtml(tx.timestamp)} • ${escapeHtml(tx.operator)}${tx.remarks ? ` • ${escapeHtml(tx.remarks)}` : ''}</div>
               </div>
@@ -3307,7 +3251,7 @@
         showToast(editId ? 'Updated issue.' : 'Added new issue.', 'success');
       }
 
-      // ==================== TAB 7: DUAL-QR CARDS & IMPORT/EXPORT ====================
+      // ==================== TAB 7: SINGLE-QR CARDS & IMPORT/EXPORT ====================
       function renderQrTab(computed) {
         const projFilter = document.getElementById('qr-project-filter').value;
         const mode = document.getElementById('qr-mode-select').value;
@@ -3331,7 +3275,7 @@
             } else {
               state.ui.selectedQrDoors.push(dc);
             }
-            renderQrTab(computed);
+            renderQrTab(computeComputedBom());
           });
         });
 
@@ -3339,58 +3283,44 @@
         const chosenDoors = activeParents.filter((p) => state.ui.selectedQrDoors.includes(p.door_code));
 
         if (chosenDoors.length === 0) {
-          printArea.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl p-10 text-center text-xs text-slate-400 font-bold border border-slate-200 dark:border-slate-800">Select one or more door codes above to generate Dual-QR Routing Traveler Cards.</div>`;
+          printArea.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl p-10 text-center text-xs text-slate-400 font-bold border border-slate-200 dark:border-slate-800">Select one or more door codes above to generate Batch-QR Routing Traveler Cards.</div>`;
           return;
         }
 
         const qrQueue = [];
-        const presetBatchQtys = [1, 5, 10];
+        const batchPresets = [1, 5, 10];
 
         if (mode === 'KIT') {
           printArea.innerHTML = chosenDoors.map((parent, idx) => {
             const children = computed.filter((c) => c.door_code === parent.door_code && c.level === 'Child');
-            const infoId = `qr-box-kit-info-${idx}`;
             const defaultLine = parent.firstLine || 'L5';
-            const cleanArea = String(parent.area || 'NA').replace(/\|/g, '/');
-            const cleanEtd = String(parent.etd || 'NA').replace(/\|/g, '/');
 
-            qrQueue.push({
-              elId: infoId,
-              text: `INFO|${parent.part_tag}|${defaultLine}|${cleanArea}|${cleanEtd}`
-            });
-
-            const qtyBoxesHtml = presetBatchQtys.map((qVal) => {
-              const qElId = `qr-box-kit-qty-${idx}-${qVal}`;
+            const qtyBoxesHtml = batchPresets.map((qVal) => {
+              const qElId = `qr-kit-${idx}-qty-${qVal}`;
               qrQueue.push({
                 elId: qElId,
-                text: `QTY|${parent.part_tag}|${defaultLine}|${qVal}`
+                text: `QTY|${parent.part_tag}|AUTO|${qVal}`
               });
               return `
-                <div class="text-center">
-                  <div id="${qElId}" class="bg-white p-2 rounded-lg border-2 border-emerald-600 inline-block"></div>
-                  <div class="text-[10px] font-mono font-black text-emerald-700 dark:text-emerald-400 mt-1">QR 2: +${qVal} PCS</div>
+                <div class="flex flex-col items-center p-2 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/30 border-2 border-emerald-600/60">
+                  <div id="${qElId}" class="bg-white p-1.5 rounded-lg border border-slate-300 inline-block"></div>
+                  <div class="text-[11px] font-mono font-black text-emerald-700 dark:text-emerald-300 mt-1">+${qVal} PCS</div>
                 </div>
               `;
             }).join('');
 
             return `
               <div class="qr-traveler-card bg-white dark:bg-slate-900 rounded-2xl p-4 border-2 border-slate-900 dark:border-slate-700 shadow-xs space-y-3 text-xs">
-                <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
-                  <div>
+                <div class="border-b border-slate-200 dark:border-slate-800 pb-2.5">
+                  <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
                       <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono font-black">${escapeHtml(parent.project)}</span>
                       <span class="font-mono font-black text-base">${escapeHtml(parent.door_code)}</span>
                     </div>
-                    <div class="font-bold text-slate-600 dark:text-slate-300 mt-1">${escapeHtml(parent.area)} • ${escapeHtml(parent.part_desc)}</div>
-                    <div class="font-mono text-[11px] text-slate-500 mt-0.5">ETD: ${escapeHtml(parent.etd || '—')} | Route: ${escapeHtml(parent.routing_path)} | Target: ${parent.target_qty}</div>
+                    <span class="font-mono font-extrabold text-[11px] px-2 py-0.5 rounded bg-sky-100 text-sky-800">Traveler Card • Target ${parent.target_qty}</span>
                   </div>
-                  <div class="flex flex-wrap items-center gap-2 shrink-0">
-                    <div class="text-center">
-                      <div id="${infoId}" class="bg-white p-2 rounded-lg border-2 border-sky-600 inline-block"></div>
-                      <div class="text-[10px] font-mono font-black text-sky-700 dark:text-sky-400 mt-1">QR 1: INFO</div>
-                      <div class="text-[9px] font-mono text-slate-500 max-w-[125px] truncate" title="${escapeAttr(cleanArea)} | ${escapeAttr(cleanEtd)}">${escapeHtml(cleanArea)} • ${escapeHtml(cleanEtd)}</div>
-                    </div>
-                  </div>
+                  <div class="font-bold text-slate-600 dark:text-slate-300 mt-1">${escapeHtml(parent.area)} • ${escapeHtml(parent.part_desc)}</div>
+                  <div class="font-mono text-[11px] text-slate-500 mt-0.5">ETD: ${escapeHtml(parent.etd || '—')} | Route: ${escapeHtml(parent.routing_path)}</div>
                 </div>
 
                 <div class="space-y-1">
@@ -3417,11 +3347,11 @@
                   `).join('')}
                 </div>
 
-                <div class="pt-2.5 border-t border-slate-200 dark:border-slate-800">
-                  <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-2">
-                    Step 2 — Batch Quantity Scan (QR 2)
+                <div class="pt-2 border-t border-slate-200 dark:border-slate-800">
+                  <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-1.5 text-center">
+                    Traveler Batch QR (${escapeHtml(parent.part_tag)} • Travels ${escapeHtml(parent.routing_path)})
                   </div>
-                  <div class="flex flex-wrap items-center justify-around gap-3 bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                  <div class="grid grid-cols-3 gap-2">
                     ${qtyBoxesHtml}
                   </div>
                 </div>
@@ -3431,48 +3361,36 @@
         } else {
           const allParts = computed.filter((r) => !r.isArchived && state.ui.selectedQrDoors.includes(r.door_code));
           printArea.innerHTML = allParts.map((part, idx) => {
-            const infoId = `qr-box-part-info-${idx}`;
             const defaultLine = part.firstLine || 'L1';
-            const cleanArea = String(part.area || 'NA').replace(/\|/g, '/');
-            const cleanEtd = String(part.etd || 'NA').replace(/\|/g, '/');
 
-            qrQueue.push({
-              elId: infoId,
-              text: `INFO|${part.part_tag}|${defaultLine}|${cleanArea}|${cleanEtd}`
-            });
-
-            const qtyBoxesHtml = presetBatchQtys.map((qVal) => {
-              const qElId = `qr-box-part-qty-${idx}-${qVal}`;
+            const qtyBoxesHtml = batchPresets.map((qVal) => {
+              const qElId = `qr-part-${idx}-qty-${qVal}`;
               qrQueue.push({
                 elId: qElId,
-                text: `QTY|${part.part_tag}|${defaultLine}|${qVal}`
+                text: `QTY|${part.part_tag}|AUTO|${qVal}`
               });
               return `
-                <div class="text-center">
-                  <div id="${qElId}" class="bg-white p-2 rounded-lg border-2 border-emerald-600 inline-block"></div>
-                  <div class="text-[10px] font-mono font-black text-emerald-700 dark:text-emerald-400 mt-1">QR 2: +${qVal} PCS</div>
+                <div class="flex flex-col items-center p-2 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/30 border-2 border-emerald-600/60">
+                  <div id="${qElId}" class="bg-white p-1.5 rounded-lg border border-slate-300 inline-block"></div>
+                  <div class="text-[11px] font-mono font-black text-emerald-700 dark:text-emerald-300 mt-1">+${qVal} PCS</div>
                 </div>
               `;
             }).join('');
 
             return `
               <div class="qr-traveler-card bg-white dark:bg-slate-900 rounded-2xl p-4 border-2 border-slate-900 dark:border-slate-700 shadow-xs space-y-3 text-xs">
-                <div class="flex items-start justify-between gap-2">
-                  <div class="space-y-1 min-w-0">
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between gap-1.5">
                     <div class="flex items-center gap-1.5">
                       <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono font-bold text-[10px]">${escapeHtml(part.project)}</span>
                       <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-bold text-[10px]">${escapeHtml(part.level.toUpperCase())}</span>
                     </div>
-                    <div class="font-mono font-black text-sm truncate">${escapeHtml(part.part_tag)}</div>
-                    <div class="text-slate-600 dark:text-slate-300 truncate">${escapeHtml(part.part_desc)}</div>
-                    <div class="font-mono text-[11px] font-bold">Route: ${escapeHtml(part.routing_path)} • Target: ${part.target_qty}</div>
-                    <div class="font-mono text-[10px] text-slate-400">Area: ${escapeHtml(part.area)} • ETD: ${escapeHtml(part.etd || '—')}</div>
+                    <span class="font-mono font-extrabold text-[11px] px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">Traveler Card</span>
                   </div>
-                  <div class="text-center shrink-0">
-                    <div id="${infoId}" class="bg-white p-2 rounded-lg border-2 border-sky-600 inline-block"></div>
-                    <div class="text-[10px] font-mono font-black text-sky-700 dark:text-sky-400 mt-1">QR 1: INFO</div>
-                    <div class="text-[9px] font-mono text-slate-500 max-w-[125px] truncate" title="${escapeAttr(cleanArea)} | ${escapeAttr(cleanEtd)}">${escapeHtml(cleanArea)} • ${escapeHtml(cleanEtd)}</div>
-                  </div>
+                  <div class="font-mono font-black text-sm truncate">${escapeHtml(part.part_tag)}</div>
+                  <div class="text-slate-600 dark:text-slate-300 truncate">${escapeHtml(part.part_desc)}</div>
+                  <div class="font-mono text-[11px] font-bold">Route: ${escapeHtml(part.routing_path)} • Target: ${part.target_qty}</div>
+                  <div class="font-mono text-[10px] text-slate-400">Area: ${escapeHtml(part.area)} • ETD: ${escapeHtml(part.etd || '—')}</div>
                 </div>
 
                 <div class="grid grid-cols-4 sm:grid-cols-8 gap-1 pt-1">
@@ -3485,11 +3403,11 @@
                   `).join('')}
                 </div>
 
-                <div class="pt-2.5 border-t border-slate-200 dark:border-slate-800">
-                  <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-2">
-                    Step 2 — Batch Quantity Scan (QR 2)
+                <div class="pt-2 border-t border-slate-200 dark:border-slate-800">
+                  <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-1.5 text-center">
+                    Traveler Batch QR (${escapeHtml(part.part_tag)} • Travels ${escapeHtml(part.routing_path)})
                   </div>
-                  <div class="flex flex-wrap items-center justify-around gap-3 bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                  <div class="grid grid-cols-3 gap-2">
                     ${qtyBoxesHtml}
                   </div>
                 </div>
@@ -3505,8 +3423,8 @@
               box.innerHTML = '';
               new window.QRCode(box, {
                 text: item.text,
-                width: 104,
-                height: 104,
+                width: 96,
+                height: 96,
                 colorDark: '#0f172a',
                 colorLight: '#ffffff',
                 correctLevel: window.QRCode.CorrectLevel.L
@@ -3688,41 +3606,52 @@
       }
 
       function bindAllEvents() {
+        const onEl = (id, eventName, handler) => {
+          const el = document.getElementById(id);
+          if (el) el.addEventListener(eventName, handler);
+          return el;
+        };
+
         // Tab navigation
         document.querySelectorAll('.tab-btn').forEach((btn) => {
           btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
         });
 
         // Global header controls
-        document.getElementById('btn-clear-logs').addEventListener('click', clearAllShopFloorLogs);
-        document.getElementById('btn-reset-bom').addEventListener('click', resetToOfficial24Bom);
-        document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+        onEl('btn-clear-logs', 'click', clearAllShopFloorLogs);
+        onEl('btn-reset-bom', 'click', resetToOfficial24Bom);
+        onEl('btn-theme-toggle', 'click', () => {
           document.documentElement.classList.toggle('dark');
         });
 
         // Google Sites Modal
-        document.getElementById('btn-gsites-guide').addEventListener('click', () => {
-          document.getElementById('gsites-modal').classList.remove('hidden');
+        onEl('btn-gsites-guide', 'click', () => {
+          const m = document.getElementById('gsites-modal');
+          if (m) m.classList.remove('hidden');
         });
-        document.getElementById('btn-close-gsites').addEventListener('click', () => {
-          document.getElementById('gsites-modal').classList.add('hidden');
+        onEl('btn-close-gsites', 'click', () => {
+          const m = document.getElementById('gsites-modal');
+          if (m) m.classList.add('hidden');
         });
-        document.getElementById('btn-ok-gsites').addEventListener('click', () => {
-          document.getElementById('gsites-modal').classList.add('hidden');
+        onEl('btn-ok-gsites', 'click', () => {
+          const m = document.getElementById('gsites-modal');
+          if (m) m.classList.add('hidden');
         });
 
         // PC Date override
         const pcOverrideInp = document.getElementById('pc-date-override');
-        if (state.ui.pcDateOverride) pcOverrideInp.value = state.ui.pcDateOverride;
-        pcOverrideInp.addEventListener('change', (ev) => {
-          state.ui.pcDateOverride = ev.target.value;
-          persistState();
-          updatePcDateClock();
-          refreshAllViews();
-        });
-        document.getElementById('btn-reset-pc-date').addEventListener('click', () => {
+        if (pcOverrideInp) {
+          if (state.ui.pcDateOverride) pcOverrideInp.value = state.ui.pcDateOverride;
+          pcOverrideInp.addEventListener('change', (ev) => {
+            state.ui.pcDateOverride = ev.target.value;
+            persistState();
+            updatePcDateClock();
+            refreshAllViews();
+          });
+        }
+        onEl('btn-reset-pc-date', 'click', () => {
           state.ui.pcDateOverride = '';
-          pcOverrideInp.value = '';
+          if (pcOverrideInp) pcOverrideInp.value = '';
           persistState();
           updatePcDateClock();
           refreshAllViews();
@@ -3730,7 +3659,7 @@
         });
 
         // Touchpad Kiosk Top Bar & Receiver Panel Toggle
-        document.getElementById('btn-global-go-entry').addEventListener('click', () => {
+        onEl('btn-global-go-entry', 'click', () => {
           if (state.ui.activeTab !== 'entry') {
             switchTab('entry');
             setReceiverPanelOpen(true);
@@ -3738,28 +3667,30 @@
             setReceiverPanelOpen(!state.ui.receiverPanelOpen);
           }
         });
-        document.getElementById('btn-close-receiver-panel').addEventListener('click', () => {
+        onEl('btn-close-receiver-panel', 'click', () => {
           setReceiverPanelOpen(false);
         });
-        document.getElementById('btn-global-open-cam').addEventListener('click', () => {
+        onEl('btn-global-open-cam', 'click', () => {
           switchTab('entry');
           setReceiverPanelOpen(true);
           startTouchpadCameraScanner();
         });
-        document.getElementById('btn-start-touchpad-cam').addEventListener('click', startTouchpadCameraScanner);
-        document.getElementById('btn-stop-touchpad-cam').addEventListener('click', stopTouchpadCameraScanner);
-        document.getElementById('btn-close-cam-box').addEventListener('click', stopTouchpadCameraScanner);
+        onEl('btn-start-touchpad-cam', 'click', startTouchpadCameraScanner);
+        onEl('btn-stop-touchpad-cam', 'click', stopTouchpadCameraScanner);
+        onEl('btn-close-cam-box', 'click', stopTouchpadCameraScanner);
 
         // Touchpad QR Wedge Input & Global Barcode Keyboard Listener
         const wedgeInput = document.getElementById('touchpad-qr-wedge-input');
-        wedgeInput.addEventListener('keydown', (ev) => {
-          if (ev.key === 'Enter') {
-            ev.preventDefault();
-            const val = wedgeInput.value.trim();
-            wedgeInput.value = '';
-            if (val) handleTouchpadQrReceive(val);
-          }
-        });
+        if (wedgeInput) {
+          wedgeInput.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter') {
+              ev.preventDefault();
+              const val = wedgeInput.value.trim();
+              wedgeInput.value = '';
+              if (val) handleTouchpadQrReceive(val);
+            }
+          });
+        }
 
         document.addEventListener('keydown', (ev) => {
           const kioskEnabled = document.getElementById('touchpad-kiosk-focus')?.checked ?? true;
@@ -3783,37 +3714,38 @@
           }
         });
 
-        // Simulate QR 1 & QR 2 buttons for Touchpad verification
-        document.getElementById('btn-sim-qr1').addEventListener('click', () => {
-          const partTag = document.getElementById('entry-part').value || 'KSN-01-JAM';
-          const part = state.bom.find((b) => b.part_tag === partTag) || state.bom[0];
-          if (!part) return;
-          const firstLine = parseRoutingList(part.routing_path)[0] || 'L1';
-          const cleanArea = String(part.area || 'NA').replace(/\|/g, '/');
-          const cleanEtd = String(part.etd || 'NA').replace(/\|/g, '/');
-          handleTouchpadQrReceive(`INFO|${part.part_tag}|${firstLine}|${cleanArea}|${cleanEtd}`, true);
-        });
-
-        document.querySelectorAll('.btn-sim-qr2-preset').forEach((btn) => {
+        // Simulate Direct Batch QR (+1, +5, +10 pcs)
+        document.querySelectorAll('.btn-sim-qty-qr').forEach((btn) => {
           btn.addEventListener('click', () => {
             const partTag = (state.ui.stagedQrInfo && state.ui.stagedQrInfo.tag)
-              || document.getElementById('entry-part').value
+              || document.getElementById('entry-part')?.value
               || 'KSN-01-JAM';
             const part = state.bom.find((b) => b.part_tag === partTag) || state.bom[0];
             if (!part) return;
-            const lineToUse = (state.ui.stagedQrInfo && state.ui.stagedQrInfo.line) || state.ui.entryLine;
             const simQty = Number(btn.getAttribute('data-sim-qty')) || 1;
-            handleTouchpadQrReceive(JSON.stringify({
-              type: 'QTY_SCAN',
-              tag: part.part_tag,
-              door_code: part.door_code,
-              line: lineToUse,
-              qty: simQty
-            }), true);
+            handleTouchpadQrReceive(`QTY|${part.part_tag}|AUTO|${simQty}`, true);
           });
         });
 
-        document.getElementById('btn-reset-qr-sim').addEventListener('click', () => {
+        document.querySelectorAll('.station-line-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const stLine = btn.getAttribute('data-station-line') || 'AUTO';
+            state.ui.touchStationLine = stLine;
+            if (stLine !== 'AUTO') {
+              state.ui.entryLine = stLine;
+              renderEntryLineButtons();
+              updateEntryPreview();
+            }
+            document.querySelectorAll('.station-line-btn').forEach((b) => {
+              b.className = 'station-line-btn px-2.5 py-2 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 cursor-pointer';
+            });
+            btn.className = stLine === 'AUTO'
+              ? 'station-line-btn px-2.5 py-2 rounded-xl text-xs font-black bg-emerald-600 border border-emerald-400 text-white cursor-pointer'
+              : 'station-line-btn px-2.5 py-2 rounded-xl text-xs font-black bg-sky-600 border border-sky-400 text-white cursor-pointer';
+          });
+        });
+
+        onEl('btn-reset-qr-sim', 'click', () => {
           resetQrReceiverState(false);
         });
 
@@ -3830,35 +3762,40 @@
         });
 
         // Board Tab Filters & View Mode
-        document.getElementById('btn-mode-expand').addEventListener('click', () => {
+        onEl('btn-mode-expand', 'click', () => {
           state.ui.boardViewMode = 'EXPAND';
-          document.getElementById('btn-mode-expand').className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs transition cursor-pointer';
-          document.getElementById('btn-mode-parent').className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer';
+          const expBtn = document.getElementById('btn-mode-expand');
+          const parBtn = document.getElementById('btn-mode-parent');
+          if (expBtn) expBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs transition cursor-pointer';
+          if (parBtn) parBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer';
           renderBoardTab(computeComputedBom());
         });
-        document.getElementById('btn-mode-parent').addEventListener('click', () => {
+        onEl('btn-mode-parent', 'click', () => {
           state.ui.boardViewMode = 'PARENT_ONLY';
-          document.getElementById('btn-mode-parent').className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs transition cursor-pointer';
-          document.getElementById('btn-mode-expand').className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer';
+          const parBtn = document.getElementById('btn-mode-parent');
+          const expBtn = document.getElementById('btn-mode-expand');
+          if (parBtn) parBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs transition cursor-pointer';
+          if (expBtn) expBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer';
           renderBoardTab(computeComputedBom());
         });
         ['board-filter-project', 'board-filter-area', 'board-filter-status'].forEach((id) => {
-          document.getElementById(id).addEventListener('change', () => renderBoardTab(computeComputedBom()));
+          onEl(id, 'change', () => renderBoardTab(computeComputedBom()));
         });
-        document.getElementById('board-search').addEventListener('input', () => renderBoardTab(computeComputedBom()));
+        onEl('board-search', 'input', () => renderBoardTab(computeComputedBom()));
 
         // Projects & BOM Tab
-        document.getElementById('btn-add-child-row').addEventListener('click', () => {
-          document.getElementById('kit-children-container').appendChild(createChildRowElement());
+        onEl('btn-add-child-row', 'click', () => {
+          const cont = document.getElementById('kit-children-container');
+          if (cont) cont.appendChild(createChildRowElement());
         });
-        document.getElementById('btn-cancel-kit-edit').addEventListener('click', () => resetKitEditorForm());
-        document.getElementById('kit-editor-form').addEventListener('submit', handleKitFormSubmit);
-        document.getElementById('proj-dir-search').addEventListener('input', () => renderProjectsTab(computeComputedBom()));
+        onEl('btn-cancel-kit-edit', 'click', () => resetKitEditorForm());
+        onEl('kit-editor-form', 'submit', handleKitFormSubmit);
+        onEl('proj-dir-search', 'input', () => renderProjectsTab(computeComputedBom()));
 
-        document.getElementById('btn-apply-batch-dates').addEventListener('click', () => {
-          const proj = document.getElementById('batch-proj-select').value;
-          const etd = document.getElementById('batch-proj-etd').value;
-          const eta = document.getElementById('batch-proj-eta').value;
+        onEl('btn-apply-batch-dates', 'click', () => {
+          const proj = document.getElementById('batch-proj-select')?.value;
+          const etd = document.getElementById('batch-proj-etd')?.value;
+          const eta = document.getElementById('batch-proj-eta')?.value;
           if (!etd && !eta) {
             showToast('Select Batch ETD or ETA first.', 'warning');
             return;
@@ -3874,9 +3811,10 @@
           showToast(`Updated dates for project ${proj}.`, 'success');
         });
 
-        document.getElementById('btn-rename-project').addEventListener('click', () => {
-          const oldProj = document.getElementById('batch-proj-select').value;
-          const newProj = document.getElementById('rename-proj-input').value.trim().toUpperCase();
+        onEl('btn-rename-project', 'click', () => {
+          const oldProj = document.getElementById('batch-proj-select')?.value;
+          const renameInp = document.getElementById('rename-proj-input');
+          const newProj = renameInp?.value.trim().toUpperCase();
           if (!newProj || oldProj === newProj) return;
           state.bom.forEach((b) => {
             if (b.project === oldProj) b.project = newProj;
@@ -3887,17 +3825,18 @@
           state.issues.forEach((i) => {
             if (i.project === oldProj) i.project = newProj;
           });
-          document.getElementById('rename-proj-input').value = '';
+          if (renameInp) renameInp.value = '';
           persistState();
           refreshAllViews();
           showToast(`Renamed project ${oldProj} to ${newProj}.`, 'success');
         });
 
         // Shop-Floor Entry Tab
-        document.getElementById('entry-project').addEventListener('change', populateEntryDoors);
-        document.getElementById('entry-door').addEventListener('change', populateEntryParts);
-        document.getElementById('entry-part').addEventListener('change', () => {
-          const part = state.bom.find((b) => b.part_tag === document.getElementById('entry-part').value);
+        onEl('entry-project', 'change', populateEntryDoors);
+        onEl('entry-door', 'change', populateEntryParts);
+        onEl('entry-part', 'change', () => {
+          const partTag = document.getElementById('entry-part')?.value;
+          const part = state.bom.find((b) => b.part_tag === partTag);
           if (part) {
             const r = parseRoutingList(part.routing_path);
             if (r.length > 0 && !r.includes(state.ui.entryLine)) state.ui.entryLine = r[0];
@@ -3906,11 +3845,12 @@
           updateEntryPreview();
         });
 
-        document.getElementById('btn-fill-max-qty').addEventListener('click', () => {
-          const pTag = document.getElementById('entry-part').value;
+        onEl('btn-fill-max-qty', 'click', () => {
+          const pTag = document.getElementById('entry-part')?.value;
           const check = validateMovement(pTag, state.ui.entryLine, state.ui.entryDir, 1, false);
           if (check.maxQty > 0) {
-            document.getElementById('entry-qty').value = check.maxQty;
+            const qtyEl = document.getElementById('entry-qty');
+            if (qtyEl) qtyEl.value = check.maxQty;
             updateEntryPreview();
           } else {
             showToast('No valid upstream or WIP quantity available on this line.', 'warning');
@@ -3921,68 +3861,71 @@
           btn.addEventListener('click', () => {
             const addVal = Number(btn.getAttribute('data-qty-add')) || 0;
             const qtyEl = document.getElementById('entry-qty');
-            qtyEl.value = (Number(qtyEl.value) || 0) + addVal;
+            if (qtyEl) qtyEl.value = (Number(qtyEl.value) || 0) + addVal;
             updateEntryPreview();
           });
         });
 
-        document.getElementById('btn-touch-clear-qty').addEventListener('click', () => {
+        onEl('btn-touch-clear-qty', 'click', () => {
           const qtyEl = document.getElementById('entry-qty');
-          qtyEl.value = '';
+          if (qtyEl) qtyEl.value = '';
           updateEntryPreview();
         });
 
-        document.getElementById('entry-qty').addEventListener('input', updateEntryPreview);
+        onEl('entry-qty', 'input', updateEntryPreview);
         document.querySelectorAll('.entry-dir-btn').forEach((btn) => {
           btn.addEventListener('click', () => setEntryDirButtons(btn.getAttribute('data-dir'), btn.hasAttribute('data-kiosk-dir')));
         });
 
-        document.getElementById('entry-form').addEventListener('submit', (ev) => {
+        onEl('entry-form', 'submit', (ev) => {
           ev.preventDefault();
-          const pTag = document.getElementById('entry-part').value;
-          const qty = Number(document.getElementById('entry-qty').value);
-          const op = document.getElementById('entry-operator').value;
-          const rem = document.getElementById('entry-remarks').value;
+          const pTag = document.getElementById('entry-part')?.value;
+          const qtyEl = document.getElementById('entry-qty');
+          const opEl = document.getElementById('entry-operator');
+          const remEl = document.getElementById('entry-remarks');
+          const qty = Number(qtyEl?.value);
+          const op = opEl?.value;
+          const rem = remEl?.value;
           if (commitMovement(pTag, state.ui.entryLine, state.ui.entryDir, qty, op, rem, false)) {
-            document.getElementById('entry-qty').value = '';
-            document.getElementById('entry-remarks').value = '';
+            if (qtyEl) qtyEl.value = '';
+            if (remEl) remEl.value = '';
             updateEntryPreview();
           }
         });
 
-        document.getElementById('log-filter-input').addEventListener('input', renderTransactionLog);
+        onEl('log-filter-input', 'input', renderTransactionLog);
 
         // Quick Log Modal
-        document.getElementById('btn-close-ql').addEventListener('click', closeQuickLogModal);
-        document.getElementById('btn-cancel-ql').addEventListener('click', closeQuickLogModal);
+        onEl('btn-close-ql', 'click', closeQuickLogModal);
+        onEl('btn-cancel-ql', 'click', closeQuickLogModal);
         ['ql-part', 'ql-line', 'ql-dir'].forEach((id) => {
-          document.getElementById(id).addEventListener('change', updateQuickLogHint);
+          onEl(id, 'change', updateQuickLogHint);
         });
 
-        document.getElementById('quick-log-form').addEventListener('submit', (ev) => {
+        onEl('quick-log-form', 'submit', (ev) => {
           ev.preventDefault();
-          const pTag = document.getElementById('ql-part').value;
-          const ln = document.getElementById('ql-line').value;
-          const dr = document.getElementById('ql-dir').value;
-          const qv = Number(document.getElementById('ql-qty').value);
-          const op = document.getElementById('ql-operator').value;
+          const pTag = document.getElementById('ql-part')?.value;
+          const ln = document.getElementById('ql-line')?.value;
+          const dr = document.getElementById('ql-dir')?.value;
+          const qv = Number(document.getElementById('ql-qty')?.value);
+          const op = document.getElementById('ql-operator')?.value;
           if (commitMovement(pTag, ln, dr, qv, op, 'Quick Log', false)) {
             closeQuickLogModal();
           }
         });
 
         // KPI Date Filter
-        document.getElementById('kpi-date-input').addEventListener('change', () => renderLineKpiTab(computeComputedBom()));
+        onEl('kpi-date-input', 'change', () => renderLineKpiTab(computeComputedBom()));
 
         // Completed & Delivered Tab
-        document.getElementById('btn-close-deliver').addEventListener('click', closeDeliverModal);
-        document.getElementById('btn-cancel-deliver').addEventListener('click', closeDeliverModal);
-        document.getElementById('deliver-form').addEventListener('submit', handleDeliverSubmit);
-        document.getElementById('btn-delete-selected-completed').addEventListener('click', deleteSelectedCompleted);
-        document.getElementById('btn-purge-all-completed').addEventListener('click', purgeAllCompleted);
-        document.getElementById('completed-filter-project').addEventListener('change', () => renderCompletedTab(computeComputedBom()));
-        document.getElementById('completed-search').addEventListener('input', () => renderCompletedTab(computeComputedBom()));
-        document.getElementById('completed-select-all').addEventListener('change', (ev) => {
+        onEl('btn-close-deliver', 'click', closeDeliverModal);
+        onEl('btn-cancel-deliver', 'click', closeDeliverModal);
+        onEl('deliver-form', 'submit', handleDeliverSubmit);
+        onEl('btn-delete-selected-completed', 'click', deleteSelectedCompleted);
+        onEl('btn-purge-all-completed', 'click', purgeAllCompleted);
+        onEl('completed-filter-project', 'change', () => renderCompletedTab(computeComputedBom()));
+        onEl('completed-search', 'input', () => renderCompletedTab(computeComputedBom()));
+        onEl('completed-select-all', 'change', (ev) => {
           const checked = ev.target.checked;
           document.querySelectorAll('.comp-row-chk').forEach((chk) => {
             chk.checked = checked;
@@ -3996,16 +3939,16 @@
         });
 
         // Issues Tab
-        document.getElementById('btn-open-issue-modal').addEventListener('click', () => openIssueModal(null));
-        document.getElementById('btn-close-issue').addEventListener('click', closeIssueModal);
-        document.getElementById('btn-cancel-issue').addEventListener('click', closeIssueModal);
-        document.getElementById('issue-form').addEventListener('submit', handleIssueSubmit);
+        onEl('btn-open-issue-modal', 'click', () => openIssueModal(null));
+        onEl('btn-close-issue', 'click', closeIssueModal);
+        onEl('btn-cancel-issue', 'click', closeIssueModal);
+        onEl('issue-form', 'submit', handleIssueSubmit);
 
         // QR Routing Cards & Import/Export Tab
-        document.getElementById('qr-project-filter').addEventListener('change', () => renderQrTab(computeComputedBom()));
-        document.getElementById('qr-mode-select').addEventListener('change', () => renderQrTab(computeComputedBom()));
-        document.getElementById('btn-qr-select-all').addEventListener('click', () => {
-          const proj = document.getElementById('qr-project-filter').value;
+        onEl('qr-project-filter', 'change', () => renderQrTab(computeComputedBom()));
+        onEl('qr-mode-select', 'change', () => renderQrTab(computeComputedBom()));
+        onEl('btn-qr-select-all', 'click', () => {
+          const proj = document.getElementById('qr-project-filter')?.value || 'ALL';
           state.ui.selectedQrDoors = Array.from(
             new Set(
               state.bom
@@ -4015,11 +3958,11 @@
           );
           renderQrTab(computeComputedBom());
         });
-        document.getElementById('btn-qr-clear-all').addEventListener('click', () => {
+        onEl('btn-qr-clear-all', 'click', () => {
           state.ui.selectedQrDoors = [];
           renderQrTab(computeComputedBom());
         });
-        document.getElementById('btn-print-qr').addEventListener('click', () => {
+        onEl('btn-print-qr', 'click', () => {
           const printArea = document.getElementById('qr-print-area');
           if (!printArea || !printArea.querySelector('.qr-traveler-card')) {
             showToast('Select at least one door code before printing cards.', 'warning');
@@ -4082,9 +4025,9 @@
             window.print();
           }
         });
-        document.getElementById('btn-export-xlsx').addEventListener('click', () => exportWorkbook('xlsx'));
-        document.getElementById('btn-export-csv').addEventListener('click', () => exportWorkbook('csv'));
-        document.getElementById('import-file-input').addEventListener('change', handleImportFile);
+        onEl('btn-export-xlsx', 'click', () => exportWorkbook('xlsx'));
+        onEl('btn-export-csv', 'click', () => exportWorkbook('csv'));
+        onEl('import-file-input', 'change', handleImportFile);
 
         window.addEventListener('resize', syncStickyColumns);
       }
