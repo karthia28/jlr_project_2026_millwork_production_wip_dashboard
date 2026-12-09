@@ -50,18 +50,20 @@
       background: #64748b;
     }
 
-    /* Sticky left columns while scrolling horizontally across L1-L8 */
-    .sticky-col-1 {
-      position: sticky;
-      left: 0px;
-    }
-    .sticky-col-2 {
-      position: sticky;
-      left: var(--sticky-col2-left, 140px);
-      box-shadow: 3px 0 6px -2px rgba(15, 23, 42, 0.16);
-    }
-    .dark .sticky-col-2 {
-      box-shadow: 3px 0 8px -2px rgba(0, 0, 0, 0.65);
+    /* Sticky left columns on tablet/desktop only so mobile screens aren't blocked */
+    @media (min-width: 768px) {
+      .sticky-col-1 {
+        position: sticky;
+        left: 0px;
+      }
+      .sticky-col-2 {
+        position: sticky;
+        left: var(--sticky-col2-left, 140px);
+        box-shadow: 3px 0 6px -2px rgba(15, 23, 42, 0.16);
+      }
+      .dark .sticky-col-2 {
+        box-shadow: 3px 0 8px -2px rgba(0, 0, 0, 0.65);
+      }
     }
 
     @media print {
@@ -99,35 +101,46 @@
 <body class="min-h-screen flex flex-col bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200">
 
   <!-- Toast Container -->
-  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-md w-full pointer-events-none px-3 sm:px-0 no-print"></div>
+  <div id="toast-container" class="fixed bottom-16 md:bottom-4 right-4 z-50 flex flex-col gap-2 max-w-md w-full pointer-events-none px-3 sm:px-0 no-print"></div>
 
-  <!-- Top Header & PC Date / Clock Bar -->
-  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-md no-print">
-    <div class="max-w-[1800px] mx-auto px-3 sm:px-6 py-3 space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-3">
+  <!-- Top Header & PC Date / Clock Bar (Scrollable on mobile, sticky on desktop) -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 md:sticky md:top-0 z-30 shadow-md no-print">
+    <div class="max-w-[1800px] mx-auto px-3 sm:px-6 py-2.5 sm:py-3 space-y-2 sm:space-y-3">
+      <div class="flex items-center justify-between gap-2">
         <!-- Brand & Project Header -->
-        <div class="flex items-center gap-3 min-w-0">
-          <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-700 flex flex-col items-center justify-center border border-sky-400/30 shrink-0 shadow">
-            <span class="font-black text-sm tracking-tight leading-none">JLR</span>
-            <span class="text-[9px] font-mono text-sky-200 tracking-widest mt-0.5">2026</span>
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-700 flex flex-col items-center justify-center border border-sky-400/30 shrink-0 shadow">
+            <span class="font-black text-xs sm:text-sm tracking-tight leading-none">JLR</span>
+            <span class="text-[8px] sm:text-[9px] font-mono text-sky-200 tracking-widest mt-0.5">2026</span>
           </div>
           <div class="min-w-0">
-            <div class="flex items-center gap-2 flex-wrap">
-              <h1 class="font-extrabold text-sm sm:text-base lg:text-lg tracking-tight leading-snug">
-                JLR Resources Sdn Bhd — JLR Project 2026
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <h1 class="font-extrabold text-xs sm:text-base lg:text-lg tracking-tight leading-snug truncate">
+                JLR Resources — Project 2026
               </h1>
-              <span class="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              <span class="hidden sm:inline-block text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                 MILLWORK PRODUCTION &amp; WIP
               </span>
             </div>
-            <p class="text-xs text-slate-400 truncate">
-              KSN (16 Items) &amp; BIYADHO (8 Items) • Lines L1–L8 (Rough Mill to Packing) • ETD Priority &amp; CONWIP Control
+            <p class="text-[11px] sm:text-xs text-slate-400 truncate">
+              KSN &amp; BIYADHO • Lines L1–L8 • ETD &amp; CONWIP
             </p>
           </div>
         </div>
 
-        <!-- Global Reset & Theme Actions -->
-        <div class="flex items-center gap-2 flex-wrap">
+        <!-- Mobile Menu Toggle + Theme Button -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="btn-mobile-tools-toggle" class="md:hidden inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-sky-400"></i>
+            <span>Tools</span>
+          </button>
+          <button type="button" id="btn-theme-toggle" title="Toggle Light / Dark Theme" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+            <i data-lucide="moon" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Desktop Global Reset & Theme Actions -->
+        <div id="header-admin-tools" class="hidden md:flex items-center gap-2 flex-wrap w-full md:w-auto pt-2 md:pt-0 border-t md:border-t-0 border-slate-800">
           <button type="button" id="btn-clear-logs" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow transition cursor-pointer">
             <i data-lucide="eraser" class="w-4 h-4"></i>
             <span>Clear All Shop-Floor Logs</span>
@@ -140,34 +153,32 @@
             <i data-lucide="globe" class="w-4 h-4"></i>
             <span>Google Sites Embed</span>
           </button>
-          <button type="button" id="btn-theme-toggle" title="Toggle Light / Dark Theme" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
-            <i data-lucide="moon" class="w-4 h-4"></i>
-          </button>
         </div>
       </div>
 
-      <!-- Touchpad QR Kiosk Quick-Launch Bar -->
-      <div class="bg-gradient-to-r from-sky-950/95 via-slate-800/95 to-indigo-950/95 border border-sky-500/40 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/30 font-extrabold">
+      <!-- Compact Touchpad / Phone QR Kiosk Quick-Launch Bar -->
+      <div class="bg-gradient-to-r from-sky-950/95 via-slate-800/95 to-indigo-950/95 border border-sky-500/40 rounded-xl px-2.5 sm:px-3 py-2 flex items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/30 font-extrabold text-[11px] shrink-0">
             <i data-lucide="tablet-smartphone" class="w-3.5 h-3.5"></i>
-            <span>TOUCHPAD SINGLE-QR RECEIVER</span>
+            <span class="hidden sm:inline">TOUCHPAD QR RECEIVER</span>
+            <span class="sm:hidden">QR SCAN</span>
           </span>
-          <span id="global-touchpad-status" class="font-mono text-[11px] text-emerald-300 font-bold">
-            Ready — Scan the Part QR from any tab to load &amp; post to Shop-Floor Movement
+          <span id="global-touchpad-status" class="font-mono text-[11px] text-emerald-300 font-bold truncate">
+            Ready — Scan +1 / +5 / +10 PCS QR
           </span>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-300 font-semibold bg-slate-900/80 border border-slate-700 px-2.5 py-1 rounded-lg cursor-pointer select-none">
+        <div class="flex items-center gap-1.5 shrink-0">
+          <label class="hidden lg:inline-flex items-center gap-1.5 text-[11px] text-slate-300 font-semibold bg-slate-900/80 border border-slate-700 px-2.5 py-1 rounded-lg cursor-pointer select-none">
             <input type="checkbox" id="touchpad-kiosk-focus" checked class="rounded text-sky-500" />
             <span>Kiosk Auto-Focus</span>
           </label>
-          <button type="button" id="btn-global-open-cam" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-extrabold shadow cursor-pointer">
+          <button type="button" id="btn-global-open-cam" class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-[11px] sm:text-xs shadow cursor-pointer">
             <i data-lucide="camera" class="w-3.5 h-3.5"></i>
             <span>Camera Scan</span>
           </button>
-          <button type="button" id="btn-global-go-entry" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shadow cursor-pointer">
+          <button type="button" id="btn-global-go-entry" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shadow cursor-pointer">
             <i data-lucide="panel-top-close" class="w-3.5 h-3.5"></i>
             <span>Close Receiver Panel</span>
           </button>
@@ -175,59 +186,59 @@
       </div>
 
       <!-- PC Date / Clock Strip + 7 Navigation Tabs -->
-      <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-slate-800/90">
-        <!-- Local PC Date & Clock Controls -->
-        <div class="flex flex-wrap items-center gap-2 bg-slate-800/90 border border-slate-700/80 rounded-xl px-3 py-1.5 text-xs">
+      <div id="header-date-and-tabs" class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/90">
+        <!-- Local PC Date & Clock Controls (Collapsed on mobile unless Tools toggled) -->
+        <div id="header-pc-date-bar" class="hidden md:flex flex-wrap items-center gap-2 bg-slate-800/90 border border-slate-700/80 rounded-xl px-3 py-1.5 text-xs w-full md:w-auto">
           <div class="flex items-center gap-1.5">
             <i data-lucide="monitor" class="w-3.5 h-3.5 text-sky-400"></i>
-            <span class="text-slate-400 font-semibold">PC Date:</span>
+            <span class="text-slate-400 font-semibold">Date:</span>
             <span id="pc-date-readable" class="font-mono font-bold text-white">--</span>
             <span id="pc-date-iso" class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-900 text-sky-300 border border-slate-700">----/--/--</span>
           </div>
           <span class="text-slate-600">|</span>
           <div class="flex items-center gap-1">
-            <span class="text-slate-400 font-semibold">PC Time:</span>
+            <span class="text-slate-400 font-semibold">Time:</span>
             <span id="pc-clock-display" class="font-mono font-extrabold text-emerald-300">--:--:--</span>
           </div>
-          <span class="text-slate-600">|</span>
+          <span class="text-slate-600 hidden sm:inline">|</span>
           <div class="flex items-center gap-1.5">
-            <label for="pc-date-override" class="text-[11px] text-slate-400 font-semibold">Date Override:</label>
+            <label for="pc-date-override" class="text-[11px] text-slate-400 font-semibold">Override:</label>
             <input type="date" id="pc-date-override" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-0.5 text-[11px] font-mono text-amber-300 focus:outline-none focus:ring-1 focus:ring-sky-500" />
             <button type="button" id="btn-reset-pc-date" class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-sky-600 hover:bg-sky-500 text-white transition cursor-pointer">
-              Reset PC Date
+              Reset
             </button>
           </div>
         </div>
 
         <!-- 7 Navigation Tabs -->
-        <nav class="flex items-center gap-1 bg-slate-800/90 p-1 rounded-xl border border-slate-700/80 overflow-x-auto max-w-full" aria-label="Primary Tabs">
-          <button type="button" data-tab="board" class="tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer bg-sky-600 text-white shadow">
+        <nav class="flex items-center gap-1 bg-slate-800/90 p-1 rounded-xl border border-slate-700/80 overflow-x-auto w-full md:w-auto" aria-label="Primary Tabs">
+          <button type="button" data-tab="board" class="tab-btn inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition cursor-pointer bg-sky-600 text-white shadow">
             <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
             <span>Whiteboard Live WIP</span>
           </button>
-          <button type="button" data-tab="projects" class="tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70">
+          <button type="button" data-tab="projects" class="tab-btn inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70">
             <i data-lucide="folder-kanban" class="w-3.5 h-3.5"></i>
-            <span>Projects &amp; Master BOM</span>
+            <span>Projects &amp; BOM</span>
           </button>
-          <button type="button" data-tab="entry" class="tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70">
+          <button type="button" data-tab="entry" class="tab-btn inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70">
             <i data-lucide="scan-barcode" class="w-3.5 h-3.5"></i>
             <span>Shop-Floor Entry &amp; Log</span>
           </button>
-          <button type="button" data-tab="kpi" class="tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70">
+          <button type="button" data-tab="kpi" class="tab-btn inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70">
             <i data-lucide="gauge" class="w-3.5 h-3.5"></i>
-            <span>Line KPIs &amp; CONWIP</span>
+            <span>Line KPIs</span>
           </button>
-          <button type="button" data-tab="completed" class="tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70">
+          <button type="button" data-tab="completed" class="tab-btn inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70">
             <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
-            <span>Completed &amp; Delivered</span>
+            <span>Completed</span>
           </button>
-          <button type="button" data-tab="issues" class="tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70">
+          <button type="button" data-tab="issues" class="tab-btn inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70">
             <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i>
-            <span>Issues &amp; Solutions</span>
+            <span>Issues</span>
           </button>
-          <button type="button" data-tab="qr" class="tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70">
+          <button type="button" data-tab="qr" class="tab-btn inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70">
             <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
-            <span>QR Routing Cards &amp; Import/Export</span>
+            <span>QR Cards</span>
           </button>
         </nav>
       </div>
@@ -235,14 +246,13 @@
   </header>
 
   <!-- Main Workspace -->
-  <main class="flex-1 max-w-[1800px] w-full mx-auto px-3 sm:px-6 py-4 space-y-4">
-
-    <!-- Top 6 KPI Cards -->
-    <section id="kpi-strip" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 no-print">
+  <main class="flex-1 max-w-[1800px] w-full mx-auto px-2.5 sm:px-6 pt-3 pb-20 md:pb-6 space-y-3 sm:space-y-4">
+    <!-- Top 6 KPI Summary Cards -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-xs">
         <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           <span>Active BOM Rows</span>
-          <span class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"><i data-lucide="layers" class="w-3.5 h-3.5"></i></span>
+          <span class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600"><i data-lucide="layers" class="w-3.5 h-3.5"></i></span>
         </div>
         <div id="kpi-total-rows" class="text-2xl font-black font-mono mt-1 text-slate-900 dark:text-white">0</div>
         <div id="kpi-total-rows-sub" class="text-[11px] text-slate-500 mt-0.5">0 child rows</div>
@@ -345,14 +355,21 @@
         </div>
       </div>
 
-      <!-- Matrix Table -->
+      <!-- Mobile Card View (Shown on small phones for comfortable thumb reading without horizontal squeezing) -->
+      <div id="board-mobile-cards" class="md:hidden space-y-2.5"></div>
+
+      <!-- Matrix Table (Swipeable horizontally on mobile, sticky columns on tablet/PC) -->
       <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+        <div class="md:hidden px-3 py-2 bg-slate-100 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between text-[11px] font-bold text-slate-600 dark:text-slate-300">
+          <span>Full L1–L8 Matrix Table</span>
+          <span class="text-sky-600 dark:text-sky-400">Swipe left/right →</span>
+        </div>
         <div id="board-scroll-container" class="overflow-x-auto matrix-scroll max-h-[72vh]">
           <table id="board-matrix-table" class="w-full text-left border-collapse text-xs whitespace-nowrap">
             <thead class="sticky top-0 z-30 bg-slate-900 text-white shadow">
               <tr>
-                <th data-sticky-col="1" class="py-2.5 px-3 sticky-col-1 z-40 bg-slate-900 border-r border-slate-700">Project / Area</th>
-                <th data-sticky-col="2" class="py-2.5 px-3 sticky-col-2 z-40 bg-slate-900 border-r border-slate-700">Door Code &amp; Part Tag</th>
+                <th data-sticky-col="1" class="py-2.5 px-3 sticky-col-1 md:z-40 bg-slate-900 border-r border-slate-700">Project / Area</th>
+                <th data-sticky-col="2" class="py-2.5 px-3 sticky-col-2 md:z-40 bg-slate-900 border-r border-slate-700">Door Code &amp; Part Tag</th>
                 <th class="py-2.5 px-3 border-r border-slate-700">Level &amp; Spec</th>
                 <th class="py-2.5 px-2.5 border-r border-slate-700">ETD Priority</th>
                 <th class="py-2.5 px-2.5 border-r border-slate-700">Drw / ETD / ETA</th>
@@ -910,6 +927,30 @@
     </section>
 
   </main>
+
+  <!-- Mobile Bottom Navigation Bar (Thumb-friendly quick switching on phones) -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-900/95 backdrop-blur border-t border-slate-800 grid grid-cols-5 text-[10px] font-extrabold text-slate-300 no-print">
+    <button type="button" data-tab="board" class="mobile-nav-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-sky-400 cursor-pointer">
+      <i data-lucide="layout-grid" class="w-4 h-4"></i>
+      <span>WIP Board</span>
+    </button>
+    <button type="button" data-tab="entry" class="mobile-nav-btn py-2.5 flex flex-col items-center justify-center gap-0.5 cursor-pointer">
+      <i data-lucide="scan-barcode" class="w-4 h-4"></i>
+      <span>Scan / Log</span>
+    </button>
+    <button type="button" data-tab="kpi" class="mobile-nav-btn py-2.5 flex flex-col items-center justify-center gap-0.5 cursor-pointer">
+      <i data-lucide="gauge" class="w-4 h-4"></i>
+      <span>Line KPIs</span>
+    </button>
+    <button type="button" data-tab="qr" class="mobile-nav-btn py-2.5 flex flex-col items-center justify-center gap-0.5 cursor-pointer">
+      <i data-lucide="qr-code" class="w-4 h-4"></i>
+      <span>QR Cards</span>
+    </button>
+    <button type="button" data-tab="projects" class="mobile-nav-btn py-2.5 flex flex-col items-center justify-center gap-0.5 cursor-pointer">
+      <i data-lucide="folder-kanban" class="w-4 h-4"></i>
+      <span>BOM / Edit</span>
+    </button>
+  </nav>
 
   <!-- ==================== MODAL: QUICK LOG ==================== -->
   <div id="quick-log-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 no-print">
@@ -2460,10 +2501,68 @@
         });
 
         const tbody = document.getElementById('board-tbody');
+        const mobileCardsEl = document.getElementById('board-mobile-cards');
         if (filtered.length === 0) {
           tbody.innerHTML = `<tr><td colspan="17" class="py-10 text-center text-slate-400 font-bold">No active BOM items match the selected filters.</td></tr>`;
+          if (mobileCardsEl) {
+            mobileCardsEl.innerHTML = `<div class="bg-white dark:bg-slate-900 rounded-2xl p-6 text-center text-xs text-slate-400 font-bold border border-slate-200 dark:border-slate-800">No active BOM items match the selected filters.</div>`;
+          }
           syncStickyColumns();
           return;
+        }
+
+        if (mobileCardsEl) {
+          mobileCardsEl.innerHTML = filtered.map((row) => {
+            const isParent = row.level === 'Parent';
+            const activeLines = LINES.filter((l) => row.lineStats[l.id].inRoute || row.lineStats[l.id].in > 0 || row.lineStats[l.id].out > 0);
+            const lineChips = activeLines.map((l) => {
+              const st = row.lineStats[l.id];
+              const chipBg = st.bal > 0
+                ? 'bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-700'
+                : (st.out >= row.target_qty && row.target_qty > 0
+                  ? 'bg-emerald-100 text-emerald-900 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-700'
+                  : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700');
+              return `<span class="px-2 py-1 rounded-lg border font-mono text-[10px] font-bold ${chipBg}">${l.id}: ${st.in}/${st.out} (B:${st.bal})</span>`;
+            }).join('');
+
+            return `
+              <div class="rounded-2xl p-3 border ${isParent ? 'bg-white dark:bg-slate-900 border-sky-500/40 shadow-xs' : 'bg-slate-50/90 dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 ml-3'} space-y-2 text-xs">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-black ${row.project === 'KSN' ? 'bg-sky-600 text-white' : 'bg-indigo-600 text-white'}">${escapeHtml(row.project)}</span>
+                      <span class="font-mono font-black text-sm">${isParent ? '' : '↳ '}${escapeHtml(row.part_tag)}</span>
+                    </div>
+                    <div class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHtml(row.area)} • ${escapeHtml(row.part_desc)}</div>
+                  </div>
+                  <span class="shrink-0 px-2 py-0.5 rounded border text-[10px] font-extrabold ${row.priority.badgeClass}">${escapeHtml(row.priority.label)}</span>
+                </div>
+
+                <div class="flex items-center justify-between text-[11px] font-mono bg-slate-100 dark:bg-slate-800/80 px-2.5 py-1.5 rounded-xl">
+                  <span>ETD: <strong>${escapeHtml(row.etd || '—')}</strong></span>
+                  <span>Target: <strong>${row.target_qty}</strong></span>
+                  <span>Done: <strong class="text-emerald-600 dark:text-emerald-400">${row.finalOut}/${row.target_qty}</strong></span>
+                </div>
+
+                <div class="flex flex-wrap gap-1">${lineChips}</div>
+
+                <div class="flex items-center justify-between gap-2 pt-1">
+                  <span class="text-[11px] font-bold truncate ${row.readinessText.startsWith('MISSING') ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}">${escapeHtml(row.readinessText)}</span>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" data-quick-part="${escapeAttr(row.part_tag)}" class="btn-quick-log px-3 py-1.5 rounded-xl bg-sky-600 text-white font-extrabold text-[11px] cursor-pointer">+ Log</button>
+                    ${isParent ? `<button type="button" data-deliver-door="${escapeAttr(row.door_code)}" class="btn-deliver-kit px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-extrabold text-[11px] cursor-pointer">Deliver</button>` : ''}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          mobileCardsEl.querySelectorAll('.btn-quick-log').forEach((btn) => {
+            btn.addEventListener('click', () => openQuickLogModal(btn.getAttribute('data-quick-part')));
+          });
+          mobileCardsEl.querySelectorAll('.btn-deliver-kit').forEach((btn) => {
+            btn.addEventListener('click', () => openDeliverModal(btn.getAttribute('data-deliver-door')));
+          });
         }
 
         tbody.innerHTML = filtered.map((row) => {
@@ -2546,11 +2645,11 @@
 
           return `
             <tr class="${trClass}">
-              <td class="py-2 px-3 sticky-col-1 z-10 ${stickyBg} border-r border-slate-200 dark:border-slate-800">
+              <td class="py-2 px-3 sticky-col-1 md:z-10 ${stickyBg} border-r border-slate-200 dark:border-slate-800">
                 <div class="font-black text-[11px] ${row.project === 'KSN' ? 'text-sky-700 dark:text-sky-400' : 'text-indigo-700 dark:text-indigo-400'}">${escapeHtml(row.project)}</div>
                 <div class="text-[10px] text-slate-500 truncate max-w-[125px]" title="${escapeAttr(row.area)}">${escapeHtml(row.area)}</div>
               </td>
-              <td class="py-2 px-3 sticky-col-2 z-10 ${stickyBg} border-r border-slate-200 dark:border-slate-800 font-mono">
+              <td class="py-2 px-3 sticky-col-2 md:z-10 ${stickyBg} border-r border-slate-200 dark:border-slate-800 font-mono">
                 <div class="${isParent ? 'font-black text-slate-900 dark:text-white' : 'pl-3 text-slate-700 dark:text-slate-200 font-bold'}">
                   ${isParent ? '' : '↳ '}${escapeHtml(row.part_tag)}
                 </div>
@@ -3567,8 +3666,15 @@
         document.querySelectorAll('.tab-btn').forEach((btn) => {
           const isTarget = btn.getAttribute('data-tab') === tabKey;
           btn.className = isTarget
-            ? 'tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer bg-sky-600 text-white shadow'
-            : 'tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70';
+            ? 'tab-btn inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition cursor-pointer bg-sky-600 text-white shadow'
+            : 'tab-btn inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70';
+        });
+
+        document.querySelectorAll('.mobile-nav-btn').forEach((btn) => {
+          const isTarget = btn.getAttribute('data-tab') === tabKey;
+          btn.className = isTarget
+            ? 'mobile-nav-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-sky-400 cursor-pointer'
+            : 'mobile-nav-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-slate-400 cursor-pointer';
         });
 
         if (tabKey === 'board') {
@@ -3603,18 +3709,37 @@
         renderCompletedTab(computed);
         renderIssuesTab();
         renderQrTab(computed);
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }
+
+      function onEl(id, eventName, handler) {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener(eventName, handler);
       }
 
       function bindAllEvents() {
-        const onEl = (id, eventName, handler) => {
-          const el = document.getElementById(id);
-          if (el) el.addEventListener(eventName, handler);
-          return el;
-        };
+        // Tab navigation (header + mobile bottom bar)
+        document.querySelectorAll('.tab-btn, .mobile-nav-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            switchTab(btn.getAttribute('data-tab'));
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        });
 
-        // Tab navigation
-        document.querySelectorAll('.tab-btn').forEach((btn) => {
-          btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+        // Mobile Tools & Date drawer toggle
+        onEl('btn-mobile-tools-toggle', 'click', () => {
+          const adminTools = document.getElementById('header-admin-tools');
+          const dateBar = document.getElementById('header-pc-date-bar');
+          if (adminTools) {
+            adminTools.classList.toggle('hidden');
+            adminTools.classList.toggle('flex');
+          }
+          if (dateBar) {
+            dateBar.classList.toggle('hidden');
+            dateBar.classList.toggle('flex');
+          }
         });
 
         // Global header controls
