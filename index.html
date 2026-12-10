@@ -153,6 +153,10 @@
             <i data-lucide="globe" class="w-4 h-4"></i>
             <span>Google Sites Embed</span>
           </button>
+          <button type="button" id="btn-cloud-sync-modal" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 shadow transition cursor-pointer">
+            <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="cloud-sync-label">Cloud Sync: Local</span>
+          </button>
         </div>
       </div>
 
@@ -170,6 +174,10 @@
         </div>
 
         <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="btn-mobile-cloud-sync" class="md:hidden inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-slate-800 border border-amber-500/40 text-amber-300 font-bold text-[10px] cursor-pointer">
+            <span id="mobile-cloud-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="mobile-cloud-label">Local</span>
+          </button>
           <label class="hidden lg:inline-flex items-center gap-1.5 text-[11px] text-slate-300 font-semibold bg-slate-900/80 border border-slate-700 px-2.5 py-1 rounded-lg cursor-pointer select-none">
             <input type="checkbox" id="touchpad-kiosk-focus" checked class="rounded text-sky-500" />
             <span>Kiosk Auto-Focus</span>
@@ -1114,12 +1122,138 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: MULTI-DEVICE CLOUD SYNC SETUP ==================== -->
+  <div id="cloud-sync-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 no-print">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <i data-lucide="cloud" class="w-4 h-4 text-sky-400"></i>
+          <h3 class="text-sm font-extrabold">Multi-Device Live Sync — Google Drive (Sheets) or Firebase</h3>
+        </div>
+        <button type="button" id="btn-close-cloud-modal" class="p-1 rounded-lg bg-slate-800 text-slate-300 hover:text-white cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-4 space-y-3 text-xs leading-relaxed overflow-y-auto">
+        <div id="cloud-sync-status-banner" class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 font-semibold">
+          Status: Running in Local Browser Mode. Scans on your phone stay on your phone until Google Drive or Firebase Sync is connected.
+        </div>
+
+        <!-- Provider Selector Tabs -->
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+          <button type="button" id="btn-sync-tab-gdrive" class="py-2 rounded-lg font-extrabold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs cursor-pointer">
+            Option 1: Google Drive / Sheets (Recommended)
+          </button>
+          <button type="button" id="btn-sync-tab-firebase" class="py-2 rounded-lg font-bold text-slate-600 dark:text-slate-300 cursor-pointer">
+            Option 2: Firebase Realtime DB
+          </button>
+        </div>
+
+        <!-- Panel 1: Google Drive / Google Sheets Apps Script -->
+        <div id="sync-panel-gdrive" class="space-y-2.5">
+          <p class="text-slate-600 dark:text-slate-300">
+            Use a <strong>Google Sheet in your Google Drive</strong> as a free live database! Every phone/tablet QR scan writes straight to your Google Sheet and syncs to your Office PC every 3 seconds.
+          </p>
+          <ol class="list-decimal list-inside space-y-1 text-[11px] text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800/70 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
+            <li>Open <strong>Google Drive</strong> → create a new <strong>Google Sheet</strong> (name it <span class="font-mono font-bold">JLR_WIP_Database</span>).</li>
+            <li>Click <strong>Extensions → Apps Script</strong>, delete existing code, paste the script below, and click <strong>Save</strong>.</li>
+            <li>Click <strong>Deploy → New deployment → Web app</strong>, set <em>Execute as: Me</em> and <em>Who has access: Anyone</em>, then copy the <strong>Web app URL</strong>.</li>
+          </ol>
+
+          <div class="space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-[11px] text-slate-500">Google Apps Script Code (Paste into Apps Script):</span>
+              <button type="button" id="btn-copy-gas-code" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-[11px] cursor-pointer">
+                Copy Script Code
+              </button>
+            </div>
+            <textarea id="gas-script-template" readonly rows="6" class="w-full bg-slate-900 text-emerald-300 border border-slate-700 rounded-xl p-2 font-mono text-[10px]">function doGet(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName('LiveState') || ss.insertSheet('LiveState');
+  var raw = sh.getRange('A1').getValue();
+  return ContentService.createTextOutput(raw || '{}').setMimeType(ContentService.MimeType.JSON);
+}
+function doPost(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName('LiveState') || ss.insertSheet('LiveState');
+  var body = e.postData.contents;
+  sh.getRange('A1').setValue(body);
+  sh.getRange('B1').setValue(new Date().toISOString());
+  try {
+    var parsed = JSON.parse(body);
+    var txs = JSON.parse(parsed.transactionsJson || '[]');
+    var logSh = ss.getSheetByName('ShopFloor_Log') || ss.insertSheet('ShopFloor_Log');
+    logSh.clearContents();
+    logSh.appendRow(['Timestamp', 'Project', 'Door', 'Part Tag', 'Line', 'Direction', 'Qty', 'Operator', 'Remarks']);
+    txs.forEach(function(t) {
+      logSh.appendRow([t.timestamp, t.project, t.door_code, t.part_tag, t.line, t.direction, t.qty, t.operator, t.remarks]);
+    });
+  } catch (err) {}
+  return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+}</textarea>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-500 mb-1">Paste Google Apps Script Web App URL (ends with /exec):</label>
+            <input type="url" id="cloud-gdrive-url-input" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-mono text-[11px]" />
+          </div>
+        </div>
+
+        <!-- Panel 2: Firebase Web Config -->
+        <div id="sync-panel-firebase" class="hidden space-y-2.5">
+          <p class="text-slate-600 dark:text-slate-300">
+            Paste your Firebase Web App <span class="font-mono font-bold">firebaseConfig</span> JSON below (with Anonymous Auth &amp; Firestore enabled) on both your <strong>Phone/Tablet</strong> and <strong>Office PC</strong>.
+          </p>
+          <div>
+            <label class="block font-bold text-slate-500 mb-1">Firebase Config JSON (apiKey, authDomain, projectId, appId)</label>
+            <textarea id="cloud-firebase-config-input" rows="5" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}' class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl p-2.5 font-mono text-[11px]"></textarea>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+          <button type="button" id="btn-disconnect-cloud" class="px-3 py-2 rounded-xl bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-bold cursor-pointer">
+            Disconnect / Use Local Only
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-force-push-cloud" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold cursor-pointer">
+              Push Local to Cloud
+            </button>
+            <button type="button" id="btn-save-cloud-config" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold cursor-pointer">
+              Connect &amp; Sync Live
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import { getAuth, signInAnonymously, signInWithCustomToken } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+    window.__JLR_CLOUD_SDK__ = {
+      initializeApp,
+      getApps,
+      getAuth,
+      signInAnonymously,
+      signInWithCustomToken,
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      onSnapshot
+    };
+    window.dispatchEvent(new Event('jlr-cloud-sdk-ready'));
+  </script>
+
   <script>
     (function () {
       'use strict';
 
       // ==================== CONSTANTS & LOCAL PC DATE HELPERS ====================
       const STORAGE_KEY = 'jlr_project_2026_millwork_v3';
+      const CLOUD_CONFIG_KEY = 'jlr_project_2026_cloud_cfg_v1';
 
       const LINES = [
         { id: 'L1', name: 'Rough Mill', defaultConwip: 220 },
@@ -1466,7 +1600,19 @@
       let globalWedgeBuffer = '';
       let globalWedgeLastTs = 0;
 
-      let state = {
+      // Multi-device real-time cloud sync state
+      const GDRIVE_URL_KEY = 'jlr_project_2026_gdrive_url_v1';
+      let cloudDb = null;
+      let cloudAuth = null;
+      let cloudUser = null;
+      let cloudDocRef = null;
+      let cloudUnsubscribe = null;
+      let gdriveWebAppUrl = '';
+      let gdrivePollTimer = null;
+      let isApplyingRemoteSnapshot = false;
+      let lastCloudRevision = 0;
+
+      const state = {
         bom: [],
         transactions: [],
         issues: [],
@@ -1474,18 +1620,259 @@
         ui: {
           activeTab: 'board',
           boardViewMode: 'EXPAND',
+          pcDateOverride: '',
           entryLine: 'L1',
           entryDir: 'IN',
           touchStationLine: 'AUTO',
-          pcDateOverride: '',
-          selectedQrDoors: ['KSN-01', 'BIYADHO-01', 'BIYADHO-02', 'BIYADHO-06'],
-          selectedCompletedDoors: [],
+          receiverPanelOpen: true,
           stagedQrInfo: null,
-          receiverPanelOpen: true
+          selectedQrDoors: ['KSN-01', 'BIYADHO-01'],
+          selectedCompletedDoors: []
         }
       };
 
-      function persistState() {
+      function updateCloudSyncBadges(isLive, labelText, bannerText) {
+        const dot = document.getElementById('cloud-sync-dot');
+        const label = document.getElementById('cloud-sync-label');
+        const btn = document.getElementById('btn-cloud-sync-modal');
+        const mDot = document.getElementById('mobile-cloud-dot');
+        const mLabel = document.getElementById('mobile-cloud-label');
+        const mBtn = document.getElementById('btn-mobile-cloud-sync');
+        const banner = document.getElementById('cloud-sync-status-banner');
+
+        if (dot) dot.className = `w-2 h-2 rounded-full ${isLive ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`;
+        if (label) label.textContent = labelText;
+        if (btn) {
+          btn.className = isLive
+            ? 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-950/90 hover:bg-emerald-900 text-emerald-300 border border-emerald-500/50 shadow transition cursor-pointer'
+            : 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 shadow transition cursor-pointer';
+        }
+        if (mDot) mDot.className = `w-2 h-2 rounded-full ${isLive ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`;
+        if (mLabel) mLabel.textContent = isLive ? 'Live' : 'Local';
+        if (mBtn) {
+          mBtn.className = isLive
+            ? 'md:hidden inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-emerald-950/90 border border-emerald-500/50 text-emerald-300 font-bold text-[10px] cursor-pointer'
+            : 'md:hidden inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-slate-800 border border-amber-500/40 text-amber-300 font-bold text-[10px] cursor-pointer';
+        }
+        if (banner && bannerText) {
+          banner.textContent = bannerText;
+          banner.className = isLive
+            ? 'p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200 font-semibold'
+            : 'p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 font-semibold';
+        }
+      }
+
+      function resolveFirebaseConfig() {
+        try {
+          if (typeof window.__firebase_config !== 'undefined' && window.__firebase_config) {
+            return typeof window.__firebase_config === 'string'
+              ? JSON.parse(window.__firebase_config)
+              : window.__firebase_config;
+          }
+          const saved = window.localStorage.getItem(CLOUD_CONFIG_KEY);
+          if (saved) return JSON.parse(saved);
+        } catch (_e) {
+          return null;
+        }
+        return null;
+      }
+
+      function resolveGoogleDriveUrl() {
+        try {
+          const urlParam = new URLSearchParams(window.location.search).get('gdrive');
+          if (urlParam && urlParam.startsWith('https://script.google.com/')) {
+            window.localStorage.setItem(GDRIVE_URL_KEY, urlParam);
+            return urlParam;
+          }
+          return window.localStorage.getItem(GDRIVE_URL_KEY) || '';
+        } catch (_e) {
+          return '';
+        }
+      }
+
+      function applyRemoteStatePayload(data) {
+        if (!data || typeof data !== 'object') return;
+        const rev = Number(data.revision) || 0;
+        if (rev && rev <= lastCloudRevision) return;
+        lastCloudRevision = rev;
+
+        isApplyingRemoteSnapshot = true;
+        try {
+          if (data.bomJson) state.bom = JSON.parse(data.bomJson);
+          if (data.transactionsJson) state.transactions = JSON.parse(data.transactionsJson);
+          if (data.issuesJson) state.issues = JSON.parse(data.issuesJson);
+          if (data.conwipLimitsJson) state.conwipLimits = Object.assign(getDefaultConwipMap(), JSON.parse(data.conwipLimitsJson));
+          if (typeof data.pcDateOverride === 'string') {
+            state.ui.pcDateOverride = data.pcDateOverride;
+            const overrideEl = document.getElementById('pc-date-override');
+            if (overrideEl) overrideEl.value = data.pcDateOverride;
+          }
+          persistStateLocalOnly();
+          updatePcDateClock();
+          refreshAllViews();
+        } finally {
+          isApplyingRemoteSnapshot = false;
+        }
+      }
+
+      function buildSyncPayloadObject() {
+        const rev = Date.now();
+        lastCloudRevision = rev;
+        return {
+          revision: rev,
+          updatedAt: new Date().toISOString(),
+          bomJson: JSON.stringify(state.bom),
+          transactionsJson: JSON.stringify(state.transactions),
+          issuesJson: JSON.stringify(state.issues),
+          conwipLimitsJson: JSON.stringify(state.conwipLimits),
+          pcDateOverride: state.ui.pcDateOverride || ''
+        };
+      }
+
+      async function pollGoogleDriveState() {
+        if (!gdriveWebAppUrl) return;
+        try {
+          const sep = gdriveWebAppUrl.includes('?') ? '&' : '?';
+          const res = await fetch(`${gdriveWebAppUrl}${sep}t=${Date.now()}`, { cache: 'no-store' });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data && data.revision) {
+            applyRemoteStatePayload(data);
+          }
+        } catch (_e) {
+          // Silent retry on next poll interval
+        }
+      }
+
+      async function pushStateToCloud(forceOverwrite) {
+        const payloadObj = buildSyncPayloadObject();
+
+        // 1. Google Drive / Google Sheets Web App Sync
+        if (gdriveWebAppUrl) {
+          try {
+            await fetch(gdriveWebAppUrl, {
+              method: 'POST',
+              mode: 'no-cors',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify(payloadObj)
+            });
+            if (forceOverwrite) {
+              showToast('Pushed board & logs to your Google Drive Sheet.', 'success');
+            }
+          } catch (err) {
+            updateCloudSyncBadges(false, 'Drive Sync: Error', `Google Drive write failed: ${err.message || err}`);
+          }
+        }
+
+        // 2. Firebase Firestore Sync
+        if (cloudUser && cloudDocRef && window.__JLR_CLOUD_SDK__) {
+          const { setDoc } = window.__JLR_CLOUD_SDK__;
+          try {
+            await setDoc(cloudDocRef, payloadObj);
+            if (forceOverwrite && !gdriveWebAppUrl) {
+              showToast('Pushed current board & logs to live cloud.', 'success');
+            }
+          } catch (err) {
+            updateCloudSyncBadges(false, 'Cloud Sync: Error', `Cloud write failed: ${err.message || err}`);
+          }
+        }
+      }
+
+      async function initCloudSync() {
+        if (gdrivePollTimer) {
+          clearInterval(gdrivePollTimer);
+          gdrivePollTimer = null;
+        }
+
+        // Priority 1: Check Google Drive / Sheets Web App URL
+        gdriveWebAppUrl = resolveGoogleDriveUrl();
+        const gdriveInput = document.getElementById('cloud-gdrive-url-input');
+        if (gdriveWebAppUrl && gdriveInput && !gdriveInput.value) {
+          gdriveInput.value = gdriveWebAppUrl;
+        }
+
+        if (gdriveWebAppUrl) {
+          updateCloudSyncBadges(
+            true,
+            'Google Drive: LIVE',
+            'Status: GOOGLE DRIVE / SHEETS LIVE SYNC CONNECTED. Phone/Tablet scans save straight to your Google Sheet and appear on your PC every 3 seconds.'
+          );
+          await pollGoogleDriveState();
+          gdrivePollTimer = setInterval(pollGoogleDriveState, 3000);
+          return;
+        }
+
+        // Priority 2: Check Firebase Web Config
+        const sdk = window.__JLR_CLOUD_SDK__;
+        const cfg = resolveFirebaseConfig();
+        const cfgTextarea = document.getElementById('cloud-firebase-config-input');
+        if (cfg && cfgTextarea && !cfgTextarea.value) {
+          cfgTextarea.value = JSON.stringify(cfg, null, 2);
+        }
+
+        if (!sdk || !cfg || !cfg.apiKey || !cfg.projectId) {
+          updateCloudSyncBadges(
+            false,
+            'Cloud Sync: Local',
+            'Status: Running in Local Mode (GitHub Pages / Offline). Click "Cloud Sync: Local" to connect your Google Drive Sheet URL or Firebase Config.'
+          );
+          return;
+        }
+
+        try {
+          if (cloudUnsubscribe) {
+            cloudUnsubscribe();
+            cloudUnsubscribe = null;
+          }
+
+          const appId = typeof window.__app_id !== 'undefined' ? window.__app_id : 'jlr-project-2026-prod';
+          const appName = `jlr-sync-${cfg.projectId}`;
+          const existing = sdk.getApps().find((a) => a.name === appName);
+          const app = existing || sdk.initializeApp(cfg, appName);
+
+          cloudAuth = sdk.getAuth(app);
+          cloudDb = sdk.getFirestore(app);
+
+          if (typeof window.__initial_auth_token !== 'undefined' && window.__initial_auth_token) {
+            const cred = await sdk.signInWithCustomToken(cloudAuth, window.__initial_auth_token);
+            cloudUser = cred.user;
+          } else {
+            const cred = await sdk.signInAnonymously(cloudAuth);
+            cloudUser = cred.user;
+          }
+
+          if (!cloudUser) return;
+
+          // Strict Rule 1 path: /artifacts/{appId}/public/data/{collectionName}/{documentId}
+          cloudDocRef = sdk.doc(cloudDb, 'artifacts', appId, 'public', 'data', 'jlr_wip_sync', 'live_state');
+
+          const initialSnap = await sdk.getDoc(cloudDocRef);
+          if (!initialSnap.exists()) {
+            await pushStateToCloud(false);
+          }
+
+          cloudUnsubscribe = sdk.onSnapshot(
+            cloudDocRef,
+            (snap) => {
+              if (!snap.exists()) return;
+              applyRemoteStatePayload(snap.data());
+            },
+            (err) => {
+              updateCloudSyncBadges(false, 'Cloud Sync: Error', `Cloud listener error: ${err.message || err}`);
+            }
+          );
+
+          updateCloudSyncBadges(
+            true,
+            'Cloud Sync: LIVE',
+            `Status: LIVE CLOUD SYNC CONNECTED (${cfg.projectId}). Any QR scan on phone/tablet updates your PC immediately.`
+          );
+        } catch (err) {
+          updateCloudSyncBadges(false, 'Cloud Sync: Error', `Cloud connection failed: ${err.message || err}`);
+        }
+      }
+
+      function persistStateLocalOnly() {
         const payload = {
           bom: state.bom,
           transactions: state.transactions,
@@ -1498,6 +1885,13 @@
           window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
         } catch (_err) {
           // Safe fallback to in-memory state
+        }
+      }
+
+      function persistState() {
+        persistStateLocalOnly();
+        if (!isApplyingRemoteSnapshot && (gdriveWebAppUrl || (cloudUser && cloudDocRef))) {
+          pushStateToCloud(false);
         }
       }
 
@@ -3392,18 +3786,35 @@
         if (mode === 'KIT') {
           printArea.innerHTML = chosenDoors.map((parent, idx) => {
             const children = computed.filter((c) => c.door_code === parent.door_code && c.level === 'Child');
-            const defaultLine = parent.firstLine || 'L5';
+            const kitParts = [parent, ...children];
 
-            const qtyBoxesHtml = batchPresets.map((qVal) => {
-              const qElId = `qr-kit-${idx}-qty-${qVal}`;
-              qrQueue.push({
-                elId: qElId,
-                text: `QTY|${parent.part_tag}|AUTO|${qVal}`
-              });
+            const partsQrSectionsHtml = kitParts.map((partItem, pIdx) => {
+              const isParentPart = partItem.level === 'Parent';
+              const qtyBoxesHtml = batchPresets.map((qVal) => {
+                const qElId = `qr-kit-${idx}-p-${pIdx}-qty-${qVal}`;
+                qrQueue.push({
+                  elId: qElId,
+                  text: `QTY|${partItem.part_tag}|AUTO|${qVal}`
+                });
+                return `
+                  <div class="flex flex-col items-center p-1.5 rounded-xl ${isParentPart ? 'bg-emerald-50/90 dark:bg-emerald-950/40 border-2 border-emerald-600/70' : 'bg-sky-50/80 dark:bg-sky-950/30 border border-sky-500/60'}">
+                    <div id="${qElId}" class="bg-white p-1 rounded-lg border border-slate-300 inline-block"></div>
+                    <div class="text-[10px] font-mono font-black ${isParentPart ? 'text-emerald-700 dark:text-emerald-300' : 'text-sky-700 dark:text-sky-300'} mt-1">+${qVal} PCS</div>
+                  </div>
+                `;
+              }).join('');
+
               return `
-                <div class="flex flex-col items-center p-2 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/30 border-2 border-emerald-600/60">
-                  <div id="${qElId}" class="bg-white p-1.5 rounded-lg border border-slate-300 inline-block"></div>
-                  <div class="text-[11px] font-mono font-black text-emerald-700 dark:text-emerald-300 mt-1">+${qVal} PCS</div>
+                <div class="p-2 rounded-xl border ${isParentPart ? 'border-emerald-500/50 bg-emerald-50/20 dark:bg-emerald-950/10' : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30'} space-y-1.5">
+                  <div class="flex items-center justify-between gap-1 text-[10px] font-mono">
+                    <span class="font-black ${isParentPart ? 'text-emerald-800 dark:text-emerald-300' : 'text-slate-800 dark:text-slate-200'}">
+                      ${isParentPart ? '[PARENT]' : '↳ [CHILD]'} ${escapeHtml(partItem.part_tag)}
+                    </span>
+                    <span class="text-slate-500 font-bold">Qty: ${partItem.target_qty} • ${escapeHtml(partItem.routing_path)}</span>
+                  </div>
+                  <div class="grid grid-cols-3 gap-2">
+                    ${qtyBoxesHtml}
+                  </div>
                 </div>
               `;
             }).join('');
@@ -3419,7 +3830,7 @@
                     <span class="font-mono font-extrabold text-[11px] px-2 py-0.5 rounded bg-sky-100 text-sky-800">Traveler Card • Target ${parent.target_qty}</span>
                   </div>
                   <div class="font-bold text-slate-600 dark:text-slate-300 mt-1">${escapeHtml(parent.area)} • ${escapeHtml(parent.part_desc)}</div>
-                  <div class="font-mono text-[11px] text-slate-500 mt-0.5">ETD: ${escapeHtml(parent.etd || '—')} | Route: ${escapeHtml(parent.routing_path)}</div>
+                  <div class="font-mono text-[11px] text-slate-500 mt-0.5">ETD: ${escapeHtml(parent.etd || '—')} | Parent Route: ${escapeHtml(parent.routing_path)}</div>
                 </div>
 
                 <div class="space-y-1">
@@ -3446,13 +3857,11 @@
                   `).join('')}
                 </div>
 
-                <div class="pt-2 border-t border-slate-200 dark:border-slate-800">
-                  <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-1.5 text-center">
-                    Traveler Batch QR (${escapeHtml(parent.part_tag)} • Travels ${escapeHtml(parent.routing_path)})
+                <div class="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                  <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 text-center">
+                    Traveler Batch QR — Parent &amp; All Child Components (+1 / +5 / +10 PCS)
                   </div>
-                  <div class="grid grid-cols-3 gap-2">
-                    ${qtyBoxesHtml}
-                  </div>
+                  ${partsQrSectionsHtml}
                 </div>
               </div>
             `;
@@ -3722,45 +4131,121 @@
       function bindAllEvents() {
         // Tab navigation (header + mobile bottom bar)
         document.querySelectorAll('.tab-btn, .mobile-nav-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            switchTab(btn.getAttribute('data-tab'));
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          });
+          btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
         });
 
-        // Mobile Tools & Date drawer toggle
+        // Mobile Tools toggle
         onEl('btn-mobile-tools-toggle', 'click', () => {
-          const adminTools = document.getElementById('header-admin-tools');
-          const dateBar = document.getElementById('header-pc-date-bar');
-          if (adminTools) {
-            adminTools.classList.toggle('hidden');
-            adminTools.classList.toggle('flex');
-          }
-          if (dateBar) {
-            dateBar.classList.toggle('hidden');
-            dateBar.classList.toggle('flex');
-          }
+          document.getElementById('header-admin-tools')?.classList.toggle('hidden');
+          document.getElementById('header-pc-date-bar')?.classList.toggle('hidden');
         });
 
-        // Global header controls
-        onEl('btn-clear-logs', 'click', clearAllShopFloorLogs);
-        onEl('btn-reset-bom', 'click', resetToOfficial24Bom);
+        // Theme toggle
         onEl('btn-theme-toggle', 'click', () => {
           document.documentElement.classList.toggle('dark');
         });
 
-        // Google Sites Modal
-        onEl('btn-gsites-guide', 'click', () => {
-          const m = document.getElementById('gsites-modal');
+        // Global Reset / Clear Logs / Google Sites Guide
+        onEl('btn-clear-logs', 'click', clearAllShopFloorLogs);
+        onEl('btn-reset-bom', 'click', resetToOfficial24Bom);
+        onEl('btn-gsites-guide', 'click', () => document.getElementById('gsites-modal')?.classList.remove('hidden'));
+        onEl('btn-close-gsites', 'click', () => document.getElementById('gsites-modal')?.classList.add('hidden'));
+        onEl('btn-ok-gsites', 'click', () => document.getElementById('gsites-modal')?.classList.add('hidden'));
+
+        // Multi-Device Cloud Sync Modal (Google Drive / Sheets + Firebase)
+        const openCloudModal = () => {
+          const m = document.getElementById('cloud-sync-modal');
           if (m) m.classList.remove('hidden');
-        });
-        onEl('btn-close-gsites', 'click', () => {
-          const m = document.getElementById('gsites-modal');
+        };
+        onEl('btn-cloud-sync-modal', 'click', openCloudModal);
+        onEl('btn-mobile-cloud-sync', 'click', openCloudModal);
+        onEl('btn-close-cloud-modal', 'click', () => {
+          const m = document.getElementById('cloud-sync-modal');
           if (m) m.classList.add('hidden');
         });
-        onEl('btn-ok-gsites', 'click', () => {
-          const m = document.getElementById('gsites-modal');
-          if (m) m.classList.add('hidden');
+
+        onEl('btn-sync-tab-gdrive', 'click', () => {
+          document.getElementById('sync-panel-gdrive')?.classList.remove('hidden');
+          document.getElementById('sync-panel-firebase')?.classList.add('hidden');
+          document.getElementById('btn-sync-tab-gdrive').className = 'py-2 rounded-lg font-extrabold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs cursor-pointer';
+          document.getElementById('btn-sync-tab-firebase').className = 'py-2 rounded-lg font-bold text-slate-600 dark:text-slate-300 cursor-pointer';
+        });
+        onEl('btn-sync-tab-firebase', 'click', () => {
+          document.getElementById('sync-panel-firebase')?.classList.remove('hidden');
+          document.getElementById('sync-panel-gdrive')?.classList.add('hidden');
+          document.getElementById('btn-sync-tab-firebase').className = 'py-2 rounded-lg font-extrabold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs cursor-pointer';
+          document.getElementById('btn-sync-tab-gdrive').className = 'py-2 rounded-lg font-bold text-slate-600 dark:text-slate-300 cursor-pointer';
+        });
+
+        onEl('btn-copy-gas-code', 'click', () => {
+          const codeBox = document.getElementById('gas-script-template');
+          if (codeBox) {
+            codeBox.select();
+            codeBox.setSelectionRange(0, 99999);
+            document.execCommand('copy');
+            showToast('Copied Google Apps Script code to clipboard!', 'success');
+          }
+        });
+
+        onEl('btn-save-cloud-config', 'click', () => {
+          const gdriveUrl = document.getElementById('cloud-gdrive-url-input')?.value.trim();
+          const rawFb = document.getElementById('cloud-firebase-config-input')?.value.trim();
+
+          if (gdriveUrl && gdriveUrl.startsWith('https://script.google.com/')) {
+            try {
+              window.localStorage.setItem(GDRIVE_URL_KEY, gdriveUrl);
+            } catch (_e) {}
+            initCloudSync();
+            showToast('Connected to Google Drive / Sheets live sync!', 'success');
+            return;
+          }
+
+          if (!rawFb) {
+            showToast('Paste your Google Apps Script Web App URL (https://script.google.com/...) or Firebase config JSON.', 'warning');
+            return;
+          }
+          try {
+            const parsed = JSON.parse(rawFb);
+            if (!parsed.apiKey || !parsed.projectId) {
+              showToast('Firebase config must contain apiKey and projectId.', 'error');
+              return;
+            }
+            window.localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(parsed));
+            initCloudSync();
+            showToast('Connecting to live cloud sync...', 'info');
+          } catch (_e) {
+            showToast('Invalid URL or JSON format.', 'error');
+          }
+        });
+        onEl('btn-force-push-cloud', 'click', () => {
+          if (!gdriveWebAppUrl && (!cloudUser || !cloudDocRef)) {
+            showToast('Connect Google Drive or Firebase Sync first before pushing.', 'warning');
+            return;
+          }
+          pushStateToCloud(true);
+        });
+        onEl('btn-disconnect-cloud', 'click', () => {
+          if (gdrivePollTimer) {
+            clearInterval(gdrivePollTimer);
+            gdrivePollTimer = null;
+          }
+          gdriveWebAppUrl = '';
+          if (cloudUnsubscribe) {
+            cloudUnsubscribe();
+            cloudUnsubscribe = null;
+          }
+          cloudUser = null;
+          cloudDocRef = null;
+          try {
+            window.localStorage.removeItem(GDRIVE_URL_KEY);
+            window.localStorage.removeItem(CLOUD_CONFIG_KEY);
+          } catch (_e) {}
+          updateCloudSyncBadges(
+            false,
+            'Cloud Sync: Local',
+            'Status: Disconnected. Running in Local Browser Mode.'
+          );
+          showToast('Disconnected from Cloud Sync (Local Mode active).', 'info');
         });
 
         // PC Date override
@@ -4165,6 +4650,11 @@
         setInterval(updatePcDateClock, 1000);
         setReceiverPanelOpen(true);
         refreshAllViews();
+        if (window.__JLR_CLOUD_SDK__) {
+          initCloudSync();
+        } else {
+          window.addEventListener('jlr-cloud-sdk-ready', initCloudSync, { once: true });
+        }
         if (window.lucide && typeof window.lucide.createIcons === 'function') {
           window.lucide.createIcons();
         }
