@@ -2392,7 +2392,7 @@ function doPost(e) {
         applyPartSelectionToEntryForm(state.ui.stagedQrInfo, resolvedLine);
 
         const autoSubmit = document.getElementById('qr-auto-submit-toggle')?.checked ?? true;
-        const op = document.getElementById('entry-operator')?.value || 'Supervisor / Worker';
+        const op = document.getElementById('entry-operator')?.value || 'Supervisor';
         const check = validateMovement(bomRow.part_tag, resolvedLine, state.ui.entryDir, 1, false);
         const batchQty = payload.qty > 0 ? payload.qty : 1;
 
@@ -2400,11 +2400,11 @@ function doPost(e) {
         const remarksInput = document.getElementById('entry-remarks');
         if (qtyInput) {
           qtyInput.value = batchQty;
-          updateEntryPreview();
         }
         if (remarksInput) {
           remarksInput.value = `QR +${batchQty} pcs • ${resolvedArea} • ETD ${resolvedEtd}`;
         }
+        updateEntryPreview();
 
         const singleBadge = document.getElementById('qr-single-badge');
         const singleText = document.getElementById('qr-single-text');
@@ -2421,7 +2421,7 @@ function doPost(e) {
 
         const globalStatus = document.getElementById('global-touchpad-status');
         if (globalStatus) {
-          globalStatus.textContent = `Scanned: ${bomRow.part_tag} (+${batchQty} pcs) @ ${resolvedLine} (${resolvedArea} • ETD ${resolvedEtd})`;
+          globalStatus.textContent = `Captured: ${bomRow.part_tag} (+${batchQty} pcs) @ ${resolvedLine} (${resolvedArea} • ETD ${resolvedEtd})`;
         }
 
         if (autoSubmit) {
@@ -2436,20 +2436,26 @@ function doPost(e) {
           );
           beepScan(ok);
           if (ok) {
+            // Re-sync Shop-Floor Movement Entry fields to show the last captured part & line
+            applyPartSelectionToEntryForm(state.ui.stagedQrInfo, resolvedLine);
+            if (qtyInput) qtyInput.value = batchQty;
+            if (remarksInput) remarksInput.value = `Captured QR +${batchQty} pcs • ${resolvedArea} • ETD ${resolvedEtd}`;
+            updateEntryPreview();
+
             if (singleBadge) {
               singleBadge.className = 'p-3 rounded-xl bg-emerald-950/90 border border-emerald-400 flex flex-wrap items-center justify-between gap-2 text-xs';
             }
             if (singleMeta) {
-              singleMeta.textContent = `Posted ${state.ui.entryDir} +${batchQty} pcs @ ${resolvedLine} (${resolvedArea} | ETD ${resolvedEtd})`;
-            }
-            if (qtyInput) {
-              qtyInput.value = '';
-              updateEntryPreview();
+              singleMeta.textContent = `Captured & Posted ${state.ui.entryDir} +${batchQty} pcs @ ${resolvedLine} (${resolvedArea} | ETD ${resolvedEtd})`;
             }
           }
         } else {
           beepScan(true);
-          showToast(`Staged ${bomRow.part_tag} (+${batchQty} pcs) @ ${resolvedLine}. Tap IN / OUT or Commit.`, 'info');
+          const entryFormEl = document.getElementById('entry-form');
+          if (entryFormEl) {
+            entryFormEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+          showToast(`Captured ${bomRow.part_tag} (+${batchQty} pcs) @ ${resolvedLine} into Shop-Floor Movement Entry.`, 'info');
         }
       }
 
