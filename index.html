@@ -3792,35 +3792,17 @@ function doPost(e) {
         if (mode === 'KIT') {
           printArea.innerHTML = chosenDoors.map((parent, idx) => {
             const children = computed.filter((c) => c.door_code === parent.door_code && c.level === 'Child');
-            const kitParts = [parent, ...children];
 
-            const partsQrSectionsHtml = kitParts.map((partItem, pIdx) => {
-              const isParentPart = partItem.level === 'Parent';
-              const qtyBoxesHtml = batchPresets.map((qVal) => {
-                const qElId = `qr-kit-${idx}-p-${pIdx}-qty-${qVal}`;
-                qrQueue.push({
-                  elId: qElId,
-                  text: `QTY|${partItem.part_tag}|AUTO|${qVal}`
-                });
-                return `
-                  <div class="flex flex-col items-center p-1.5 rounded-xl ${isParentPart ? 'bg-emerald-50/90 dark:bg-emerald-950/40 border-2 border-emerald-600/70' : 'bg-sky-50/80 dark:bg-sky-950/30 border border-sky-500/60'}">
-                    <div id="${qElId}" class="bg-white p-1 rounded-lg border border-slate-300 inline-block"></div>
-                    <div class="text-[10px] font-mono font-black ${isParentPart ? 'text-emerald-700 dark:text-emerald-300' : 'text-sky-700 dark:text-sky-300'} mt-1">+${qVal} PCS</div>
-                  </div>
-                `;
-              }).join('');
-
+            const parentQtyBoxesHtml = batchPresets.map((qVal) => {
+              const qElId = `qr-kit-${idx}-parent-qty-${qVal}`;
+              qrQueue.push({
+                elId: qElId,
+                text: `QTY|${parent.part_tag}|AUTO|${qVal}`
+              });
               return `
-                <div class="p-2 rounded-xl border ${isParentPart ? 'border-emerald-500/50 bg-emerald-50/20 dark:bg-emerald-950/10' : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30'} space-y-1.5">
-                  <div class="flex items-center justify-between gap-1 text-[10px] font-mono">
-                    <span class="font-black ${isParentPart ? 'text-emerald-800 dark:text-emerald-300' : 'text-slate-800 dark:text-slate-200'}">
-                      ${isParentPart ? '[PARENT]' : '↳ [CHILD]'} ${escapeHtml(partItem.part_tag)}
-                    </span>
-                    <span class="text-slate-500 font-bold">Qty: ${partItem.target_qty} • ${escapeHtml(partItem.routing_path)}</span>
-                  </div>
-                  <div class="grid grid-cols-3 gap-2">
-                    ${qtyBoxesHtml}
-                  </div>
+                <div class="flex flex-col items-center p-2 rounded-xl bg-emerald-50/90 dark:bg-emerald-950/40 border-2 border-emerald-600/70">
+                  <div id="${qElId}" class="bg-white p-1.5 rounded-lg border border-slate-300 inline-block"></div>
+                  <div class="text-[11px] font-mono font-black text-emerald-700 dark:text-emerald-300 mt-1">+${qVal} PCS</div>
                 </div>
               `;
             }).join('');
@@ -3833,7 +3815,7 @@ function doPost(e) {
                       <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono font-black">${escapeHtml(parent.project)}</span>
                       <span class="font-mono font-black text-base">${escapeHtml(parent.door_code)}</span>
                     </div>
-                    <span class="font-mono font-extrabold text-[11px] px-2 py-0.5 rounded bg-sky-100 text-sky-800">Traveler Card • Target ${parent.target_qty}</span>
+                    <span class="font-mono font-extrabold text-[11px] px-2 py-0.5 rounded bg-sky-100 text-sky-800">Parent Traveler Card • Target ${parent.target_qty}</span>
                   </div>
                   <div class="font-bold text-slate-600 dark:text-slate-300 mt-1">${escapeHtml(parent.area)} • ${escapeHtml(parent.part_desc)}</div>
                   <div class="font-mono text-[11px] text-slate-500 mt-0.5">ETD: ${escapeHtml(parent.etd || '—')} | Parent Route: ${escapeHtml(parent.routing_path)}</div>
@@ -3865,9 +3847,19 @@ function doPost(e) {
 
                 <div class="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
                   <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 text-center">
-                    Traveler Batch QR — Parent &amp; All Child Components (+1 / +5 / +10 PCS)
+                    Parent Part Batch QR Only — [PARENT] ${escapeHtml(parent.part_tag)} (+1 / +5 / +10 PCS)
                   </div>
-                  ${partsQrSectionsHtml}
+                  <div class="p-2 rounded-xl border border-emerald-500/50 bg-emerald-50/20 dark:bg-emerald-950/10 space-y-1.5">
+                    <div class="flex items-center justify-between gap-1 text-[10px] font-mono">
+                      <span class="font-black text-emerald-800 dark:text-emerald-300">
+                        [PARENT] ${escapeHtml(parent.part_tag)}
+                      </span>
+                      <span class="text-slate-500 font-bold">Qty: ${parent.target_qty} • ${escapeHtml(parent.routing_path)}</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                      ${parentQtyBoxesHtml}
+                    </div>
+                  </div>
                 </div>
               </div>
             `;
