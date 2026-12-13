@@ -1636,6 +1636,7 @@ function doPost(e) {
       const state = {
         bom: [],
         transactions: [],
+        deletedTxIds: [],
         issues: [],
         conwipLimits: getDefaultConwipMap(),
         ui: {
@@ -1748,8 +1749,17 @@ function doPost(e) {
 
         isApplyingRemoteSnapshot = true;
         try {
+          if (data.deletedTxIdsJson) {
+            const remoteDeleted = JSON.parse(data.deletedTxIdsJson);
+            state.deletedTxIds = Array.from(new Set([...(state.deletedTxIds || []), ...remoteDeleted])).slice(-500);
+          }
+          const deletedSet = new Set(state.deletedTxIds || []);
+
           if (data.bomJson) state.bom = JSON.parse(data.bomJson);
-          if (data.transactionsJson) state.transactions = JSON.parse(data.transactionsJson);
+          if (data.transactionsJson) {
+            const incomingTxs = JSON.parse(data.transactionsJson);
+            state.transactions = incomingTxs.filter((t) => t && t.id && !deletedSet.has(t.id));
+          }
           if (data.issuesJson) state.issues = JSON.parse(data.issuesJson);
           if (data.conwipLimitsJson) state.conwipLimits = Object.assign(getDefaultConwipMap(), JSON.parse(data.conwipLimitsJson));
           if (typeof data.pcDateOverride === 'string') {
@@ -1773,6 +1783,7 @@ function doPost(e) {
           updatedAt: new Date().toISOString(),
           bomJson: JSON.stringify(state.bom),
           transactionsJson: JSON.stringify(state.transactions),
+          deletedTxIdsJson: JSON.stringify(state.deletedTxIds || []),
           issuesJson: JSON.stringify(state.issues),
           conwipLimitsJson: JSON.stringify(state.conwipLimits),
           pcDateOverride: state.ui.pcDateOverride || ''
@@ -1795,7 +1806,7 @@ function doPost(e) {
       }
 
       async function pushStateToCloud(forceOverwrite) {
-        // 1. Google Drive / Google Sheets Web App Sync (pull latest first so phone & PC merge logs cleanly)
+        // 1. Google Drive / Google Sheets Web App Sync (pull latest first so phone & PC merge logs cleanly while honoring deletions)
         if (gdriveWebAppUrl) {
           try {
             if (!forceOverwrite) {
@@ -1803,15 +1814,22 @@ function doPost(e) {
               const res = await fetch(`${gdriveWebAppUrl}${sep}t=${Date.now()}`, { cache: 'no-store' });
               if (res.ok) {
                 const remote = await res.json();
+                if (remote && remote.deletedTxIdsJson) {
+                  const remoteDeleted = JSON.parse(remote.deletedTxIdsJson);
+                  state.deletedTxIds = Array.from(new Set([...(state.deletedTxIds || []), ...remoteDeleted])).slice(-500);
+                }
+                const deletedSet = new Set(state.deletedTxIds || []);
+
                 if (remote && remote.transactionsJson) {
                   const remoteTxs = JSON.parse(remote.transactionsJson);
                   const knownIds = new Set(state.transactions.map((t) => t.id));
                   remoteTxs.forEach((rt) => {
-                    if (rt && rt.id && !knownIds.has(rt.id)) {
+                    if (rt && rt.id && !deletedSet.has(rt.id) && !knownIds.has(rt.id)) {
                       state.transactions.push(rt);
                       knownIds.add(rt.id);
                     }
                   });
+                  state.transactions = state.transactions.filter((t) => t && t.id && !deletedSet.has(t.id));
                   state.transactions.sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')));
                   persistStateLocalOnly();
                 }
@@ -1949,6 +1967,7 @@ function doPost(e) {
         const payload = {
           bom: state.bom,
           transactions: state.transactions,
+          deletedTxIds: state.deletedTxIds || [],
           issues: state.issues,
           conwipLimits: state.conwipLimits,
           pcDateOverride: state.ui.pcDateOverride
@@ -1980,12 +1999,14 @@ function doPost(e) {
         if (parsed && Array.isArray(parsed.bom) && parsed.bom.length > 0) {
           state.bom = parsed.bom;
           state.transactions = Array.isArray(parsed.transactions) ? parsed.transactions : [];
+          state.deletedTxIds = Array.isArray(parsed.deletedTxIds) ? parsed.deletedTxIds : [];
           state.issues = Array.isArray(parsed.issues) ? parsed.issues : [];
           state.conwipLimits = Object.assign(getDefaultConwipMap(), parsed.conwipLimits || {});
           state.ui.pcDateOverride = typeof parsed.pcDateOverride === 'string' ? parsed.pcDateOverride : '';
         } else {
           state.bom = createOfficial24Bom();
           state.transactions = [];
+          state.deletedTxIds = [];
           state.issues = [];
           state.conwipLimits = getDefaultConwipMap();
           state.ui.pcDateOverride = '';
@@ -1994,14 +2015,18 @@ function doPost(e) {
       }
 
       function clearAllShopFloorLogs() {
+        const allIds = state.transactions.map((t) => t.id).filter(Boolean);
+        state.deletedTxIds = Array.from(new Set([...(state.deletedTxIds || []), ...allIds])).slice(-500);
         state.transactions = [];
         resetQrReceiverState(true);
         persistState();
         refreshAllViews();
-        showToast('Cleared all shop-floor movement logs and reset QR receiver.', 'warning');
+        showToast('Cleared all shop-floor movement logs and synced deletion to cloud.', 'warning');
       }
 
       function resetToOfficial24Bom() {
+        const allIds = state.transactions.map((t) => t.id).filter(Boolean);
+        state.deletedTxIds = Array.from(new Set([...(state.deletedTxIds || []), ...allIds])).slice(-500);
         state.bom = createOfficial24Bom();
         state.transactions = [];
         state.issues = [];
@@ -2887,10 +2912,13 @@ function doPost(e) {
         container.querySelectorAll('.btn-delete-tx').forEach((btn) => {
           btn.addEventListener('click', () => {
             const id = btn.getAttribute('data-delete-tx');
+            if (id) {
+              state.deletedTxIds = Array.from(new Set([...(state.deletedTxIds || []), id])).slice(-500);
+            }
             state.transactions = state.transactions.filter((t) => t.id !== id);
             persistState();
             refreshAllViews();
-            showToast('Undid transaction and updated WIP.', 'warning');
+            showToast('Deleted scan & synced removal to PC / Google Sheet.', 'warning');
           });
         });
       }
