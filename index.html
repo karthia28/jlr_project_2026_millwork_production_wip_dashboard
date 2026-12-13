@@ -1197,6 +1197,27 @@ function doPost(e) {
             <label class="block font-bold text-slate-500 mb-1">Paste Google Apps Script Web App URL (ends with /exec):</label>
             <input type="url" id="cloud-gdrive-url-input" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-mono text-[11px]" />
           </div>
+
+          <!-- 1-Scan Phone / Tablet Auto-Connect Box -->
+          <div id="gdrive-share-box" class="hidden p-3 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-300 dark:border-sky-700 space-y-2">
+            <div class="font-extrabold text-sky-900 dark:text-sky-200 text-[11px]">
+              Connect Your Phone / Tablet Automatically (1-Scan QR or Share Link):
+            </div>
+            <div class="flex flex-col sm:flex-row items-center gap-3">
+              <div id="gdrive-phone-qr" class="bg-white p-2 rounded-xl border border-slate-300 shrink-0"></div>
+              <div class="space-y-1.5 flex-1 min-w-0 w-full">
+                <p class="text-[11px] text-slate-600 dark:text-slate-300">
+                  Scan this QR with your phone camera (or copy the link below) so your phone opens <strong>already connected</strong> to your Google Sheet!
+                </p>
+                <div class="flex items-center gap-1.5">
+                  <input type="text" id="gdrive-share-url-input" readonly class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1.5 font-mono text-[10px]" />
+                  <button type="button" id="btn-copy-share-url" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-[11px] shrink-0 cursor-pointer">
+                    Copy Link
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- Panel 2: Firebase Web Config -->
@@ -1681,12 +1702,41 @@ function doPost(e) {
         try {
           const urlParam = new URLSearchParams(window.location.search).get('gdrive');
           if (urlParam && urlParam.startsWith('https://script.google.com/')) {
-            window.localStorage.setItem(GDRIVE_URL_KEY, urlParam);
-            return urlParam;
+            window.localStorage.setItem(GDRIVE_URL_KEY, urlParam.trim());
+            return urlParam.trim();
           }
-          return window.localStorage.getItem(GDRIVE_URL_KEY) || '';
+          return (window.localStorage.getItem(GDRIVE_URL_KEY) || '').trim();
         } catch (_e) {
           return '';
+        }
+      }
+
+      function renderGdriveShareLinkAndQr(scriptUrl) {
+        const box = document.getElementById('gdrive-share-box');
+        const shareInp = document.getElementById('gdrive-share-url-input');
+        const qrBox = document.getElementById('gdrive-phone-qr');
+        if (!box || !shareInp || !qrBox) return;
+
+        if (!scriptUrl) {
+          box.classList.add('hidden');
+          return;
+        }
+
+        const baseUrl = window.location.href.split('?')[0].split('#')[0];
+        const fullShareUrl = `${baseUrl}?gdrive=${encodeURIComponent(scriptUrl)}`;
+        shareInp.value = fullShareUrl;
+        box.classList.remove('hidden');
+
+        if (typeof window.QRCode !== 'undefined') {
+          qrBox.innerHTML = '';
+          new window.QRCode(qrBox, {
+            text: fullShareUrl,
+            width: 112,
+            height: 112,
+            colorDark: '#0f172a',
+            colorLight: '#ffffff',
+            correctLevel: window.QRCode.CorrectLevel.L
+          });
         }
       }
 
@@ -1745,11 +1795,30 @@ function doPost(e) {
       }
 
       async function pushStateToCloud(forceOverwrite) {
-        const payloadObj = buildSyncPayloadObject();
-
-        // 1. Google Drive / Google Sheets Web App Sync
+        // 1. Google Drive / Google Sheets Web App Sync (pull latest first so phone & PC merge logs cleanly)
         if (gdriveWebAppUrl) {
           try {
+            if (!forceOverwrite) {
+              const sep = gdriveWebAppUrl.includes('?') ? '&' : '?';
+              const res = await fetch(`${gdriveWebAppUrl}${sep}t=${Date.now()}`, { cache: 'no-store' });
+              if (res.ok) {
+                const remote = await res.json();
+                if (remote && remote.transactionsJson) {
+                  const remoteTxs = JSON.parse(remote.transactionsJson);
+                  const knownIds = new Set(state.transactions.map((t) => t.id));
+                  remoteTxs.forEach((rt) => {
+                    if (rt && rt.id && !knownIds.has(rt.id)) {
+                      state.transactions.push(rt);
+                      knownIds.add(rt.id);
+                    }
+                  });
+                  state.transactions.sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')));
+                  persistStateLocalOnly();
+                }
+              }
+            }
+
+            const payloadObj = buildSyncPayloadObject();
             await fetch(gdriveWebAppUrl, {
               method: 'POST',
               mode: 'no-cors',
@@ -1762,7 +1831,10 @@ function doPost(e) {
           } catch (err) {
             updateCloudSyncBadges(false, 'Drive Sync: Error', `Google Drive write failed: ${err.message || err}`);
           }
+          return;
         }
+
+        const payloadObj = buildSyncPayloadObject();
 
         // 2. Firebase Firestore Sync
         if (cloudUser && cloudDocRef && window.__JLR_CLOUD_SDK__) {
@@ -1790,6 +1862,7 @@ function doPost(e) {
         if (gdriveWebAppUrl && gdriveInput && !gdriveInput.value) {
           gdriveInput.value = gdriveWebAppUrl;
         }
+        renderGdriveShareLinkAndQr(gdriveWebAppUrl);
 
         if (gdriveWebAppUrl) {
           updateCloudSyncBadges(
@@ -4182,6 +4255,16 @@ function doPost(e) {
             codeBox.setSelectionRange(0, 99999);
             document.execCommand('copy');
             showToast('Copied Google Apps Script code to clipboard!', 'success');
+          }
+        });
+
+        onEl('btn-copy-share-url', 'click', () => {
+          const shareBox = document.getElementById('gdrive-share-url-input');
+          if (shareBox) {
+            shareBox.select();
+            shareBox.setSelectionRange(0, 99999);
+            document.execCommand('copy');
+            showToast('Copied auto-connected Phone/Tablet link! Open this link on your phone.', 'success');
           }
         });
 
