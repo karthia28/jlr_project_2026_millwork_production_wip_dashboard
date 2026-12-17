@@ -1,3 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JLR Resources Sdn Bhd — JLR Project 2026: Millwork Production, Timber Inventory &amp; WIP Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .matrix-scroll::-webkit-scrollbar { height: 10px; width: 10px; }
+    .matrix-scroll::-webkit-scrollbar-track { background: #e2e8f0; border-radius: 6px; }
+    .dark .matrix-scroll::-webkit-scrollbar-track { background: #1e293b; }
+    .matrix-scroll::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 6px; }
+    .matrix-scroll::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+    @media (min-width: 768px) {
+      .sticky-col-1 { position: sticky; left: 0px; }
+      .sticky-col-2 {
+        position: sticky;
+        left: var(--sticky-col2-left, 140px);
+        box-shadow: 3px 0 6px -2px rgba(15, 23, 42, 0.16);
+      }
+      .dark .sticky-col-2 { box-shadow: 3px 0 8px -2px rgba(0, 0, 0, 0.65); }
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      #qr-print-area, #qr-print-area * { visibility: visible; }
+      #qr-print-area {
+        position: absolute; left: 0; top: 0; width: 100%;
+        background: #ffffff !important; color: #0f172a !important;
+        padding: 0 !important; margin: 0 !important;
+      }
+      .no-print { display: none !important; }
+      .qr-traveler-card {
+        page-break-inside: avoid; break-inside: avoid;
+        border: 2px solid #0f172a !important;
+        background: #ffffff !important; color: #0f172a !important;
+        margin-bottom: 12px !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-16 md:bottom-4 right-4 z-50 flex flex-col gap-2 max-w-md w-full pointer-events-none px-3 sm:px-0 no-print"></div>
+
+  <!-- Top Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 md:sticky md:top-0 z-30 shadow-md no-print">
+    <div class="max-w-[1800px] mx-auto px-3 sm:px-6 py-2.5 sm:py-3 space-y-2 sm:space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-700 flex flex-col items-center justify-center border border-sky-400/30 shrink-0 shadow">
+            <span class="font-black text-xs sm:text-sm tracking-tight leading-none">JLR</span>
+            <span class="text-[8px] sm:text-[9px] font-mono text-sky-200 tracking-widest mt-0.5">2026</span>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <h1 class="font-extrabold text-xs sm:text-base lg:text-lg tracking-tight leading-snug truncate">
+                JLR Resources — Project 2026
+              </h1>
+              <span class="hidden sm:inline-block text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                MILLWORK WIP &amp; MICRO-STAGE QR
+              </span>
+            </div>
+            <p class="text-[11px] sm:text-xs text-slate-400 truncate">
+              KSN &amp; BIYADHO • Lines L1–L8 • Micro Stages S1–S10 • Rework Loop • Auto Timber Deduction
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="btn-mobile-tools-toggle" class="md:hidden inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-sky-400"></i>
+            <span>Tools</span>
+          </button>
+          <button type="button" id="btn-theme-toggle" title="Toggle Light / Dark Theme" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+            <i data-lucide="moon" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div id="header-admin-tools" class="hidden md:flex items-center gap-2 flex-wrap w-full md:w-auto pt-2 md:pt-0 border-t md:border-t-0 border-slate-800">
+          <button type="button" id="btn-clear-logs" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow transition cursor-pointer">
+            <i data-lucide="eraser" class="w-4 h-4"></i>
+            <span>Clear Logs</span>
+          </button>
+          <button type="button" id="btn-reset-bom" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow transition cursor-pointer">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            <span>Reset 24-Item BOM</span>
+          </button>
+          <button type="button" id="btn-cloud-sync-modal" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 shadow transition cursor-pointer">
+            <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="cloud-sync-label">Cloud Sync: Local</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Compact Touchpad QR Quick-Launch Bar -->
+      <div class="bg-gradient-to-r from-sky-950/95 via-slate-800/95 to-indigo-950/95 border border-sky-500/40 rounded-xl px-2.5 sm:px-3 py-2 flex items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/30 font-extrabold text-[11px] shrink-0">
+            <i data-lucide="tablet-smartphone" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">TOUCHPAD QR RECEIVER</span>
+            <span class="sm:hidden">QR SCAN</span>
+          </span>
+          <span id="global-touchpad-status" class="font-mono text-[11px] text-emerald-300 font-bold truncate">
+            Ready — Select Line &amp; Micro Stage, scan +1 / +5 / +10 PCS QR
+          </span>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <label class="hidden lg:inline-flex items-center gap-1.5 text-[11px] text-slate-300 font-semibold bg-slate-900/80 border border-slate-700 px-2.5 py-1 rounded-lg cursor-pointer select-none">
+            <input type="checkbox" id="touchpad-kiosk-focus" checked class="rounded text-sky-500" />
+            <span>Kiosk Auto-Focus</span>
+          </label>
+          <button type="button" id="btn-global-open-cam" class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-[11px] sm:text-xs shadow cursor-pointer">
+            <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+            <span>Camera Scan</span>
+          </button>
+          <button type="button" id="btn-global-go-entry" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shadow cursor-pointer">
+            <i data-lucide="scan-line" class="w-3.5 h-3.5"></i>
+            <span>Toggle Receiver</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- PC Date / Clock Strip + 8 Navigation Tabs -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/90">
+        <div id="header-pc-date-bar" class="hidden md:flex flex-wrap items-center gap-2 bg-slate-800/90 border border-slate-700/80 rounded-xl px-3 py-1.5 text-xs">
+          <i data-lucide="monitor" class="w-3.5 h-3.5 text-sky-400"></i>
+          <span id="pc-date-readable" class="font-mono font-bold text-white">--</span>
+          <span id="pc-date-iso" class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-900 text-sky-300 border border-slate-700">----/--/--</span>
+          <span class="text-slate-600">|</span>
+          <span id="pc-clock-display" class="font-mono font-extrabold text-emerald-300">--:--:--</span>
+          <input type="date" id="pc-date-override" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-0.5 text-[11px] font-mono text-amber-300" />
+          <button type="button" id="btn-reset-pc-date" class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-sky-600 hover:bg-sky-500 text-white cursor-pointer">Reset</button>
+        </div>
+
+        <nav class="flex items-center gap-1 bg-slate-800/90 p-1 rounded-xl border border-slate-700/80 overflow-x-auto w-full md:w-auto">
+          <button type="button" data-tab="board" class="tab-btn inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer bg-sky-600 text-white shadow">
+            <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i><span>Whiteboard Live WIP</span>
+          </button>
+          <button type="button" data-tab="inventory" class="tab-btn inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer text-amber-300 hover:text-white hover:bg-slate-700/70">
+            <i data-lucide="trees" class="w-3.5 h-3.5"></i><span>Timber Inventory</span>
+          </button>
+          <button type="button" data-tab="projects" class="tab-btn inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70">
+            <i data-lucide="folder-kanban" class="w-3.5 h-3.5"></i><span>Projects &amp; BOM</span>
+          </button>
+          <button type="button" data-tab="entry" class="tab-btn inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70">
+            <i data-lucide="scan-barcode" class="w-3.5 h-3.5"></i><span>Shop-Floor Entry &amp; Log</span>
+          </button>
+          <button type="button" data-tab="kpi" class="tab-btn inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70">
+            <i data-lucide="gauge" class="w-3.5 h-3.5"></i><span>Line KPIs</span>
+          </button>
+          <button type="button" data-tab="completed" class="tab-btn inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i><span>Completed</span>
+          </button>
+          <button type="button" data-tab="issues" class="tab-btn inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70">
+            <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i><span>Issues</span>
+          </button>
+          <button type="button" data-tab="qr" class="tab-btn inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70">
+            <i data-lucide="qr-code" class="w-3.5 h-3.5"></i><span>QR Cards</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-[1800px] w-full mx-auto px-2.5 sm:px-6 pt-3 pb-20 md:pb-6 space-y-3 sm:space-y-4">
+    <!-- Top KPI Cards -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div class="text-[11px] font-bold uppercase text-slate-500">Active BOM Rows</div>
+        <div id="kpi-total-rows" class="text-2xl font-black font-mono mt-1">0</div>
+        <div id="kpi-total-rows-sub" class="text-[11px] text-slate-500 mt-0.5">Active rows</div>
+      </div>
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div class="text-[11px] font-bold uppercase text-slate-500">Active Parent Kits</div>
+        <div id="kpi-parent-kits" class="text-2xl font-black font-mono mt-1 text-sky-600 dark:text-sky-400">0</div>
+        <div id="kpi-parent-kits-sub" class="text-[11px] text-slate-500 mt-0.5">KSN &amp; BIYADHO</div>
+      </div>
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div class="text-[11px] font-bold uppercase text-slate-500">Active Line WIP</div>
+        <div id="kpi-active-wip" class="text-2xl font-black font-mono mt-1 text-amber-600 dark:text-amber-400">0</div>
+        <div class="text-[11px] text-slate-500 mt-0.5">Held across L1–L8</div>
+      </div>
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div class="text-[11px] font-bold uppercase text-slate-500">Buildable Sets</div>
+        <div id="kpi-buildable-sets" class="text-2xl font-black font-mono mt-1 text-emerald-600 dark:text-emerald-400">0</div>
+        <div class="text-[11px] text-slate-500 mt-0.5">Ratio-aware</div>
+      </div>
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-xs cursor-pointer hover:border-amber-400" id="kpi-card-timber">
+        <div class="text-[11px] font-bold uppercase text-slate-500">Timber Stock Bal</div>
+        <div id="kpi-timber-bal" class="text-2xl font-black font-mono mt-1 text-amber-700 dark:text-amber-300">0</div>
+        <div id="kpi-timber-sub" class="text-[11px] text-slate-500 mt-0.5">0 L1 used</div>
+      </div>
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div class="text-[11px] font-bold uppercase text-slate-500">Critical / Overdue</div>
+        <div id="kpi-critical-etd" class="text-2xl font-black font-mono mt-1 text-rose-600 dark:text-rose-400">0</div>
+        <div id="kpi-completed-sub" class="text-[11px] text-slate-500 mt-0.5">0 completed kits</div>
+      </div>
+    </section>
+
+    <!-- TAB 1: WHITEBOARD LIVE WIP -->
+    <section id="tab-panel-board" class="space-y-3">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex flex-wrap items-center gap-2 flex-1">
+          <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
+            <button type="button" id="btn-mode-expand" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white dark:bg-slate-700 shadow-xs cursor-pointer">Expand All</button>
+            <button type="button" id="btn-mode-parent" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer">Parents Only</button>
+          </div>
+          <select id="board-filter-project" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-extrabold"><option value="ALL">All Projects</option></select>
+          <select id="board-filter-area" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold"><option value="ALL">All Areas</option></select>
+          <select id="board-filter-status" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold">
+            <option value="ALL">All Status</option><option value="OVERDUE">OVERDUE</option><option value="DUE TODAY">DUE TODAY</option>
+            <option value="CRITICAL">CRITICAL</option><option value="HIGH">HIGH</option><option value="ON TRACK">ON TRACK</option>
+          </select>
+          <input type="text" id="board-search" placeholder="Search door code, part tag, spec..." class="min-w-[200px] flex-1 sm:flex-initial px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs" />
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+        <div id="board-scroll-container" class="overflow-x-auto matrix-scroll max-h-[72vh]">
+          <table id="board-matrix-table" class="w-full text-left border-collapse text-xs whitespace-nowrap">
+            <thead class="sticky top-0 z-30 bg-slate-900 text-white shadow">
+              <tr>
+                <th class="py-2.5 px-3 sticky-col-1 md:z-40 bg-slate-900 border-r border-slate-700">Project / Area</th>
+                <th class="py-2.5 px-3 sticky-col-2 md:z-40 bg-slate-900 border-r border-slate-700">Door Code &amp; Part Tag</th>
+                <th class="py-2.5 px-3 border-r border-slate-700">Level &amp; Spec</th>
+                <th class="py-2.5 px-2.5 border-r border-slate-700">ETD Priority</th>
+                <th class="py-2.5 px-2.5 border-r border-slate-700">Drw / ETD</th>
+                <th class="py-2.5 px-2.5 border-r border-slate-700">Routing</th>
+                <th class="py-2.5 px-2 text-right border-r border-slate-700">Target</th>
+                <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-slate-800">L1<br><span class="text-[9px] font-normal text-slate-400">Rough Mill</span></th>
+                <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-slate-800">L2<br><span class="text-[9px] font-normal text-slate-400">Moulder</span></th>
+                <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-slate-800">L3<br><span class="text-[9px] font-normal text-slate-400">Sanding</span></th>
+                <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-slate-800">L4<br><span class="text-[9px] font-normal text-slate-400">Lamination</span></th>
+                <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-slate-800">L5<br><span class="text-[9px] font-normal text-slate-400">Boring</span></th>
+                <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-slate-800">L6<br><span class="text-[9px] font-normal text-slate-400">Polishing</span></th>
+                <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-slate-800">L7<br><span class="text-[9px] font-normal text-slate-400">QC</span></th>
+                <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-slate-800">L8<br><span class="text-[9px] font-normal text-slate-400">Packing</span></th>
+                <th class="py-2.5 px-3 border-r border-slate-700">Done / Target</th>
+                <th class="py-2.5 px-2 text-center bg-slate-900">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="board-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: TIMBER INVENTORY -->
+    <section id="tab-panel-inventory" class="hidden space-y-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-black">Timber &amp; Raw Material Inventory Database</h2>
+          <p class="text-xs text-slate-500">Auto-deducts on <strong>L1 Rough Mill (IN)</strong> and syncs live to Google Sheets.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <label class="inline-flex items-center gap-2 bg-slate-100 dark:bg-slate-800 px-3 py-2 rounded-xl cursor-pointer">
+            <input type="checkbox" id="inv-auto-deduct-toggle" checked class="rounded text-emerald-600" />
+            <span class="font-bold">Auto-Minus on L1 IN</span>
+          </label>
+          <button type="button" id="btn-export-inv-xlsx" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">Export Excel</button>
+          <button type="button" id="btn-reset-default-inv" class="px-3 py-2 rounded-xl bg-slate-800 text-white font-bold cursor-pointer">Reset Default</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 border border-slate-200 dark:border-slate-800"><div class="text-[11px] font-bold text-slate-500">SKUs</div><div id="inv-stat-skus" class="text-xl font-black font-mono">0</div></div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 border border-slate-200 dark:border-slate-800"><div class="text-[11px] font-bold text-slate-500">In Stock Total</div><div id="inv-stat-received" class="text-xl font-black font-mono text-sky-600">0</div></div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 border border-slate-200 dark:border-slate-800"><div class="text-[11px] font-bold text-slate-500">L1 Deducted</div><div id="inv-stat-used" class="text-xl font-black font-mono text-rose-600">0</div></div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 border border-slate-200 dark:border-slate-800"><div class="text-[11px] font-bold text-slate-500">@ FJ Vendor</div><div id="inv-stat-outsource" class="text-xl font-black font-mono text-indigo-600">0</div></div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 border border-slate-200 dark:border-slate-800"><div class="text-[11px] font-bold text-slate-500">Low Alerts</div><div id="inv-stat-low" class="text-xl font-black font-mono text-amber-600">0</div></div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-4 space-y-4">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-2.5 text-xs">
+            <h3 class="font-extrabold">Stock IN / Offcut &amp; FJ Outsource</h3>
+            <form id="inv-movement-form" class="space-y-2">
+              <select id="inv-mov-sku" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-mono font-bold"></select>
+              <div class="grid grid-cols-2 gap-2">
+                <select id="inv-mov-type" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-2 py-2 font-bold">
+                  <option value="RESTOCK">+ RESTOCK</option><option value="OFFCUT_COLLECT">+ OFFCUTS</option>
+                  <option value="FJ_OUTSOURCE_SENT">→ SENT TO FJ</option><option value="FJ_RETURNED">← FJ RETURN</option><option value="ISSUE">- ISSUE</option>
+                </select>
+                <input type="number" id="inv-mov-qty" min="1" required placeholder="Qty" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-mono font-black" />
+              </div>
+              <div id="inv-fj-target-wrapper" class="hidden"><select id="inv-mov-target-sku" class="w-full bg-indigo-50 dark:bg-indigo-950 border border-indigo-300 rounded-xl px-3 py-2 font-mono font-bold"></select></div>
+              <input type="text" id="inv-mov-note" placeholder="DO / Vendor Note" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2" />
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold cursor-pointer">Post Movement</button>
+            </form>
+          </div>
+        </div>
+        <div class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 overflow-x-auto">
+          <input type="text" id="inv-search-input" placeholder="Search timber..." class="mb-3 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs" />
+          <table class="w-full text-left border-collapse text-xs">
+            <thead><tr class="bg-slate-900 text-white text-[10px] uppercase"><th class="py-2 px-3">Code</th><th class="py-2 px-3">Size</th><th class="py-2 px-2 text-right">Open</th><th class="py-2 px-2 text-right">In/FJ</th><th class="py-2 px-2 text-right">@FJ</th><th class="py-2 px-2 text-right">L1 Used</th><th class="py-2 px-2 text-right">Out</th><th class="py-2 px-3 text-right">Bal</th><th class="py-2 px-2 text-center">Status</th></tr></thead>
+            <tbody id="inv-stock-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PROJECTS & MASTER BOM -->
+    <section id="tab-panel-projects" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-3 text-xs">
+          <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
+            <h2 id="kit-form-title" class="text-base font-extrabold">Add / Edit Door Kit &amp; Child Parts</h2>
+            <button type="button" id="btn-cancel-kit-edit" class="hidden px-2 py-1 rounded bg-slate-200 dark:bg-slate-700 font-bold cursor-pointer">Cancel</button>
+          </div>
+          <form id="kit-editor-form" class="space-y-2.5">
+            <div class="grid grid-cols-3 gap-2">
+              <input type="text" id="kit-project" required placeholder="KSN" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-2 font-bold uppercase" />
+              <input type="text" id="kit-door-code" required placeholder="KSN-17" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-2 font-mono font-bold uppercase" />
+              <input type="text" id="kit-area" required placeholder="Area" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-2 font-bold" />
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <select id="kit-drw" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-2 font-bold"><option>Approved</option><option>Pending</option><option>Revised</option></select>
+              <input type="date" id="kit-etd" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-2 font-mono" />
+              <input type="date" id="kit-eta" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-2 font-mono" />
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <input type="text" id="kit-parent-tag" required placeholder="Parent Tag" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-2 font-mono font-bold uppercase" />
+              <input type="number" id="kit-parent-qty" min="1" required value="20" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-2 font-mono font-bold" />
+              <input type="text" id="kit-parent-routing" required value="L5>L6>L7>L8" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-2 font-mono font-bold uppercase" />
+            </div>
+            <input type="text" id="kit-parent-desc" required placeholder="Door (60 x 1100 x 2400)" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-2" />
+            <div class="flex items-center justify-between pt-1">
+              <span class="font-bold uppercase text-indigo-600">Child Parts</span>
+              <button type="button" id="btn-add-child-row" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-bold cursor-pointer">+ Add Child</button>
+            </div>
+            <div id="kit-children-container" class="space-y-2"></div>
+            <button type="submit" id="btn-save-kit" class="w-full py-2.5 rounded-xl bg-sky-600 text-white font-extrabold cursor-pointer">Save Door Kit to Master BOM</button>
+          </form>
+        </div>
+        <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-extrabold">Projects &amp; Door Kits Directory</h2>
+            <input type="text" id="proj-dir-search" placeholder="Search door..." class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs" />
+          </div>
+          <div id="projects-kit-list" class="space-y-2 max-h-[540px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SHOP-FLOOR ENTRY & LOG (WITH MICRO-STAGES + REWORK) -->
+    <section id="tab-panel-entry" class="hidden space-y-4">
+      <div id="touchpad-receiver-panel" class="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 border-2 border-sky-500/60 shadow-lg space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-black">Touchpad Batch-QR Receiver (+1 / +5 / +10 PCS)</h2>
+            <p class="text-xs text-slate-300">Select Line, Micro Stage, and Action — scan any QR to post immediately.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="inline-flex items-center gap-2 bg-slate-800 border border-slate-700 px-3 py-2 rounded-xl cursor-pointer">
+              <input type="checkbox" id="qr-auto-submit-toggle" checked class="rounded text-emerald-500" />
+              <span class="text-xs font-extrabold text-emerald-300">Auto-Post</span>
+            </label>
+            <button type="button" id="btn-start-touchpad-cam" class="px-3 py-2 rounded-xl bg-sky-600 text-white text-xs font-extrabold cursor-pointer">Start Camera</button>
+            <button type="button" id="btn-stop-touchpad-cam" class="hidden px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold cursor-pointer">Stop Camera</button>
+          </div>
+        </div>
+
+        <div id="touchpad-cam-wrapper" class="hidden rounded-2xl bg-slate-950 border border-slate-700 p-3">
+          <div id="touchpad-cam-status" class="text-xs font-mono text-sky-300 mb-2">Camera Ready</div>
+          <div id="touchpad-qr-reader" class="max-w-sm mx-auto rounded-xl overflow-hidden bg-black"></div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+          <div class="lg:col-span-4 space-y-1.5">
+            <div class="text-[11px] font-bold uppercase text-slate-400">1. Station Line</div>
+            <div class="flex flex-wrap gap-1" id="touch-station-lines">
+              <button type="button" data-station-line="AUTO" class="station-line-btn px-2.5 py-2 rounded-xl text-xs font-black bg-emerald-600 border border-emerald-400 text-white cursor-pointer">AUTO</button>
+              <button type="button" data-station-line="L1" class="station-line-btn px-2.5 py-2 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 cursor-pointer">L1</button>
+              <button type="button" data-station-line="L2" class="station-line-btn px-2.5 py-2 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 cursor-pointer">L2</button>
+              <button type="button" data-station-line="L3" class="station-line-btn px-2.5 py-2 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 cursor-pointer">L3</button>
+              <button type="button" data-station-line="L4" class="station-line-btn px-2.5 py-2 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 cursor-pointer">L4</button>
+              <button type="button" data-station-line="L5" class="station-line-btn px-2.5 py-2 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 cursor-pointer">L5</button>
+              <button type="button" data-station-line="L6" class="station-line-btn px-2.5 py-2 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 cursor-pointer">L6</button>
+              <button type="button" data-station-line="L7" class="station-line-btn px-2.5 py-2 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 cursor-pointer">L7</button>
+              <button type="button" data-station-line="L8" class="station-line-btn px-2.5 py-2 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 cursor-pointer">L8</button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-3 space-y-1.5">
+            <div class="text-[11px] font-bold uppercase text-slate-400">2. Operator</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-op-name="Supervisor" class="op-chip-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-sky-600 border border-sky-400 text-white cursor-pointer">Supervisor</button>
+              <button type="button" data-op-name="L1-L4 Mill Op" class="op-chip-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 cursor-pointer">L1–L4</button>
+              <button type="button" data-op-name="L5-L8 Finish Op" class="op-chip-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 cursor-pointer">L5–L8</button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 space-y-1.5">
+            <div class="text-[11px] font-bold uppercase text-slate-400">3. Action (Normal / Rework Loop)</div>
+            <div class="grid grid-cols-5 gap-1.5">
+              <button type="button" data-dir="IN" data-kiosk-dir="true" class="entry-dir-btn py-2.5 rounded-xl text-[11px] font-black border-2 border-sky-500 bg-sky-600 text-white cursor-pointer">IN</button>
+              <button type="button" data-dir="OUT" data-kiosk-dir="true" class="entry-dir-btn py-2.5 rounded-xl text-[11px] font-black border-2 border-slate-700 bg-slate-800 cursor-pointer">OUT</button>
+              <button type="button" data-dir="SCRAP" data-kiosk-dir="true" class="entry-dir-btn py-2.5 rounded-xl text-[11px] font-black border-2 border-slate-700 bg-slate-800 cursor-pointer">SCRAP</button>
+              <button type="button" data-dir="RWK_IN" data-kiosk-dir="true" class="entry-dir-btn py-2.5 rounded-xl text-[11px] font-black border-2 border-slate-700 bg-slate-800 text-amber-300 cursor-pointer">RWK IN</button>
+              <button type="button" data-dir="RWK_OUT" data-kiosk-dir="true" class="entry-dir-btn py-2.5 rounded-xl text-[11px] font-black border-2 border-slate-700 bg-slate-800 text-indigo-300 cursor-pointer">RWK OUT</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Micro-Stage Selector Strip -->
+        <div class="pt-2 border-t border-slate-800 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">4. Micro Stage (Synced with Active Line)</span>
+            <span id="active-stage-badge" class="font-mono text-[10px] font-extrabold text-amber-300">L1-S1 · Timber selection (IN)</span>
+          </div>
+          <div id="touch-micro-stages" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-center bg-slate-950/90 p-3 rounded-xl border border-slate-800">
+          <input type="text" id="touchpad-qr-wedge-input" autocomplete="off" placeholder="Touchpad Batch-QR Scanner Input (press Enter)..." class="lg:col-span-6 px-3 py-2.5 rounded-xl bg-slate-900 border border-sky-500/50 text-xs font-mono text-white" />
+          <div class="lg:col-span-6 flex flex-wrap justify-end gap-2">
+            <button type="button" data-sim-qty="1" class="btn-sim-qty-qr px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">Scan +1</button>
+            <button type="button" data-sim-qty="5" class="btn-sim-qty-qr px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">Scan +5</button>
+            <button type="button" data-sim-qty="10" class="btn-sim-qty-qr px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">Scan +10</button>
+          </div>
+        </div>
+
+        <div id="qr-single-badge" class="p-3 rounded-xl bg-slate-800/80 border border-slate-700 flex flex-wrap justify-between gap-2 text-xs">
+          <span id="qr-single-text" class="font-mono text-slate-300">Waiting for +1 / +5 / +10 PCS QR scan...</span>
+          <span id="qr-single-meta" class="font-mono text-[11px] text-slate-400"></span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-6 bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-3 text-xs">
+          <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
+            <h2 class="text-base font-extrabold">Shop-Floor Movement Entry</h2>
+          </div>
+          <form id="entry-form" class="space-y-3">
+            <div class="grid grid-cols-2 gap-2">
+              <select id="entry-project" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-extrabold"><option value="ALL">All Projects</option><option value="KSN">KSN</option><option value="BIYADHO">BIYADHO</option></select>
+              <select id="entry-door" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-mono font-extrabold"></select>
+            </div>
+            <select id="entry-part" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-mono font-bold"></select>
+            <div id="entry-line-buttons" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5"></div>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="number" id="entry-qty" min="1" required placeholder="Qty" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-mono font-black" />
+              <input type="text" id="entry-operator" required value="Supervisor" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-bold" />
+            </div>
+            <input type="text" id="entry-remarks" placeholder="Remarks..." class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2" />
+            <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 text-white font-extrabold cursor-pointer">Commit Movement</button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-6 bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
+            <div class="flex items-center gap-2"><h2 class="text-base font-extrabold">Movement Log</h2><span id="log-count-pill" class="px-2 py-0.5 rounded-full bg-sky-600 text-white font-mono text-xs font-black">0</span></div>
+            <input type="text" id="log-filter-input" placeholder="Filter tag, stage, line..." class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs" />
+          </div>
+          <div id="log-list-container" class="space-y-2 max-h-[520px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: LINE KPIs -->
+    <section id="tab-panel-kpi" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+      <div class="flex justify-between items-center mb-3"><h2 class="text-base font-extrabold">Line KPIs (L1–L8)</h2><input type="date" id="kpi-date-input" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs font-mono" /></div>
+      <div class="overflow-x-auto"><table class="w-full text-left border-collapse text-xs"><thead><tr class="bg-slate-900 text-white uppercase text-[11px]"><th class="py-2.5 px-3">Line</th><th class="py-2.5 px-3">Name</th><th class="py-2.5 px-3 text-right">IN</th><th class="py-2.5 px-3 text-right">OUT</th><th class="py-2.5 px-3 text-right">Scrap</th><th class="py-2.5 px-3 text-right">WIP</th><th class="py-2.5 px-3 text-center">CONWIP</th><th class="py-2.5 px-3">Status</th></tr></thead><tbody id="kpi-line-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody></table></div>
+    </section>
+
+    <!-- TAB 6: COMPLETED -->
+    <section id="tab-panel-completed" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+      <div class="flex justify-between items-center mb-3"><h2 class="text-base font-extrabold">Completed &amp; Delivered Archive</h2><input type="text" id="completed-search" placeholder="Search..." class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs" /></div>
+      <div class="overflow-x-auto"><table class="w-full text-left border-collapse text-xs"><thead><tr class="bg-slate-900 text-white uppercase text-[11px]"><th class="py-2.5 px-3">Project</th><th class="py-2.5 px-3">Part Tag</th><th class="py-2.5 px-3">Spec</th><th class="py-2.5 px-3 text-right">Qty</th><th class="py-2.5 px-3">Delivered</th><th class="py-2.5 px-3 text-center">Action</th></tr></thead><tbody id="completed-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody></table></div>
+    </section>
+
+    <!-- TAB 7: ISSUES -->
+    <section id="tab-panel-issues" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+      <div class="flex justify-between items-center mb-3"><h2 class="text-base font-extrabold">Production Issues &amp; Solutions</h2><button type="button" id="btn-open-issue-modal" class="px-3 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold cursor-pointer">+ Add Issue</button></div>
+      <div class="overflow-x-auto"><table class="w-full text-left border-collapse text-xs"><thead><tr class="bg-slate-900 text-white uppercase text-[11px]"><th class="py-2.5 px-3">#</th><th class="py-2.5 px-3">Project</th><th class="py-2.5 px-3">Door</th><th class="py-2.5 px-3">Line</th><th class="py-2.5 px-3">Issue</th><th class="py-2.5 px-3">Solution</th><th class="py-2.5 px-3">Status</th></tr></thead><tbody id="issues-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody></table></div>
+    </section>
+
+    <!-- TAB 8: QR CARDS -->
+    <section id="tab-panel-qr" class="hidden space-y-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-3 no-print">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <div>
+            <h2 class="text-base font-extrabold">Batch-QR Routing Traveler Cards (+1 / +5 / +10 PCS)</h2>
+            <p class="text-xs text-slate-500">Select doors to generate and print QR traveler cards.</p>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <button type="button" id="btn-print-qr" class="px-3.5 py-2 rounded-xl bg-sky-600 text-white font-extrabold cursor-pointer">Print Cards</button>
+            <button type="button" id="btn-export-xlsx" class="px-3 py-2 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">Export XLSX</button>
+            <label class="px-3 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">Import BOM<input type="file" id="import-file-input" accept=".xlsx,.xls,.csv" class="hidden" /></label>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs pt-2 border-t border-slate-200 dark:border-slate-800">
+          <select id="qr-project-filter" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 font-bold"><option value="ALL">All Projects</option><option value="KSN">KSN</option><option value="BIYADHO">BIYADHO</option></select>
+          <select id="qr-mode-select" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 font-bold"><option value="KIT">Door Kit Traveler (Parent QR)</option><option value="PART">Individual Part Tag Cards</option></select>
+          <button type="button" id="btn-qr-select-all" class="px-2.5 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 font-bold cursor-pointer">Select All</button>
+          <button type="button" id="btn-qr-clear-all" class="px-2.5 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 font-bold cursor-pointer">Clear</button>
+          <div id="qr-door-selector" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+      <div id="qr-print-area" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+  </main>
+
+  <!-- Cloud Sync Modal -->
+  <div id="cloud-sync-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 no-print">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="bg-slate-900 text-white px-4 py-3 flex justify-between items-center"><h3 class="text-sm font-extrabold">Google Drive / Sheets Live Sync</h3><button type="button" id="btn-close-cloud-modal" class="px-2 py-1 rounded bg-slate-800 cursor-pointer">×</button></div>
+      <div class="p-4 space-y-3 text-xs">
+        <div id="cloud-sync-status-banner" class="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 font-semibold">Local Mode</div>
+        <input type="url" id="cloud-gdrive-url-input" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-mono text-[11px]" />
+        <div class="flex justify-end gap-2">
+          <button type="button" id="btn-disconnect-cloud" class="px-3 py-2 rounded-xl bg-rose-100 text-rose-700 font-bold cursor-pointer">Disconnect</button>
+          <button type="button" id="btn-save-cloud-config" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-extrabold cursor-pointer">Connect &amp; Sync</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Log Modal -->
+  <div id="quick-log-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 no-print">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="bg-slate-900 text-white px-4 py-3 flex justify-between"><h3 class="text-sm font-extrabold">Quick Movement</h3><button type="button" id="btn-close-ql" class="cursor-pointer">×</button></div>
+      <form id="quick-log-form" class="p-4 space-y-3 text-xs">
+        <select id="ql-part" class="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl px-3 py-2 font-mono font-bold"></select>
+        <div class="grid grid-cols-2 gap-2">
+          <select id="ql-line" class="bg-slate-50 dark:bg-slate-800 border rounded-xl px-3 py-2 font-bold"></select>
+          <select id="ql-dir" class="bg-slate-50 dark:bg-slate-800 border rounded-xl px-3 py-2 font-extrabold"><option value="IN">IN</option><option value="OUT">OUT</option><option value="SCRAP">SCRAP</option><option value="RWK_IN">RWK_IN</option><option value="RWK_OUT">RWK_OUT</option></select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <input type="number" id="ql-qty" min="1" required class="bg-slate-50 dark:bg-slate-800 border rounded-xl px-3 py-2 font-mono font-black" />
+          <input type="text" id="ql-operator" required value="Supervisor" class="bg-slate-50 dark:bg-slate-800 border rounded-xl px-3 py-2 font-bold" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-600 text-white font-extrabold cursor-pointer">Save</button>
+      </form>
+    </div>
+  </div>
+
   <script>
   (function () {
     'use strict';
@@ -280,7 +844,6 @@
         remarks: (remarks || '').trim()
       });
 
-      // Auto-deduct timber stock on L1 Rough Mill IN
       const autoDeduct = document.getElementById('inv-auto-deduct-toggle')?.checked;
       if (autoDeduct && lineId === 'L1' && direction === 'IN') {
         const sku = findMatchingTimberSku(part.part_desc);
@@ -302,7 +865,6 @@
       showToast(`Logged ${cleanQty} ${direction} @ ${lineId} (${activeStage.code})`, 'success');
     }
 
-    // ---- CAMERA & QR PARSER ----
     function processQrText(rawText) {
       const text = String(rawText || '').trim();
       if (!text) return;
@@ -384,7 +946,7 @@
       } catch (err) {
         const msg = err?.message || String(err);
         if (statusEl) statusEl.textContent = `Camera error: ${msg}`;
-        showToast('Camera could not start (use HTTPS or localhost and allow permission)', 'error');
+        showToast('Camera could not start — allow camera permission on HTTPS', 'error');
       }
     }
 
@@ -398,7 +960,6 @@
       document.getElementById('btn-stop-touchpad-cam')?.classList.add('hidden');
     }
 
-    // ---- RENDERERS FOR ALL 8 TABS ----
     function renderMicroStageChips() {
       const wrap = document.getElementById('touch-micro-stages');
       const badge = document.getElementById('active-stage-badge');
@@ -896,3 +1457,5 @@
     });
   })();
   </script>
+</body>
+</html>
