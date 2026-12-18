@@ -1004,24 +1004,22 @@
 
       try {
         if (!html5QrScanner) html5QrScanner = new Html5Qrcode('touchpad-qr-reader');
-        if (statusEl) statusEl.textContent = 'Checking available cameras...';
+        if (statusEl) statusEl.textContent = 'Starting rear camera...';
 
-        const devices = await Html5Qrcode.getCameras();
-        if (!devices || devices.length === 0) {
-          if (statusEl) statusEl.textContent = 'No camera detected on this PC. Use a phone/tablet or the USB QR scanner box below.';
-          return showToast('No camera found on this device', 'warning');
+        const config = { fps: 10, qrbox: { width: 220, height: 220 } };
+        const onScan = decodedText => processQrText(decodedText);
+
+        try {
+          // Best for Android / iPhone (prompts permission directly & opens rear camera)
+          await html5QrScanner.start({ facingMode: 'environment' }, config, onScan, () => {});
+        } catch (firstErr) {
+          // Fallback for Desktop PCs / USB webcams without a rear camera
+          const devices = await Html5Qrcode.getCameras();
+          if (!devices || devices.length === 0) throw firstErr;
+          const rearCam = devices.find(d => /back|rear|environment/i.test(d.label));
+          await html5QrScanner.start(rearCam ? rearCam.id : devices[0].id, config, onScan, () => {});
         }
 
-        const rearCam = devices.find(d => /back|rear|environment/i.test(d.label));
-        const cameraId = rearCam ? rearCam.id : devices[0].id;
-
-        if (statusEl) statusEl.textContent = `Starting camera: ${rearCam ? rearCam.label : devices[0].label}...`;
-        await html5QrScanner.start(
-          cameraId,
-          { fps: 10, qrbox: { width: 220, height: 220 } },
-          decodedText => processQrText(decodedText),
-          () => {}
-        );
         isCamRunning = true;
         btnStart?.classList.add('hidden');
         btnStop?.classList.remove('hidden');
@@ -1029,7 +1027,7 @@
       } catch (err) {
         const msg = err?.message || String(err);
         if (statusEl) statusEl.textContent = `Camera error: ${msg}`;
-        showToast(msg.includes('NotAllowedError') ? 'Camera permission blocked in browser settings' : 'Camera could not start on this device', 'error');
+        showToast(msg.includes('NotAllowedError') ? 'Camera permission blocked in browser settings' : `Camera error: ${msg}`, 'error');
       }
     }
 
@@ -1196,11 +1194,42 @@
           <div><div class="font-black font-mono">${escapeHtml(p.door_code)} <span class="text-sky-600">${escapeHtml(p.project)}</span></div>
             <div class="text-slate-500">${escapeHtml(p.area)} • ${escapeHtml(p.part_desc)} • Qty ${p.target_qty} • ${kids.length} child parts</div></div>
           <div class="flex gap-1.5">
+            <button type="button" data-edit-kit="${escapeAttr(p.door_code)}" class="btn-edit-kit px-2.5 py-1 rounded bg-sky-600 text-white font-bold cursor-pointer">Edit</button>
             <button type="button" data-arch="${escapeAttr(p.door_code)}" class="btn-arch-kit px-2.5 py-1 rounded bg-emerald-600 text-white font-bold cursor-pointer">${p.archive_status ? 'Restore' : 'Complete'}</button>
             <button type="button" data-del-kit="${escapeAttr(p.door_code)}" class="btn-del-kit px-2.5 py-1 rounded bg-rose-100 text-rose-700 font-bold cursor-pointer">Delete</button>
           </div>
         </div>`;
       }).join('');
+
+      wrap.querySelectorAll('.btn-edit-kit').forEach(b => b.addEventListener('click', () => {
+        const dc = b.getAttribute('data-edit-kit');
+        const parent = state.bom.find(r => r.door_code === dc && r.level === 'Parent');
+        if (!parent) return;
+        const kids = state.bom.filter(r => r.door_code === dc && r.level === 'Child');
+
+        document.getElementById('kit-form-title').textContent = `Editing Door Kit: ${parent.door_code}`;
+        document.getElementById('btn-cancel-kit-edit')?.classList.remove('hidden');
+        document.getElementById('kit-project').value = parent.project || '';
+        document.getElementById('kit-door-code').value = parent.door_code || '';
+        document.getElementById('kit-area').value = parent.area || '';
+        document.getElementById('kit-drw').value = parent.drw || 'Approved';
+        document.getElementById('kit-etd').value = parent.etd || '';
+        document.getElementById('kit-eta').value = parent.eta || '';
+        document.getElementById('kit-parent-tag').value = parent.part_tag || '';
+        document.getElementById('kit-parent-qty').value = parent.target_qty || 1;
+        document.getElementById('kit-parent-routing').value = parent.routing_path || 'L5>L6>L7>L8';
+        document.getElementById('kit-parent-desc').value = parent.part_desc || '';
+
+        const chWrap = document.getElementById('kit-children-container');
+        if (chWrap) {
+          chWrap.innerHTML = '';
+          if (kids.length) kids.forEach(k => addChildInputRow(k));
+          else addChildInputRow();
+        }
+        document.getElementById('kit-editor-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        showToast(`Loaded ${parent.door_code} for editing`, 'info');
+      }));
+
       wrap.querySelectorAll('.btn-arch-kit').forEach(b => b.addEventListener('click', () => {
         const dc = b.getAttribute('data-arch');
         state.bom.forEach(r => { if (r.door_code === dc) r.archive_status = r.archive_status ? '' : formatLocalIsoDate(new Date()); });
@@ -1439,6 +1468,13 @@
 
       // Projects & BOM editor
       document.getElementById('btn-add-child-row')?.addEventListener('click', () => addChildInputRow());
+      document.getElementById('btn-cancel-kit-edit')?.addEventListener('click', () => {
+        document.getElementById('kit-editor-form')?.reset();
+        document.getElementById('kit-form-title').textContent = 'Add / Edit Door Kit & Child Parts';
+        document.getElementById('btn-cancel-kit-edit')?.classList.add('hidden');
+        const chWrap = document.getElementById('kit-children-container');
+        if (chWrap) { chWrap.innerHTML = ''; addChildInputRow(); }
+      });
       document.getElementById('proj-dir-search')?.addEventListener('input', renderProjectsDirectory);
       document.getElementById('kit-editor-form')?.addEventListener('submit', e => {
         e.preventDefault();
@@ -1461,6 +1497,8 @@
           state.bom.push({ project: p, area, door_code: dc, part_tag: ct, level: 'Child', part_desc: row.querySelector('.ch-desc').value.trim(), routing_path: row.querySelector('.ch-route').value.trim().toUpperCase(), target_qty: cq, ratio: Math.max(1, Math.round(cq / pq)), drw, etd, eta, archive_status: '' });
         });
         persist(); refreshAll();
+        document.getElementById('kit-form-title').textContent = 'Add / Edit Door Kit & Child Parts';
+        document.getElementById('btn-cancel-kit-edit')?.classList.add('hidden');
         showToast(`Saved Door Kit ${dc}`, 'success');
       });
 
