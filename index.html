@@ -742,6 +742,78 @@
       }).catch(() => {});
     }
 
+    async function pullCloud() {
+      if (!gdriveWebAppUrl) return;
+      try {
+        const res = await fetch(gdriveWebAppUrl + '?t=' + Date.now());
+        if (!res.ok) return;
+        const data = await res.json();
+
+        // 1. Merge deleted IDs (tombstones) so undone scans stay deleted everywhere
+        const remoteDeleted = data.deletedTxIdsJson ? JSON.parse(data.deletedTxIdsJson) : [];
+        const deletedSet = new Set([...(state.deletedTxIds || []), ...(Array.isArray(remoteDeleted) ? remoteDeleted : [])]);
+        state.deletedTxIds = [...deletedSet];
+
+        let changed = false;
+        let localHasNewer = false;
+
+        // 2. Merge transactions by unique tx.id
+        if (data.transactionsJson) {
+          const remoteTx = JSON.parse(data.transactionsJson);
+          if (Array.isArray(remoteTx)) {
+            const txMap = new Map();
+            remoteTx.forEach(tx => {
+              if (tx && tx.id && !deletedSet.has(tx.id)) txMap.set(tx.id, tx);
+            });
+            const remoteIds = new Set(remoteTx.map(tx => tx && tx.id));
+            state.transactions.forEach(tx => {
+              if (tx && tx.id && !deletedSet.has(tx.id)) {
+                if (!remoteIds.has(tx.id)) localHasNewer = true;
+                txMap.set(tx.id, tx);
+              }
+            });
+            const mergedTx = [...txMap.values()].sort((a, b) =>
+              String(b.timestamp || '').localeCompare(String(a.timestamp || ''))
+            );
+            if (mergedTx.length !== state.transactions.length || mergedTx.some((t, i) => t.id !== state.transactions[i]?.id)) {
+              state.transactions = mergedTx;
+              changed = true;
+            }
+          }
+        }
+
+        // 3. Merge timber inventory movements by unique id
+        if (data.inventoryMovementsJson) {
+          const remoteInvMov = JSON.parse(data.inventoryMovementsJson);
+          if (Array.isArray(remoteInvMov)) {
+            const movMap = new Map();
+            remoteInvMov.forEach(m => {
+              if (m && m.id && (!m.refTxId || !deletedSet.has(m.refTxId))) movMap.set(m.id, m);
+            });
+            state.inventoryMovements.forEach(m => {
+              if (m && m.id && (!m.refTxId || !deletedSet.has(m.refTxId))) movMap.set(m.id, m);
+            });
+            const mergedMov = [...movMap.values()].sort((a, b) =>
+              String(b.timestamp || '').localeCompare(String(a.timestamp || ''))
+            );
+            if (mergedMov.length !== state.inventoryMovements.length) {
+              state.inventoryMovements = mergedMov;
+              changed = true;
+            }
+          }
+        }
+
+        if (changed) {
+          saveLocal();
+          refreshAll();
+          showToast('Merged latest phone & PC scans', 'success');
+        }
+        if (localHasNewer) {
+          pushCloud();
+        }
+      } catch (_e) {}
+    }
+
     function persist() { saveLocal(); pushCloud(); }
 
     function loadState() {
@@ -932,9 +1004,20 @@
 
       try {
         if (!html5QrScanner) html5QrScanner = new Html5Qrcode('touchpad-qr-reader');
-        if (statusEl) statusEl.textContent = 'Requesting rear camera...';
+        if (statusEl) statusEl.textContent = 'Checking available cameras...';
+
+        const devices = await Html5Qrcode.getCameras();
+        if (!devices || devices.length === 0) {
+          if (statusEl) statusEl.textContent = 'No camera detected on this PC. Use a phone/tablet or the USB QR scanner box below.';
+          return showToast('No camera found on this device', 'warning');
+        }
+
+        const rearCam = devices.find(d => /back|rear|environment/i.test(d.label));
+        const cameraId = rearCam ? rearCam.id : devices[0].id;
+
+        if (statusEl) statusEl.textContent = `Starting camera: ${rearCam ? rearCam.label : devices[0].label}...`;
         await html5QrScanner.start(
-          { facingMode: 'environment' },
+          cameraId,
           { fps: 10, qrbox: { width: 220, height: 220 } },
           decodedText => processQrText(decodedText),
           () => {}
@@ -946,7 +1029,7 @@
       } catch (err) {
         const msg = err?.message || String(err);
         if (statusEl) statusEl.textContent = `Camera error: ${msg}`;
-        showToast('Camera could not start — allow camera permission on HTTPS', 'error');
+        showToast(msg.includes('NotAllowedError') ? 'Camera permission blocked in browser settings' : 'Camera could not start on this device', 'error');
       }
     }
 
@@ -1214,6 +1297,7 @@
       </div>`).join('');
       document.querySelectorAll('.del-tx').forEach(b => b.addEventListener('click', () => {
         const id = b.getAttribute('data-del');
+        if (!state.deletedTxIds.includes(id)) state.deletedTxIds.push(id);
         state.transactions = state.transactions.filter(t => t.id !== id);
         state.inventoryMovements = state.inventoryMovements.filter(m => m.refTxId !== id);
         persist(); refreshAll();
@@ -1292,9 +1376,24 @@
       document.getElementById('btn-close-cloud-modal').addEventListener('click', () => document.getElementById('cloud-sync-modal').classList.add('hidden'));
       document.getElementById('btn-save-cloud-config').addEventListener('click', () => {
         const u = document.getElementById('cloud-gdrive-url-input').value.trim();
-        if (u.startsWith('https://script.google.com/')) { gdriveWebAppUrl = u; localStorage.setItem(GDRIVE_URL_KEY, u); pushCloud(); showToast('Connected Google Sheet Sync', 'success'); document.getElementById('cloud-sync-modal').classList.add('hidden'); }
+        if (u.startsWith('https://script.google.com/')) {
+          gdriveWebAppUrl = u;
+          localStorage.setItem(GDRIVE_URL_KEY, u);
+          document.getElementById('cloud-sync-dot').className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+          document.getElementById('cloud-sync-label').textContent = 'Google Drive: LIVE';
+          pullCloud();
+          pushCloud();
+          showToast('Connected Google Sheet Sync', 'success');
+          document.getElementById('cloud-sync-modal').classList.add('hidden');
+        }
       });
-      document.getElementById('btn-disconnect-cloud').addEventListener('click', () => { gdriveWebAppUrl = ''; localStorage.removeItem(GDRIVE_URL_KEY); showToast('Disconnected', 'info'); });
+      document.getElementById('btn-disconnect-cloud').addEventListener('click', () => {
+        gdriveWebAppUrl = '';
+        localStorage.removeItem(GDRIVE_URL_KEY);
+        document.getElementById('cloud-sync-dot').className = 'w-2 h-2 rounded-full bg-amber-400';
+        document.getElementById('cloud-sync-label').textContent = 'Cloud Sync: Local';
+        showToast('Disconnected', 'info');
+      });
 
       // Camera & QR wedge listeners
       document.getElementById('btn-global-open-cam')?.addEventListener('click', startCameraScan);
@@ -1449,6 +1548,8 @@
       const kpiDate = document.getElementById('kpi-date-input');
       if (kpiDate) kpiDate.value = getActiveTodayIso();
       refreshAll();
+      pullCloud();
+      setInterval(pullCloud, 10000);
       setInterval(() => {
         const now = new Date();
         document.getElementById('pc-date-iso').textContent = formatLocalIsoDate(now);
