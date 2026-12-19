@@ -1388,7 +1388,7 @@
           <td class="py-2 px-2 border-r border-slate-200 dark:border-slate-800 font-mono text-[10px]">${escapeHtml(row.routing_path)}</td>
           <td class="py-2 px-2 text-right border-r border-slate-200 dark:border-slate-800 font-mono font-black">${row.target_qty}</td>
           ${lineTds}
-          <td class="py-2 px-3 border-r border-slate-200 dark:border-slate-800 font-mono font-bold">${row.finalOut}/${row.target_qty}</td>
+          <td class="py-2 px-3 border-r border-slate-200 dark:border-slate-800 font-mono font-bold ${row.target_qty > 0 && row.finalOut >= row.target_qty ? 'bg-emerald-100/80 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' : ''}">${row.finalOut}/${row.target_qty}${row.target_qty > 0 && row.finalOut >= row.target_qty ? ' <span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-sans">DONE</span>' : ''}</td>
           <td class="py-2 px-2 text-center"><button type="button" data-quick="${escapeAttr(row.part_tag)}" class="btn-ql px-2 py-1 rounded bg-sky-600 text-white text-[10px] font-bold cursor-pointer">+ Log</button></td>
         </tr>`;
       }).join('');
@@ -1579,15 +1579,26 @@
 
     function renderCompleted(computed) {
       const q = (document.getElementById('completed-search')?.value || '').toLowerCase();
-      const rows = computed.filter(r => r.archive_status && (!q || `${r.project} ${r.part_tag} ${r.part_desc}`.toLowerCase().includes(q)));
-      document.getElementById('completed-tbody').innerHTML = rows.length ? rows.map(r => `<tr>
-        <td class="py-2 px-3 font-bold">${escapeHtml(r.project)}</td>
-        <td class="py-2 px-3 font-mono font-bold">${escapeHtml(r.part_tag)}</td>
-        <td class="py-2 px-3">${escapeHtml(r.part_desc)}</td>
-        <td class="py-2 px-3 text-right font-mono">${r.target_qty}</td>
-        <td class="py-2 px-3 font-mono">${escapeHtml(r.archive_status)}</td>
-        <td class="py-2 px-3 text-center"><button type="button" data-restore="${escapeAttr(r.door_code)}" class="btn-restore-arch px-2 py-1 rounded bg-sky-600 text-white text-[10px] font-bold cursor-pointer">Restore</button></td>
-      </tr>`).join('') : `<tr><td colspan="6" class="py-6 text-center text-slate-400">No completed kits archived yet.</td></tr>`;
+      const rows = computed.filter(r => {
+        const isCompleted = Boolean(r.archive_status) || (r.target_qty > 0 && r.finalOut >= r.target_qty);
+        return isCompleted && (!q || `${r.project} ${r.part_tag} ${r.part_desc}`.toLowerCase().includes(q));
+      });
+      document.getElementById('completed-tbody').innerHTML = rows.length ? rows.map(r => {
+        const statusText = r.archive_status
+          ? escapeHtml(r.archive_status)
+          : `Auto-Done (${r.finalOut}/${r.target_qty})`;
+        const actionBtn = r.archive_status
+          ? `<button type="button" data-restore="${escapeAttr(r.door_code)}" class="btn-restore-arch px-2 py-1 rounded bg-sky-600 text-white text-[10px] font-bold cursor-pointer">Restore</button>`
+          : `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">Done</span>`;
+        return `<tr>
+          <td class="py-2 px-3 font-bold">${escapeHtml(r.project)}</td>
+          <td class="py-2 px-3 font-mono font-bold">${escapeHtml(r.part_tag)}</td>
+          <td class="py-2 px-3">${escapeHtml(r.part_desc)}</td>
+          <td class="py-2 px-3 text-right font-mono">${r.finalOut}/${r.target_qty}</td>
+          <td class="py-2 px-3 font-mono">${statusText}</td>
+          <td class="py-2 px-3 text-center">${actionBtn}</td>
+        </tr>`;
+      }).join('') : `<tr><td colspan="6" class="py-6 text-center text-slate-400">No completed kits archived yet.</td></tr>`;
       document.querySelectorAll('.btn-restore-arch').forEach(b => b.addEventListener('click', () => {
         const dc = b.getAttribute('data-restore');
         state.bom.forEach(r => { if (r.door_code === dc) r.archive_status = ''; });
@@ -1723,7 +1734,7 @@
       document.getElementById('kpi-parent-kits').textContent = computed.filter(x => x.level === 'Parent' && !x.archive_status).length;
       document.getElementById('kpi-active-wip').textContent = computed.reduce((s, x) => s + x.totalWipBal, 0);
       document.getElementById('kpi-critical-etd').textContent = computed.filter(x => x.level === 'Parent' && !x.archive_status && ['OVERDUE','DUE TODAY','CRITICAL'].includes(x.etdStatus.label)).length;
-      document.getElementById('kpi-completed-sub').textContent = `${computed.filter(x => x.level === 'Parent' && x.archive_status).length} completed kits`;
+      document.getElementById('kpi-completed-sub').textContent = `${computed.filter(x => x.level === 'Parent' && (x.archive_status || (x.target_qty > 0 && x.finalOut >= x.target_qty))).length} completed kits`;
       populateBoardFilters();
       renderBoard(computed);
       renderInventory();
