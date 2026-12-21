@@ -243,6 +243,9 @@
           </select>
           <input type="text" id="board-search" placeholder="Search door code, part tag, spec..." class="min-w-[200px] flex-1 sm:flex-initial px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs" />
         </div>
+        <div id="board-completion-pill" class="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs font-extrabold text-emerald-700 dark:text-emerald-300 font-mono whitespace-nowrap">
+          Completion: 0%
+        </div>
       </div>
 
       <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
@@ -308,18 +311,39 @@
             <form id="inv-sku-form" class="space-y-2">
               <input type="hidden" id="inv-sku-edit-id" value="" />
               <div class="grid grid-cols-2 gap-2">
-                <input type="text" id="inv-sku-code" required placeholder="SKU Code (e.g. TIM-MER-50x210)" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 font-mono font-bold uppercase text-[11px]" />
-                <input type="text" id="inv-sku-species" required placeholder="Species / Name" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 font-bold text-[11px]" />
+                <div>
+                  <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">SKU Code</label>
+                  <input type="text" id="inv-sku-code" required placeholder="TIM-BAL-50x150" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 font-mono font-bold uppercase text-[11px]" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Species / Name</label>
+                  <input type="text" id="inv-sku-species" required placeholder="Meranti KD, Balau, Kapur..." class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 font-bold text-[11px]" />
+                </div>
               </div>
               <div class="grid grid-cols-2 gap-2">
-                <input type="text" id="inv-sku-size" placeholder="Size (50 x 210 x 2500)" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 font-mono text-[11px]" />
-                <input type="text" id="inv-sku-unit" value="pcs" placeholder="Unit (pcs)" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 font-bold text-[11px]" />
+                <div>
+                  <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Size / Dimensions</label>
+                  <input type="text" id="inv-sku-size" placeholder="50 x 210 x 2500" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 font-mono text-[11px]" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Unit</label>
+                  <input type="text" id="inv-sku-unit" value="pcs" placeholder="pcs, ft, m³" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 font-bold text-[11px]" />
+                </div>
               </div>
               <div class="grid grid-cols-2 gap-2">
-                <input type="number" id="inv-sku-opening" min="0" value="0" placeholder="Opening Stock" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 font-mono font-bold text-[11px]" />
-                <input type="number" id="inv-sku-min" min="0" value="100" placeholder="Min Stock Alert" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 font-mono font-bold text-[11px]" />
+                <div>
+                  <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Opening Stock</label>
+                  <input type="number" id="inv-sku-opening" min="0" value="0" placeholder="0" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 font-mono font-bold text-[11px]" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Min Stock Alert</label>
+                  <input type="number" id="inv-sku-min" min="0" value="100" placeholder="100" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 font-mono font-bold text-[11px]" />
+                </div>
               </div>
-              <input type="text" id="inv-sku-keywords" placeholder="Auto-Deduct Keywords (e.g. 42 x 200, 40 x 200)" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 font-mono text-[11px]" />
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Auto-Deduct Keywords (Optional, comma-separated)</label>
+                <input type="text" id="inv-sku-keywords" placeholder="42 x 200, 40 x 200 (leave blank for manual only)" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 font-mono text-[11px]" />
+              </div>
               <button type="submit" id="btn-save-sku" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold cursor-pointer">Save SKU</button>
             </form>
           </div>
@@ -341,7 +365,12 @@
           </div>
         </div>
         <div class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 overflow-x-auto">
-          <input type="text" id="inv-search-input" placeholder="Search timber..." class="mb-3 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs" />
+          <div class="flex flex-wrap items-center gap-2 mb-3">
+            <select id="inv-species-filter" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold">
+              <option value="ALL">All Species</option>
+            </select>
+            <input type="text" id="inv-search-input" placeholder="Search timber code, species, size..." class="flex-1 min-w-[180px] bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs" />
+          </div>
           <table class="w-full text-left border-collapse text-xs">
             <thead><tr class="bg-slate-900 text-white text-[10px] uppercase"><th class="py-2 px-3">Code</th><th class="py-2 px-3">Size</th><th class="py-2 px-2 text-right">Open</th><th class="py-2 px-2 text-right">In/FJ</th><th class="py-2 px-2 text-right">@FJ</th><th class="py-2 px-2 text-right">L1 Used</th><th class="py-2 px-2 text-right">Out</th><th class="py-2 px-3 text-right">Bal</th><th class="py-2 px-2 text-center">Status</th><th class="py-2 px-2 text-center">Actions</th></tr></thead>
             <tbody id="inv-stock-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
@@ -435,9 +464,27 @@
           <div class="lg:col-span-3 space-y-1.5">
             <div class="text-[11px] font-bold uppercase text-slate-400">2. Operator</div>
             <div class="flex flex-wrap gap-1.5">
-              <button type="button" data-op-name="Supervisor" class="op-chip-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-sky-600 border border-sky-400 text-white cursor-pointer">Supervisor</button>
+              <button type="button" data-op-name="Runner" class="op-chip-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 border border-emerald-400 text-white cursor-pointer">Runner</button>
+              <button type="button" data-op-name="Supervisor" class="op-chip-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 cursor-pointer">Supervisor</button>
               <button type="button" data-op-name="L1-L4 Mill Op" class="op-chip-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 cursor-pointer">L1–L4</button>
               <button type="button" data-op-name="L5-L8 Finish Op" class="op-chip-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 cursor-pointer">L5–L8</button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 space-y-1.5">
+            <div class="text-[11px] font-bold uppercase text-slate-400">3. Action (Normal / Rework Loop)</div>
+            <div class="grid grid-cols-5 gap-1.5">
+              <button type="button" data-dir="IN" data-kiosk-dir="true" class="entry-dir-btn py-2.5 rounded-xl text-[11px] font-black border-2 border-sky-500 bg-sky-600 text-white cursor-pointer">IN</button>
+              <button type="button" data-dir="OUT" data-kiosk-dir="true" class="entry-dir-btn py-2.5 rounded-xl text-[11px] font-black border-2 border-slate-700 bg-slate-800 cursor-pointer">OUT</button>
+              <button type="button" data-dir="SCRAP" data-kiosk-dir="true" class="entry-dir-btn py-2.5 rounded-xl text-[11px] font-black border-2 border-slate-700 bg-slate-800 cursor-pointer">SCRAP</button>
+              <button type="button" data-dir="RWK_IN" data-kiosk-dir="true" class="entry-dir-btn py-2.5 rounded-xl text-[11px] font-black border-2 border-slate-700 bg-slate-800 text-amber-300 cursor-pointer">RWK IN</button>
+              <button type="button" data-dir="RWK_OUT" data-kiosk-dir="true" class="entry-dir-btn py-2.5 rounded-xl text-[11px] font-black border-2 border-slate-700 bg-slate-800 text-indigo-300 cursor-pointer">RWK OUT</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 pt-1">
+              <span class="text-[10px] font-bold uppercase text-slate-400 mr-1">Milk Run:</span>
+              <button type="button" id="btn-milkrun-in" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 text-[10px] font-extrabold cursor-pointer">Blue Zone → IN</button>
+              <button type="button" id="btn-milkrun-out" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 text-[10px] font-extrabold cursor-pointer">Green Zone → OUT</button>
+              <button type="button" id="btn-milkrun-rwk" class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/50 text-rose-200 text-[10px] font-extrabold cursor-pointer">Red Zone → RWK IN</button>
             </div>
           </div>
 
@@ -491,7 +538,7 @@
             <div id="entry-line-buttons" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5"></div>
             <div class="grid grid-cols-2 gap-2">
               <input type="number" id="entry-qty" min="1" required placeholder="Qty" value="1" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-mono font-black" />
-              <input type="text" id="entry-operator" required value="Supervisor" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-bold" />
+              <input type="text" id="entry-operator" required value="Runner" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 font-bold" />
             </div>
             <input type="text" id="entry-remarks" placeholder="Remarks..." class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2" />
             <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 text-white font-extrabold cursor-pointer">Commit Movement</button>
@@ -509,9 +556,35 @@
     </section>
 
     <!-- TAB 5: LINE KPIs -->
-    <section id="tab-panel-kpi" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
-      <div class="flex justify-between items-center mb-3"><h2 class="text-base font-extrabold">Line KPIs (L1–L8)</h2><input type="date" id="kpi-date-input" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs font-mono" /></div>
-      <div class="overflow-x-auto"><table class="w-full text-left border-collapse text-xs"><thead><tr class="bg-slate-900 text-white uppercase text-[11px]"><th class="py-2.5 px-3">Line</th><th class="py-2.5 px-3">Name</th><th class="py-2.5 px-3 text-right">IN</th><th class="py-2.5 px-3 text-right">OUT</th><th class="py-2.5 px-3 text-right">Scrap</th><th class="py-2.5 px-3 text-right">WIP</th><th class="py-2.5 px-3 text-center">CONWIP</th><th class="py-2.5 px-3">Status</th></tr></thead><tbody id="kpi-line-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody></table></div>
+    <section id="tab-panel-kpi" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-3">
+      <div class="flex flex-wrap justify-between items-center gap-2">
+        <div>
+          <h2 class="text-base font-extrabold">Line KPIs, Takt Time &amp; Handover Delay (L1–L8)</h2>
+          <p class="text-[11px] text-slate-500">Calculated automatically from QR scan timestamps (IN → OUT cycle time, previous-line OUT → current-line IN handover delay, and operating Takt time).</p>
+        </div>
+        <input type="date" id="kpi-date-input" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs font-mono" />
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs whitespace-nowrap">
+          <thead>
+            <tr class="bg-slate-900 text-white uppercase text-[11px]">
+              <th class="py-2.5 px-3">Line</th>
+              <th class="py-2.5 px-3">Name</th>
+              <th class="py-2.5 px-3 text-right">IN</th>
+              <th class="py-2.5 px-3 text-right">OUT</th>
+              <th class="py-2.5 px-3 text-right">Scrap</th>
+              <th class="py-2.5 px-3 text-right">WIP</th>
+              <th class="py-2.5 px-3 text-center">CONWIP</th>
+              <th class="py-2.5 px-3 text-right">Efficiency %</th>
+              <th class="py-2.5 px-3 text-right">Avg Cycle</th>
+              <th class="py-2.5 px-3 text-right">Handover Delay</th>
+              <th class="py-2.5 px-3 text-right">Takt Time</th>
+              <th class="py-2.5 px-3">Status</th>
+            </tr>
+          </thead>
+          <tbody id="kpi-line-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+        </table>
+      </div>
     </section>
 
     <!-- TAB 6: COMPLETED -->
@@ -1366,9 +1439,18 @@
         return true;
       });
 
+      const totTarget = filtered.reduce((s, r) => s + (Number(r.target_qty) || 0), 0);
+      const totDone = filtered.reduce((s, r) => s + Math.min(Number(r.target_qty) || 0, Number(r.finalOut) || 0), 0);
+      const overallPct = totTarget > 0 ? Math.round((totDone / totTarget) * 100) : 0;
+      const compPill = document.getElementById('board-completion-pill');
+      if (compPill) {
+        compPill.textContent = `Completion: ${overallPct}% (${totDone}/${totTarget})`;
+      }
+
       const tbody = document.getElementById('board-tbody');
       tbody.innerHTML = filtered.map(row => {
         const isParent = row.level === 'Parent';
+        const rowPct = row.target_qty > 0 ? Math.min(100, Math.round((row.finalOut / row.target_qty) * 100)) : 0;
         const lineTds = LINES.map(l => {
           const st = row.lineStats[l.id];
           if (!st.inRoute && !st.in && !st.out && !st.rwkBal) return `<td class="py-1.5 px-1.5 text-center border-r border-slate-200 dark:border-slate-800 text-slate-300 font-mono text-[10px]">—</td>`;
@@ -1388,7 +1470,15 @@
           <td class="py-2 px-2 border-r border-slate-200 dark:border-slate-800 font-mono text-[10px]">${escapeHtml(row.routing_path)}</td>
           <td class="py-2 px-2 text-right border-r border-slate-200 dark:border-slate-800 font-mono font-black">${row.target_qty}</td>
           ${lineTds}
-          <td class="py-2 px-3 border-r border-slate-200 dark:border-slate-800 font-mono font-bold ${row.target_qty > 0 && row.finalOut >= row.target_qty ? 'bg-emerald-100/80 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' : ''}">${row.finalOut}/${row.target_qty}${row.target_qty > 0 && row.finalOut >= row.target_qty ? ' <span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-sans">DONE</span>' : ''}</td>
+          <td class="py-2 px-3 border-r border-slate-200 dark:border-slate-800 font-mono font-bold ${row.target_qty > 0 && row.finalOut >= row.target_qty ? 'bg-emerald-100/80 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' : ''}">
+            <div class="flex items-center justify-between gap-2">
+              <span>${row.finalOut}/${row.target_qty}</span>
+              <span class="text-[10px] font-black">${rowPct}%</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mt-1">
+              <div class="h-full ${rowPct >= 100 ? 'bg-emerald-600' : rowPct >= 50 ? 'bg-sky-500' : 'bg-amber-500'}" style="width:${rowPct}%"></div>
+            </div>
+          </td>
           <td class="py-2 px-2 text-center"><button type="button" data-quick="${escapeAttr(row.part_tag)}" class="btn-ql px-2 py-1 rounded bg-sky-600 text-white text-[10px] font-bold cursor-pointer">+ Log</button></td>
         </tr>`;
       }).join('');
@@ -1405,6 +1495,15 @@
 
     function renderInventory() {
       const q = (document.getElementById('inv-search-input')?.value || '').toLowerCase();
+      const spSel = document.getElementById('inv-species-filter');
+      let spFilter = 'ALL';
+      if (spSel) {
+        const curSp = spSel.value || 'ALL';
+        const uniqueSpecies = [...new Set(state.inventory.map(s => (s.species || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+        spSel.innerHTML = `<option value="ALL">All Species</option>` + uniqueSpecies.map(sp => `<option value="${escapeAttr(sp)}">${escapeHtml(sp)}</option>`).join('');
+        if ([...spSel.options].some(o => o.value === curSp)) spSel.value = curSp;
+        spFilter = spSel.value;
+      }
       const movSel = document.getElementById('inv-mov-sku');
       const tgtSel = document.getElementById('inv-mov-target-sku');
       if (movSel) {
@@ -1415,19 +1514,24 @@
       if (tgtSel) tgtSel.innerHTML = state.inventory.map(s => `<option value="${escapeAttr(s.code)}">Return as: ${escapeHtml(s.code)}</option>`).join('');
 
       let totIn = 0, totUsed = 0, totFj = 0, totLow = 0;
-      const rowsHtml = state.inventory.filter(s => !q || `${s.code} ${s.species} ${s.size}`.toLowerCase().includes(q)).map(s => {
+      const rowsHtml = state.inventory.filter(s => {
+        if (spFilter !== 'ALL' && (s.species || '').trim() !== spFilter) return false;
+        return !q || `${s.code} ${s.species} ${s.size}`.toLowerCase().includes(q);
+      }).map(s => {
         const movs = state.inventoryMovements.filter(m => m.skuCode === s.code);
-        const restock = movs.filter(m => m.type === 'RESTOCK' || m.type === 'OFFCUT_COLLECT' || m.type === 'FJ_RETURNED').reduce((a, m) => a + (Number(m.qty) || 0), 0);
-        const fjSent = movs.filter(m => m.type === 'FJ_OUTSOURCE_SENT').reduce((a, m) => a + (Number(m.qty) || 0), 0);
-        const l1Used = movs.filter(m => m.type === 'L1_AUTO').reduce((a, m) => a + (Number(m.qty) || 0), 0);
-        const issued = movs.filter(m => m.type === 'ISSUE').reduce((a, m) => a + (Number(m.qty) || 0), 0);
+        const restock = movs.filter(m => ['RESTOCK', 'OFFCUT_COLLECT', 'FJ_RETURNED'].includes(m.type)).reduce((a, b) => a + (Number(b.qty) || 0), 0);
+        const fjSent = movs.filter(m => m.type === 'FJ_OUTSOURCE_SENT').reduce((a, b) => a + (Number(b.qty) || 0), 0);
+        const l1Used = movs.filter(m => m.type === 'L1_AUTO').reduce((a, b) => a + (Number(b.qty) || 0), 0);
+        const issued = movs.filter(m => m.type === 'ISSUE').reduce((a, b) => a + (Number(b.qty) || 0), 0);
         const bal = (Number(s.opening) || 0) + restock - fjSent - l1Used - issued;
-        totIn += bal; totUsed += l1Used; totFj += fjSent;
         const low = bal <= (Number(s.minStock) || 0);
+        totIn += bal;
+        totUsed += l1Used;
+        totFj += fjSent;
         if (low) totLow++;
-        return `<tr>
-          <td class="py-2 px-3 font-mono font-bold">${escapeHtml(s.code)}<div class="text-[10px] text-slate-500 font-sans">${escapeHtml(s.species)}</div></td>
-          <td class="py-2 px-3">${escapeHtml(s.size)}</td>
+        return `<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+          <td class="py-2 px-3"><div class="font-mono font-bold">${escapeHtml(s.code)}</div><div class="text-[10px] text-slate-500">${escapeHtml(s.species)}</div></td>
+          <td class="py-2 px-3 font-mono text-[11px]">${escapeHtml(s.size || '—')} <span class="text-slate-400">(${escapeHtml(s.unit || 'pcs')})</span></td>
           <td class="py-2 px-2 text-right font-mono">${s.opening}</td>
           <td class="py-2 px-2 text-right font-mono text-emerald-600">+${restock}</td>
           <td class="py-2 px-2 text-right font-mono text-indigo-600">${fjSent}</td>
@@ -1556,14 +1660,78 @@
 
     function renderLineKpis(computed) {
       const dateSel = document.getElementById('kpi-date-input')?.value || getActiveTodayIso();
+      const parseTxMs = (tx) => {
+        if (!tx || !tx.timestamp) return NaN;
+        const d = new Date(String(tx.timestamp).replace(' ', 'T'));
+        return d.getTime();
+      };
+      const fmtMin = (mins) => {
+        if (mins === null || !Number.isFinite(mins)) return '—';
+        if (mins < 1) return `${Math.round(mins * 60)}s`;
+        if (mins >= 60) {
+          const h = Math.floor(mins / 60);
+          const m = Math.round(mins % 60);
+          return `${h}h ${m}m`;
+        }
+        return `${mins.toFixed(1)}m`;
+      };
+
+      // Sort day's scans chronologically for FIFO matching
+      const dayTxsAll = state.transactions
+        .filter(t => t.date === dateSel)
+        .slice()
+        .sort((a, b) => (parseTxMs(a) || 0) - (parseTxMs(b) || 0));
+
+      // Build FIFO Cycle Time (IN -> OUT inside same line) and Handover Delay (prev OUT -> next IN)
+      const inQueues = {};
+      const lastOutByPart = {};
+      const cycleSamples = Object.fromEntries(LINES.map(l => [l.id, []]));
+      const delaySamples = Object.fromEntries(LINES.map(l => [l.id, []]));
+
+      dayTxsAll.forEach(tx => {
+        const ms = parseTxMs(tx);
+        if (!Number.isFinite(ms)) return;
+        const key = `${tx.part_tag}|${tx.line}`;
+        if (tx.direction === 'IN') {
+          if (!inQueues[key]) inQueues[key] = [];
+          inQueues[key].push(ms);
+          const prev = lastOutByPart[tx.part_tag];
+          if (prev && prev.line !== tx.line && ms >= prev.ms) {
+            delaySamples[tx.line]?.push((ms - prev.ms) / 60000);
+          }
+        } else if (tx.direction === 'OUT') {
+          if (inQueues[key] && inQueues[key].length > 0) {
+            const inMs = inQueues[key].shift();
+            if (ms >= inMs) {
+              cycleSamples[tx.line]?.push((ms - inMs) / 60000);
+            }
+          }
+          lastOutByPart[tx.part_tag] = { line: tx.line, ms };
+        }
+      });
+
       document.getElementById('kpi-line-tbody').innerHTML = LINES.map(l => {
-        const txs = state.transactions.filter(t => t.line === l.id && t.date === dateSel);
+        const txs = dayTxsAll.filter(t => t.line === l.id);
         const inn = txs.filter(t => t.direction === 'IN').reduce((s, t) => s + t.qty, 0);
         const out = txs.filter(t => t.direction === 'OUT').reduce((s, t) => s + t.qty, 0);
         const scr = txs.filter(t => t.direction === 'SCRAP').reduce((s, t) => s + t.qty, 0);
         const wip = computed.reduce((s, r) => s + (r.lineStats[l.id]?.bal || 0), 0);
         const limit = state.conwipLimits[l.id] || l.defaultConwip;
         const over = wip > limit;
+        const eff = inn > 0 ? Math.min(100, Math.round((out / inn) * 100)) : 0;
+        const effCls = eff >= 85 ? 'text-emerald-600 dark:text-emerald-400' : eff >= 50 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500';
+
+        const cArr = cycleSamples[l.id] || [];
+        const avgCycle = cArr.length ? (cArr.reduce((a, b) => a + b, 0) / cArr.length) : null;
+
+        const dArr = delaySamples[l.id] || [];
+        const avgDelay = dArr.length ? (dArr.reduce((a, b) => a + b, 0) / dArr.length) : null;
+        const delayCls = avgDelay !== null && avgDelay > 60 ? 'text-rose-600 dark:text-rose-400 font-bold' : (avgDelay !== null && avgDelay > 30 ? 'text-amber-600 dark:text-amber-400 font-bold' : 'text-slate-600 dark:text-slate-300');
+
+        const times = txs.map(parseTxMs).filter(Number.isFinite);
+        const spanMin = times.length >= 2 ? (Math.max(...times) - Math.min(...times)) / 60000 : 0;
+        const taktMinPerPc = (out > 0 && spanMin > 0) ? (spanMin / out) : null;
+
         return `<tr>
           <td class="py-2.5 px-3 font-mono font-black">${l.id}</td>
           <td class="py-2.5 px-3 font-bold">${l.name}</td>
@@ -1572,6 +1740,10 @@
           <td class="py-2.5 px-3 text-right font-mono text-rose-600">${scr}</td>
           <td class="py-2.5 px-3 text-right font-mono font-black">${wip}</td>
           <td class="py-2.5 px-3 text-center font-mono">${limit}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-black ${effCls}">${eff}%</td>
+          <td class="py-2.5 px-3 text-right font-mono">${fmtMin(avgCycle)}</td>
+          <td class="py-2.5 px-3 text-right font-mono ${delayCls}">${fmtMin(avgDelay)}</td>
+          <td class="py-2.5 px-3 text-right font-mono">${taktMinPerPc !== null ? `${fmtMin(taktMinPerPc)}/pc` : '—'}</td>
           <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded font-bold text-[10px] ${over ? 'bg-rose-600 text-white' : 'bg-emerald-100 text-emerald-800'}">${over ? 'OVER WIP' : 'OK'}</span></td>
         </tr>`;
       }).join('');
@@ -1818,6 +1990,7 @@
         showToast(`Timber ${type} +${qty} posted`, 'success');
       });
       document.getElementById('inv-search-input')?.addEventListener('input', renderInventory);
+      document.getElementById('inv-species-filter')?.addEventListener('change', renderInventory);
       document.getElementById('btn-reset-default-inv')?.addEventListener('click', () => { state.inventory = createDefaultTimberInventory(); state.inventoryMovements = []; resetInvSkuForm(); persist(); renderInventory(); showToast('Timber inventory reset', 'info'); });
       document.getElementById('btn-export-inv-xlsx')?.addEventListener('click', () => exportXlsx('JLR_Timber_Inventory.xlsx', state.inventory));
 
@@ -1912,33 +2085,33 @@
         renderEntrySelectors();
       }));
       document.querySelectorAll('.op-chip-btn').forEach(b => b.addEventListener('click', () => {
-        document.getElementById('entry-operator').value = b.getAttribute('data-op-name');
+        const name = b.getAttribute('data-op-name');
+        document.getElementById('entry-operator').value = name;
         document.querySelectorAll('.op-chip-btn').forEach(x => x.className = 'op-chip-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 cursor-pointer');
-        b.className = 'op-chip-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-sky-600 border border-sky-400 text-white cursor-pointer';
+        b.className = `op-chip-btn px-3 py-2 rounded-xl text-xs font-extrabold ${name === 'Runner' ? 'bg-emerald-600 border-emerald-400' : 'bg-sky-600 border-sky-400'} border text-white cursor-pointer`;
       }));
-      document.querySelectorAll('.entry-dir-btn').forEach(b => b.addEventListener('click', () => {
-        state.ui.entryDir = b.getAttribute('data-dir');
-        document.querySelectorAll('.entry-dir-btn').forEach(x => x.className = 'entry-dir-btn py-2.5 rounded-xl text-[11px] font-black border-2 border-slate-700 bg-slate-800 cursor-pointer');
-        b.className = 'entry-dir-btn py-2.5 rounded-xl text-[11px] font-black border-2 border-sky-500 bg-sky-600 text-white cursor-pointer';
-      }));
-      document.querySelectorAll('.btn-sim-qty-qr').forEach(b => b.addEventListener('click', () => {
-        const tag = document.getElementById('entry-part').value || state.bom[0]?.part_tag;
-        const q = Number(b.getAttribute('data-sim-qty')) || 1;
-        commitMovement(tag, state.ui.entryLine, state.ui.entryDir, q, document.getElementById('entry-operator').value, `QR +${q}`);
-      }));
-      document.getElementById('entry-form').addEventListener('submit', e => {
-        e.preventDefault();
-        commitMovement(document.getElementById('entry-part').value, state.ui.entryLine, state.ui.entryDir, document.getElementById('entry-qty').value, document.getElementById('entry-operator').value, document.getElementById('entry-remarks').value);
-      });
-      document.getElementById('quick-log-form').addEventListener('submit', e => {
-        e.preventDefault();
-        commitMovement(document.getElementById('ql-part').value, document.getElementById('ql-line').value, document.getElementById('ql-dir').value, document.getElementById('ql-qty').value, document.getElementById('ql-operator').value, 'Quick Log');
-        document.getElementById('quick-log-modal').classList.add('hidden');
-      });
-      document.getElementById('btn-close-ql').addEventListener('click', () => document.getElementById('quick-log-modal').classList.add('hidden'));
-      document.getElementById('log-filter-input').addEventListener('input', renderLogs);
-
-      document.getElementById('kpi-date-input')?.addEventListener('change', () => renderLineKpis(computeComputedBom()));
+      const applyMilkRunPreset = (dir, remarkText) => {
+        state.ui.entryDir = dir;
+        document.getElementById('entry-operator').value = 'Runner';
+        document.querySelectorAll('.op-chip-btn').forEach(x => {
+          const isRunner = x.getAttribute('data-op-name') === 'Runner';
+          x.className = isRunner
+            ? 'op-chip-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 border border-emerald-400 text-white cursor-pointer'
+            : 'op-chip-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 cursor-pointer';
+        });
+        document.querySelectorAll('.entry-dir-btn').forEach(x => {
+          const isMatch = x.getAttribute('data-dir') === dir;
+          x.className = isMatch
+            ? 'entry-dir-btn py-2.5 rounded-xl text-[11px] font-black border-2 border-sky-500 bg-sky-600 text-white cursor-pointer'
+            : 'entry-dir-btn py-2.5 rounded-xl text-[11px] font-black border-2 border-slate-700 bg-slate-800 cursor-pointer';
+        });
+        const rem = document.getElementById('entry-remarks');
+        if (rem) rem.value = remarkText;
+        showToast(`Milk Run ready: ${remarkText}`, 'info');
+      };
+      document.getElementById('btn-milkrun-in')?.addEventListener('click', () => applyMilkRunPreset('IN', 'Milk Run — Blue Zone (WIP IN)'));
+      document.getElementById('btn-milkrun-out')?.addEventListener('click', () => applyMilkRunPreset('OUT', 'Milk Run — Green Zone (WIP OUT)'));
+      document.getElementById('btn-milkrun-rwk')?.addEventListener('click', () => applyMilkRunPreset('RWK_IN', 'Milk Run — Red Zone (REWORK)'));
       document.getElementById('completed-search')?.addEventListener('input', () => renderCompleted(computeComputedBom()));
 
       // Issue Modal (Replaces prompt())
