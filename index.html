@@ -1927,6 +1927,20 @@
 
       document.getElementById('btn-cloud-sync-modal').addEventListener('click', () => document.getElementById('cloud-sync-modal').classList.remove('hidden'));
       document.getElementById('btn-close-cloud-modal').addEventListener('click', () => document.getElementById('cloud-sync-modal').classList.add('hidden'));
+      document.getElementById('btn-close-ql')?.addEventListener('click', () => document.getElementById('quick-log-modal').classList.add('hidden'));
+      document.getElementById('quick-log-modal')?.addEventListener('click', e => {
+        if (e.target.id === 'quick-log-modal') e.target.classList.add('hidden');
+      });
+      document.getElementById('quick-log-form')?.addEventListener('submit', e => {
+        e.preventDefault();
+        const partTag = document.getElementById('ql-part').value;
+        const lineId = document.getElementById('ql-line').value;
+        const dir = document.getElementById('ql-dir').value;
+        const qty = Math.floor(Number(document.getElementById('ql-qty').value) || 0);
+        const op = document.getElementById('ql-operator').value.trim() || 'Supervisor';
+        commitMovement(partTag, lineId, dir, qty, op, 'Quick Log');
+        document.getElementById('quick-log-modal').classList.add('hidden');
+      });
       document.getElementById('btn-save-cloud-config').addEventListener('click', () => {
         const u = document.getElementById('cloud-gdrive-url-input').value.trim();
         if (u.startsWith('https://script.google.com/')) {
