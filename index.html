@@ -487,17 +487,6 @@
               <button type="button" id="btn-milkrun-rwk" class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/50 text-rose-200 text-[10px] font-extrabold cursor-pointer">Red Zone → RWK IN</button>
             </div>
           </div>
-
-          <div class="lg:col-span-5 space-y-1.5">
-            <div class="text-[11px] font-bold uppercase text-slate-400">3. Action (Normal / Rework Loop)</div>
-            <div class="grid grid-cols-5 gap-1.5">
-              <button type="button" data-dir="IN" data-kiosk-dir="true" class="entry-dir-btn py-2.5 rounded-xl text-[11px] font-black border-2 border-sky-500 bg-sky-600 text-white cursor-pointer">IN</button>
-              <button type="button" data-dir="OUT" data-kiosk-dir="true" class="entry-dir-btn py-2.5 rounded-xl text-[11px] font-black border-2 border-slate-700 bg-slate-800 cursor-pointer">OUT</button>
-              <button type="button" data-dir="SCRAP" data-kiosk-dir="true" class="entry-dir-btn py-2.5 rounded-xl text-[11px] font-black border-2 border-slate-700 bg-slate-800 cursor-pointer">SCRAP</button>
-              <button type="button" data-dir="RWK_IN" data-kiosk-dir="true" class="entry-dir-btn py-2.5 rounded-xl text-[11px] font-black border-2 border-slate-700 bg-slate-800 text-amber-300 cursor-pointer">RWK IN</button>
-              <button type="button" data-dir="RWK_OUT" data-kiosk-dir="true" class="entry-dir-btn py-2.5 rounded-xl text-[11px] font-black border-2 border-slate-700 bg-slate-800 text-indigo-300 cursor-pointer">RWK OUT</button>
-            </div>
-          </div>
         </div>
 
         <!-- Micro-Stage Selector Strip -->
@@ -2090,20 +2079,37 @@
         document.querySelectorAll('.op-chip-btn').forEach(x => x.className = 'op-chip-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 cursor-pointer');
         b.className = `op-chip-btn px-3 py-2 rounded-xl text-xs font-extrabold ${name === 'Runner' ? 'bg-emerald-600 border-emerald-400' : 'bg-sky-600 border-sky-400'} border text-white cursor-pointer`;
       }));
-      const applyMilkRunPreset = (dir, remarkText) => {
+      const setActiveEntryDir = (dir) => {
         state.ui.entryDir = dir;
+        document.querySelectorAll('.entry-dir-btn').forEach(x => {
+          const d = x.getAttribute('data-dir');
+          const isMatch = d === dir;
+          const baseColor = d === 'RWK_IN' ? 'text-amber-300' : d === 'RWK_OUT' ? 'text-indigo-300' : '';
+          const activeStyle = d === 'OUT'
+            ? 'border-emerald-500 bg-emerald-600 text-white'
+            : d === 'SCRAP'
+              ? 'border-rose-500 bg-rose-600 text-white'
+              : d === 'RWK_IN'
+                ? 'border-amber-400 bg-amber-500 text-slate-950'
+                : d === 'RWK_OUT'
+                  ? 'border-indigo-400 bg-indigo-600 text-white'
+                  : 'border-sky-500 bg-sky-600 text-white';
+          x.className = isMatch
+            ? `entry-dir-btn py-2.5 rounded-xl text-[11px] font-black border-2 ${activeStyle} cursor-pointer`
+            : `entry-dir-btn py-2.5 rounded-xl text-[11px] font-black border-2 border-slate-700 bg-slate-800 ${baseColor} cursor-pointer`;
+        });
+      };
+      document.querySelectorAll('.entry-dir-btn').forEach(b => b.addEventListener('click', () => {
+        setActiveEntryDir(b.getAttribute('data-dir'));
+      }));
+      const applyMilkRunPreset = (dir, remarkText) => {
+        setActiveEntryDir(dir);
         document.getElementById('entry-operator').value = 'Runner';
         document.querySelectorAll('.op-chip-btn').forEach(x => {
           const isRunner = x.getAttribute('data-op-name') === 'Runner';
           x.className = isRunner
             ? 'op-chip-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 border border-emerald-400 text-white cursor-pointer'
             : 'op-chip-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 cursor-pointer';
-        });
-        document.querySelectorAll('.entry-dir-btn').forEach(x => {
-          const isMatch = x.getAttribute('data-dir') === dir;
-          x.className = isMatch
-            ? 'entry-dir-btn py-2.5 rounded-xl text-[11px] font-black border-2 border-sky-500 bg-sky-600 text-white cursor-pointer'
-            : 'entry-dir-btn py-2.5 rounded-xl text-[11px] font-black border-2 border-slate-700 bg-slate-800 cursor-pointer';
         });
         const rem = document.getElementById('entry-remarks');
         if (rem) rem.value = remarkText;
