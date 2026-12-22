@@ -1794,9 +1794,31 @@
             <td class="py-2 px-2 text-right font-mono">${t.out}</td>
             <td class="py-2 px-3 text-right font-mono font-black">${bal}</td>
             <td class="py-2 px-2 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isLow ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${isLow ? 'LOW' : 'OK'}</span></td>
-            <td class="py-2 px-2 text-center"><button type="button" data-del-sku="${escapeAttr(i.id)}" class="btn-del-sku text-rose-500 font-bold text-[10px] cursor-pointer">Del</button></td>
+            <td class="py-2 px-2 text-center whitespace-nowrap">
+              <button type="button" data-edit-sku="${escapeAttr(i.id)}" class="btn-edit-sku px-2 py-0.5 rounded bg-sky-600 hover:bg-sky-500 text-white font-bold text-[10px] mr-1 cursor-pointer">Edit</button>
+              <button type="button" data-del-sku="${escapeAttr(i.id)}" class="btn-del-sku text-rose-500 hover:text-rose-700 font-bold text-[10px] cursor-pointer">Del</button>
+            </td>
           </tr>`;
         }).join('');
+
+        tbody.querySelectorAll('.btn-edit-sku').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-edit-sku');
+            const sku = state.inventory.find(x => x.id === id);
+            if (!sku) return;
+            document.getElementById('inv-sku-edit-id').value = sku.id;
+            document.getElementById('inv-sku-code').value = sku.code || '';
+            document.getElementById('inv-sku-species').value = sku.species || '';
+            document.getElementById('inv-sku-size').value = sku.size || '';
+            document.getElementById('inv-sku-unit').value = sku.unit || 'pcs';
+            document.getElementById('inv-sku-opening').value = Number(sku.opening) || 0;
+            document.getElementById('inv-sku-min').value = Number(sku.minStock) || 0;
+            document.getElementById('inv-sku-keywords').value = sku.keywords || '';
+            document.getElementById('inv-sku-form-title').textContent = `Editing SKU: ${sku.code}`;
+            document.getElementById('btn-cancel-sku-edit')?.classList.remove('hidden');
+            document.getElementById('inv-sku-code')?.focus();
+          });
+        });
 
         tbody.querySelectorAll('.btn-del-sku').forEach(btn => {
           btn.addEventListener('click', () => {
@@ -2101,6 +2123,45 @@
       });
       document.getElementById('inv-search-input')?.addEventListener('input', renderInventory);
       document.getElementById('inv-species-filter')?.addEventListener('change', renderInventory);
+      document.getElementById('btn-cancel-sku-edit')?.addEventListener('click', resetInvSkuForm);
+      document.getElementById('inv-sku-form')?.addEventListener('submit', e => {
+        e.preventDefault();
+        const editId = document.getElementById('inv-sku-edit-id').value.trim();
+        const code = document.getElementById('inv-sku-code').value.trim().toUpperCase();
+        const species = document.getElementById('inv-sku-species').value.trim();
+        const size = document.getElementById('inv-sku-size').value.trim();
+        const unit = document.getElementById('inv-sku-unit').value.trim() || 'pcs';
+        const opening = Math.max(0, Number(document.getElementById('inv-sku-opening').value) || 0);
+        const minStock = Math.max(0, Number(document.getElementById('inv-sku-min').value) || 0);
+        const keywords = document.getElementById('inv-sku-keywords').value.trim();
+        if (!code || !species) return;
+        if (editId) {
+          const existing = state.inventory.find(x => x.id === editId);
+          if (existing) {
+            const oldCode = existing.code;
+            existing.code = code;
+            existing.species = species;
+            existing.size = size;
+            existing.unit = unit;
+            existing.opening = opening;
+            existing.minStock = minStock;
+            existing.keywords = keywords;
+            if (oldCode !== code) {
+              state.inventoryMovements.forEach(m => { if (m.skuCode === oldCode) m.skuCode = code; });
+            }
+            showToast(`Updated SKU ${code}`, 'success');
+          }
+        } else {
+          state.inventory.push({
+            id: 'INV-' + Date.now(),
+            code, species, size, unit, opening, minStock, ratio: 1, keywords
+          });
+          showToast(`Added SKU ${code}`, 'success');
+        }
+        resetInvSkuForm();
+        persist();
+        renderInventory();
+      });
       document.getElementById('btn-reset-default-inv')?.addEventListener('click', () => { state.inventory = createDefaultTimberInventory(); state.inventoryMovements = []; resetInvSkuForm(); persist(); renderInventory(); showToast('Timber inventory reset', 'info'); });
       document.getElementById('btn-export-inv-xlsx')?.addEventListener('click', () => exportXlsx('JLR_Timber_Inventory.xlsx', state.inventory));
       document.getElementById('btn-export-log-xlsx')?.addEventListener('click', () => {
