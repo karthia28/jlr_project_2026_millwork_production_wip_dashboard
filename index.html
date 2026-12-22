@@ -535,9 +535,15 @@
         </div>
 
         <div class="lg:col-span-6 bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-3">
-          <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
             <div class="flex items-center gap-2"><h2 class="text-base font-extrabold">Movement Log</h2><span id="log-count-pill" class="px-2 py-0.5 rounded-full bg-sky-600 text-white font-mono text-xs font-black">0</span></div>
-            <input type="text" id="log-filter-input" placeholder="Filter tag, stage, line..." class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs" />
+            <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
+              <input type="text" id="log-filter-input" placeholder="Filter tag, stage, line..." class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs min-w-[140px]" />
+              <button type="button" id="btn-export-log-xlsx" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold whitespace-nowrap cursor-pointer">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>Export Excel</span>
+              </button>
+            </div>
           </div>
           <div id="log-list-container" class="space-y-2 max-h-[520px] overflow-y-auto pr-1"></div>
         </div>
@@ -1996,59 +2002,27 @@
       document.getElementById('inv-species-filter')?.addEventListener('change', renderInventory);
       document.getElementById('btn-reset-default-inv')?.addEventListener('click', () => { state.inventory = createDefaultTimberInventory(); state.inventoryMovements = []; resetInvSkuForm(); persist(); renderInventory(); showToast('Timber inventory reset', 'info'); });
       document.getElementById('btn-export-inv-xlsx')?.addEventListener('click', () => exportXlsx('JLR_Timber_Inventory.xlsx', state.inventory));
-
-      function resetInvSkuForm() {
-        document.getElementById('inv-sku-form')?.reset();
-        document.getElementById('inv-sku-edit-id').value = '';
-        document.getElementById('inv-sku-unit').value = 'pcs';
-        document.getElementById('inv-sku-opening').value = '0';
-        document.getElementById('inv-sku-min').value = '100';
-        document.getElementById('inv-sku-form-title').textContent = 'Add / Edit Timber SKU';
-        document.getElementById('btn-cancel-sku-edit')?.classList.add('hidden');
-      }
-
-      document.getElementById('btn-cancel-sku-edit')?.addEventListener('click', resetInvSkuForm);
-      document.getElementById('inv-sku-form')?.addEventListener('submit', e => {
-        e.preventDefault();
-        const editId = document.getElementById('inv-sku-edit-id').value.trim();
-        const code = document.getElementById('inv-sku-code').value.trim().toUpperCase();
-        const species = document.getElementById('inv-sku-species').value.trim();
-        const size = document.getElementById('inv-sku-size').value.trim();
-        const unit = document.getElementById('inv-sku-unit').value.trim() || 'pcs';
-        const opening = Math.max(0, Number(document.getElementById('inv-sku-opening').value) || 0);
-        const minStock = Math.max(0, Number(document.getElementById('inv-sku-min').value) || 0);
-        const keywords = document.getElementById('inv-sku-keywords').value.trim();
-        if (!code || !species) return showToast('SKU Code and Species are required', 'error');
-
-        if (editId) {
-          const existing = state.inventory.find(x => x.id === editId);
-          if (existing) {
-            const oldCode = existing.code;
-            existing.code = code;
-            existing.species = species;
-            existing.size = size;
-            existing.unit = unit;
-            existing.opening = opening;
-            existing.minStock = minStock;
-            existing.keywords = keywords;
-            if (oldCode && oldCode !== code) {
-              state.inventoryMovements.forEach(m => { if (m.skuCode === oldCode) m.skuCode = code; });
-            }
-            showToast(`Updated SKU ${code}`, 'success');
-          }
-        } else {
-          if (state.inventory.some(x => x.code.toUpperCase() === code)) {
-            return showToast(`SKU Code "${code}" already exists`, 'error');
-          }
-          state.inventory.push({
-            id: 'INV-' + Date.now().toString(36),
-            code, species, size, unit, opening, minStock, ratio: 1, keywords
-          });
-          showToast(`Added new SKU ${code}`, 'success');
-        }
-        resetInvSkuForm();
-        persist();
-        renderInventory();
+      document.getElementById('btn-export-log-xlsx')?.addEventListener('click', () => {
+        const q = (document.getElementById('log-filter-input')?.value || '').toLowerCase();
+        const rows = state.transactions
+          .filter(t => !q || `${t.part_tag} ${t.line} ${t.direction} ${t.stage_code || ''} ${t.stage_label || ''}`.toLowerCase().includes(q))
+          .map(t => ({
+            Timestamp: t.timestamp || '',
+            Date: t.date || '',
+            Operator: t.operator || '',
+            Project: t.project || '',
+            'Door Code': t.door_code || '',
+            'Part Tag': t.part_tag || '',
+            Line: t.line || '',
+            Direction: t.direction || '',
+            Qty: Number(t.qty) || 0,
+            'Stage Code': t.stage_code || '',
+            'Stage Label': t.stage_label || '',
+            Remarks: t.remarks || ''
+          }));
+        if (!rows.length) return showToast('No movement logs to export', 'warning');
+        exportXlsx('JLR_Movement_Log.xlsx', rows);
+        showToast(`Exported ${rows.length} movement log rows`, 'success');
       });
       document.getElementById('proj-dir-search')?.addEventListener('input', renderProjectsDirectory);
       document.getElementById('kit-editor-form')?.addEventListener('submit', e => {
