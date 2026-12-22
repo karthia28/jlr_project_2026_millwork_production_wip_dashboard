@@ -1975,6 +1975,7 @@
       };
       const fmtDur = mins => {
         if (!isFinite(mins) || mins <= 0) return '—';
+        if (mins < 1) return `${Math.round(mins * 60)}s`;
         if (mins < 60) return `${Math.round(mins)}m`;
         return `${(mins / 60).toFixed(1)}h`;
       };
