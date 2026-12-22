@@ -1322,7 +1322,8 @@
         });
         const lastLine = route[route.length - 1] || 'L8';
         const shippedQty = Number(raw.shipped_qty) || 0;
-        const currentOut = lineStats[lastLine]?.out || 0;
+        const l8Out = lineStats['L8']?.out || 0;
+        const currentOut = l8Out > 0 ? l8Out : (lineStats[lastLine]?.out || 0);
         const balanceToGo = Math.max(0, (Number(raw.target_qty) || 0) - shippedQty - currentOut);
         return { ...raw, route, lastLine, lineStats, totalWipBal, finalOut: currentOut, shippedQty, balanceToGo, etdStatus: getEtdStatus(raw.etd) };
       });
