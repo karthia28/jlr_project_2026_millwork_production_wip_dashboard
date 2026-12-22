@@ -1587,38 +1587,52 @@
               class="inp-prev-shp w-14 text-center font-mono font-bold text-[11px] bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 rounded-lg px-1 py-1 focus:outline-none focus:ring-2 focus:ring-amber-500" />
           </td>
           <td class="py-1.5 px-1.5 text-center border-r border-slate-200 dark:border-slate-800 bg-sky-50/50 dark:bg-sky-950/20">
-            <select data-cnt-tag="${escapeAttr(row.part_tag)}"
-              class="sel-container-no text-[10px] font-mono font-bold bg-white dark:bg-slate-900 border border-sky-300 dark:border-sky-700 rounded-lg px-1.5 py-1 focus:outline-none focus:ring-2 focus:ring-sky-500">
-              <option value="" ${!row.container_no ? 'selected' : ''}>—</option>
-              <option value="CONTAINER #1" ${row.container_no === 'CONTAINER #1' ? 'selected' : ''}>CONTAINER #1</option>
-              <option value="CONTAINER #2" ${row.container_no === 'CONTAINER #2' ? 'selected' : ''}>CONTAINER #2</option>
-              <option value="CONTAINER #3" ${row.container_no === 'CONTAINER #3' ? 'selected' : ''}>CONTAINER #3</option>
-              <option value="CONTAINER #4" ${row.container_no === 'CONTAINER #4' ? 'selected' : ''}>CONTAINER #4</option>
-              <option value="CONTAINER #5" ${row.container_no === 'CONTAINER #5' ? 'selected' : ''}>CONTAINER #5</option>
-            </select>
-          </td>
-          <td class="py-2 px-3 border-r border-slate-200 dark:border-slate-800 font-mono font-bold ${row.target_qty > 0 && row.balanceToGo === 0 ? 'bg-emerald-100/80 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' : ''}">
-            <div class="flex items-center justify-between gap-2">
-              <span>${row.finalOut}/${Math.max(0, row.target_qty - row.shippedQty)}</span>
-              <span class="text-[10px] font-black">${rowPct}%</span>
+            <div class="flex flex-col gap-1 items-center">
+              ${(() => {
+                const splits = Array.isArray(row.container_splits) && row.container_splits.length
+                  ? row.container_splits
+                  : (row.container_no ? [{ container: row.container_no, qty: '' }] : []);
+                const l8OutQty = Number(row.lineStats?.['L8']?.out) || 0;
+                const rowsHtml = splits.map((sp, idx) => `
+                  <div class="flex items-center gap-1">
+                    <select data-cnt-tag="${escapeAttr(row.part_tag)}" data-cnt-idx="${idx}"
+                      class="sel-container-split text-[10px] font-mono font-bold bg-white dark:bg-slate-900 border border-sky-300 dark:border-sky-700 rounded-lg px-1 py-0.5 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                      <option value="">—</option>
+                      <option value="CONTAINER #1" ${sp.container === 'CONTAINER #1' ? 'selected' : ''}>C#1</option>
+                      <option value="CONTAINER #2" ${sp.container === 'CONTAINER #2' ? 'selected' : ''}>C#2</option>
+                      <option value="CONTAINER #3" ${sp.container === 'CONTAINER #3' ? 'selected' : ''}>C#3</option>
+                      <option value="CONTAINER #4" ${sp.container === 'CONTAINER #4' ? 'selected' : ''}>C#4</option>
+                      <option value="CONTAINER #5" ${sp.container === 'CONTAINER #5' ? 'selected' : ''}>C#5</option>
+                    </select>
+                    <input type="number" min="0" placeholder="${l8OutQty || 'Qty'}" value="${sp.qty !== '' && sp.qty !== undefined && sp.qty !== null ? sp.qty : ''}"
+                      data-cnt-tag="${escapeAttr(row.part_tag)}" data-cnt-idx="${idx}"
+                      title="Qty loaded in this container (blank = all L8 OUT)"
+                      class="inp-container-split-qty w-11 text-center font-mono font-bold text-[10px] bg-white dark:bg-slate-900 border border-sky-300 dark:border-sky-700 rounded-lg px-1 py-0.5 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+                    <button type="button" data-cnt-tag="${escapeAttr(row.part_tag)}" data-cnt-idx="${idx}"
+                      class="btn-rm-cnt-split text-rose-500 hover:text-rose-700 font-black text-xs px-0.5 cursor-pointer" title="Remove">×</button>
+                  </div>
+                `).join('');
+                return `${rowsHtml}
+                  <button type="button" data-cnt-tag="${escapeAttr(row.part_tag)}"
+                    class="btn-add-cnt-split text-[9px] font-bold text-sky-700 dark:text-sky-300 hover:underline cursor-pointer">+ Split</button>`;
+              })()}
             </div>
-            ${row.shippedQty > 0 ? `<div class="text-[9px] font-bold text-amber-700 dark:text-amber-300">Bal: ${row.balanceToGo}</div>` : ''}
-            <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mt-1">
-              <div class="h-full ${rowPct >= 100 ? 'bg-emerald-600' : rowPct >= 50 ? 'bg-sky-500' : 'bg-amber-500'}" style="width:${rowPct}%"></div>
+          </td>
+          <td class="py-2 px-3 border-r border-slate-200 dark:border-slate-800 min-w-[115px]">
+            <div class="flex justify-between font-mono text-[11px] font-bold mb-1">
+              <span>${row.finalOut}/${Math.max(0, row.target_qty - (row.shippedQty || 0))}</span>
+              <span>${rowPct}%</span>
+            </div>
+            ${row.balanceToGo > 0 && row.shippedQty > 0 ? `<div class="text-[9px] font-bold text-amber-600 dark:text-amber-400 mb-0.5">Bal: ${row.balanceToGo}</div>` : ''}
+            <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+              <div class="h-full ${rowPct >= 100 ? 'bg-emerald-500' : 'bg-sky-500'}" style="width:${rowPct}%"></div>
             </div>
           </td>
-          <td class="py-2 px-2 text-center"><button type="button" data-quick="${escapeAttr(row.part_tag)}" class="btn-ql px-2 py-1 rounded bg-sky-600 text-white text-[10px] font-bold cursor-pointer">+ Log</button></td>
+          <td class="py-2 px-2 text-center">
+            <button type="button" data-ql-tag="${escapeAttr(row.part_tag)}" class="btn-ql-open px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[10px] font-bold cursor-pointer">+ Log</button>
+          </td>
         </tr>`;
       }).join('');
-
-      tbody.querySelectorAll('.btn-ql').forEach(b => b.addEventListener('click', () => {
-        const partSel = document.getElementById('ql-part');
-        partSel.innerHTML = state.bom.map(x => `<option value="${escapeAttr(x.part_tag)}">${escapeHtml(x.part_tag)}</option>`).join('');
-        partSel.value = b.getAttribute('data-quick');
-        document.getElementById('ql-line').innerHTML = LINES.map(l => `<option value="${l.id}">${l.id} - ${l.name}</option>`).join('');
-        document.getElementById('ql-qty').value = 1;
-        document.getElementById('quick-log-modal').classList.remove('hidden');
-      }));
 
       tbody.querySelectorAll('.inp-prev-shp').forEach(inp => {
         inp.addEventListener('change', () => {
@@ -1629,22 +1643,77 @@
             part.shipped_qty = val;
             persist();
             refreshAll();
-            showToast(`${tag} Previous Shipment → ${val}`, 'info');
+            showToast(`Updated Prev Shp for ${tag} → ${val}`, 'info');
           }
         });
       });
 
-      tbody.querySelectorAll('.sel-container-no').forEach(sel => {
+      const syncSplitsToLegacy = (part) => {
+        if (!Array.isArray(part.container_splits)) part.container_splits = [];
+        part.container_no = part.container_splits.find(s => s && s.container)?.container || '';
+      };
+
+      tbody.querySelectorAll('.btn-add-cnt-split').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tag = btn.getAttribute('data-cnt-tag');
+          const part = state.bom.find(r => r.part_tag === tag);
+          if (!part) return;
+          if (!Array.isArray(part.container_splits)) {
+            part.container_splits = part.container_no ? [{ container: part.container_no, qty: '' }] : [];
+          }
+          part.container_splits.push({ container: 'CONTAINER #1', qty: '' });
+          syncSplitsToLegacy(part);
+          persist();
+          refreshAll();
+        });
+      });
+
+      tbody.querySelectorAll('.btn-rm-cnt-split').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tag = btn.getAttribute('data-cnt-tag');
+          const idx = Number(btn.getAttribute('data-cnt-idx'));
+          const part = state.bom.find(r => r.part_tag === tag);
+          if (!part || !Array.isArray(part.container_splits)) return;
+          part.container_splits.splice(idx, 1);
+          syncSplitsToLegacy(part);
+          persist();
+          refreshAll();
+        });
+      });
+
+      tbody.querySelectorAll('.sel-container-split').forEach(sel => {
         sel.addEventListener('change', () => {
           const tag = sel.getAttribute('data-cnt-tag');
-          const val = sel.value || '';
+          const idx = Number(sel.getAttribute('data-cnt-idx'));
           const part = state.bom.find(r => r.part_tag === tag);
-          if (part) {
-            part.container_no = val;
-            persist();
-            refreshAll();
-            showToast(`${tag} → ${val || 'Unassigned'}`, 'info');
+          if (!part) return;
+          if (!Array.isArray(part.container_splits)) {
+            part.container_splits = part.container_no ? [{ container: part.container_no, qty: '' }] : [];
           }
+          if (!part.container_splits[idx]) part.container_splits[idx] = { container: '', qty: '' };
+          part.container_splits[idx].container = sel.value || '';
+          syncSplitsToLegacy(part);
+          persist();
+          refreshAll();
+          showToast(`${tag} split updated → ${sel.value || 'Unassigned'}`, 'info');
+        });
+      });
+
+      tbody.querySelectorAll('.inp-container-split-qty').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const tag = inp.getAttribute('data-cnt-tag');
+          const idx = Number(inp.getAttribute('data-cnt-idx'));
+          const part = state.bom.find(r => r.part_tag === tag);
+          if (!part) return;
+          if (!Array.isArray(part.container_splits)) {
+            part.container_splits = part.container_no ? [{ container: part.container_no, qty: '' }] : [];
+          }
+          if (!part.container_splits[idx]) part.container_splits[idx] = { container: '', qty: '' };
+          part.container_splits[idx].qty = inp.value === '' ? '' : Math.max(0, Math.floor(Number(inp.value) || 0));
+          syncSplitsToLegacy(part);
+          persist();
+          refreshAll();
+          showToast(`${tag} container qty updated`, 'info');
         });
       });
     }
@@ -1682,28 +1751,37 @@
 
     function renderContainers(computed) {
       const q = (document.getElementById('containers-search')?.value || '').toLowerCase();
-      const assignedRows = computed.filter(r => {
-        if (!r.container_no) return false;
-        return !q || `${r.container_no} ${r.project} ${r.part_tag} ${r.part_desc}`.toLowerCase().includes(q);
+      const splitEntries = [];
+      computed.forEach(r => {
+        const l8OutQty = Number(r.lineStats?.['L8']?.out) || 0;
+        const splits = Array.isArray(r.container_splits) && r.container_splits.length
+          ? r.container_splits
+          : (r.container_no ? [{ container: r.container_no, qty: '' }] : []);
+        splits.forEach(sp => {
+          if (!sp || !sp.container) return;
+          const allocQty = (sp.qty !== '' && sp.qty !== undefined && sp.qty !== null) ? Number(sp.qty) : l8OutQty;
+          if (!q || `${sp.container} ${r.project} ${r.part_tag} ${r.part_desc}`.toLowerCase().includes(q)) {
+            splitEntries.push({ row: r, container: sp.container, allocQty });
+          }
+        });
       });
 
       let totNet = 0, totWrap = 0, totGross = 0;
       const containerTotals = {};
-      const rowsHtml = assignedRows.map(r => {
-        const l8OutQty = Number(r.lineStats?.['L8']?.out) || 0;
-        const cbm = parsePartCbm(r.part_desc, l8OutQty);
+      const rowsHtml = splitEntries.map(({ row: r, container, allocQty }) => {
+        const cbm = parsePartCbm(r.part_desc, allocQty);
         totNet += cbm.netCbm;
         totWrap += cbm.wrapCbm;
         totGross += cbm.grossCbm;
 
-        containerTotals[r.container_no] = (containerTotals[r.container_no] || 0) + cbm.grossCbm;
+        containerTotals[container] = (containerTotals[container] || 0) + cbm.grossCbm;
 
         return `<tr>
-          <td class="py-2 px-3"><span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-300 text-[10px] font-mono font-bold">${escapeHtml(r.container_no)}</span></td>
+          <td class="py-2 px-3"><span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-300 text-[10px] font-mono font-bold">${escapeHtml(container)}</span></td>
           <td class="py-2 px-3 font-bold">${escapeHtml(r.project)}</td>
           <td class="py-2 px-3 font-mono font-bold">${escapeHtml(r.part_tag)}</td>
           <td class="py-2 px-3">${escapeHtml(r.part_desc)}</td>
-          <td class="py-2 px-3 text-right font-mono font-black ${l8OutQty > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">${l8OutQty}</td>
+          <td class="py-2 px-3 text-right font-mono font-black ${allocQty > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">${allocQty}</td>
           <td class="py-2 px-3 text-right font-mono text-sky-700 dark:text-sky-300">${cbm.netCbm.toFixed(3)}</td>
           <td class="py-2 px-3 text-right font-mono font-bold text-amber-700 dark:text-amber-300">${cbm.grossCbm.toFixed(3)}</td>
         </tr>`;
@@ -1711,9 +1789,9 @@
 
       const tbody = document.getElementById('containers-tbody');
       if (tbody) {
-        tbody.innerHTML = assignedRows.length
+        tbody.innerHTML = splitEntries.length
           ? rowsHtml
-          : `<tr><td colspan="7" class="py-6 text-center text-slate-400">No items assigned to a Container # yet. Select a container in Whiteboard Live WIP.</td></tr>`;
+          : `<tr><td colspan="7" class="py-6 text-center text-slate-400">No items assigned to a Container # yet. Click + Split in Whiteboard Live WIP.</td></tr>`;
       }
 
       const cntType = document.getElementById('cnt-type-select')?.value || '40HC';
@@ -2492,25 +2570,32 @@
       document.getElementById('kpi-date-input')?.addEventListener('change', renderLineKpis);
       document.getElementById('btn-export-cnt-xlsx')?.addEventListener('click', () => {
         const computed = computeComputedBom();
-        const rows = computed
-          .filter(r => Boolean(r.container_no))
-          .map(r => {
-            const l8OutQty = Number(r.lineStats?.['L8']?.out) || 0;
-            const cbm = parsePartCbm(r.part_desc, l8OutQty);
-            return {
-              'Container #': r.container_no,
+        const rows = [];
+        computed.forEach(r => {
+          const l8OutQty = Number(r.lineStats?.['L8']?.out) || 0;
+          const splits = Array.isArray(r.container_splits) && r.container_splits.length
+            ? r.container_splits
+            : (r.container_no ? [{ container: r.container_no, qty: '' }] : []);
+          splits.forEach(sp => {
+            if (!sp || !sp.container) return;
+            const allocQty = (sp.qty !== '' && sp.qty !== undefined && sp.qty !== null) ? Number(sp.qty) : l8OutQty;
+            const cbm = parsePartCbm(r.part_desc, allocQty);
+            rows.push({
+              'Container #': sp.container,
               Project: r.project,
               'Door Code': r.door_code,
               'Part Tag': r.part_tag,
               Spec: r.part_desc,
+              'Loaded Qty': allocQty,
               'L8 OUT Qty': l8OutQty,
               'Target Qty': r.target_qty,
               'Unit CBM (m3)': Number(cbm.unitCbm.toFixed(5)),
               'Net CBM (m3)': Number(cbm.netCbm.toFixed(4)),
               'Wrapped CBM +10% (m3)': Number(cbm.wrapCbm.toFixed(4)),
               'Gross CBM Pallet+1ftGap (m3)': Number(cbm.grossCbm.toFixed(4))
-            };
+            });
           });
+        });
         if (!rows.length) return showToast('No items assigned to a Container # yet', 'warning');
         exportXlsx('JLR_Container_Loading_List.xlsx', rows);
         showToast(`Exported ${rows.length} rows to JLR_Container_Loading_List.xlsx`, 'success');
