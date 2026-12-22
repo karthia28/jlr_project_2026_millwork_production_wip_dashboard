@@ -181,6 +181,9 @@
           <button type="button" data-tab="completed" class="tab-btn inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70">
             <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i><span>Completed</span>
           </button>
+          <button type="button" data-tab="containers" class="tab-btn inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer text-sky-300 hover:text-white hover:bg-slate-700/70">
+            <i data-lucide="container" class="w-3.5 h-3.5"></i><span>Containers</span>
+          </button>
           <button type="button" data-tab="issues" class="tab-btn inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70">
             <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i><span>Issues</span>
           </button>
@@ -583,11 +586,40 @@
 
     <!-- TAB 6: COMPLETED -->
     <section id="tab-panel-completed" class="hidden space-y-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+        <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-extrabold">Completed &amp; Delivered Archive</h2>
+            <p class="text-[11px] text-slate-500">Shows only completed items (Prev Shp + L8 OUT ≥ Target, or archived).</p>
+          </div>
+          <input type="text" id="completed-search" placeholder="Search completed..." class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs" />
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs whitespace-nowrap">
+            <thead>
+              <tr class="bg-slate-900 text-white uppercase text-[11px]">
+                <th class="py-2.5 px-3">Project</th>
+                <th class="py-2.5 px-3">Part Tag</th>
+                <th class="py-2.5 px-3">Spec</th>
+                <th class="py-2.5 px-3 text-center">Container #</th>
+                <th class="py-2.5 px-3 text-right">Qty</th>
+                <th class="py-2.5 px-3">Delivered</th>
+                <th class="py-2.5 px-3 text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="completed-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6B: CONTAINERS (CBM CALCULATOR BASED ON L8 OUT QTY) -->
+    <section id="tab-panel-containers" class="hidden space-y-4">
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-3">
         <div class="flex flex-wrap justify-between items-center gap-2">
           <div>
-            <h2 class="text-base font-extrabold">Container CBM &amp; Load Calculator (Completed Items)</h2>
-            <p class="text-[11px] text-slate-500">Auto-calculated from 3-dimension parts (T × W × L in mm). Accounts for wrapping, wooden pallets, and your <strong>1-ft (305 mm) center aisle gap</strong>.</p>
+            <h2 class="text-base font-extrabold">Container CBM &amp; Load Calculator (Based on L8 OUT Qty)</h2>
+            <p class="text-[11px] text-slate-500">Shows every item assigned a <strong>Container #</strong> on the Whiteboard Live WIP table. CBM is calculated strictly from <strong>L8 OUT qty</strong> for accurate split-shipment planning.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-xs">
             <select id="cnt-type-select" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 font-bold">
@@ -605,7 +637,7 @@
           <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
             <div class="text-[10px] font-bold uppercase text-slate-500">Total Net CBM</div>
             <div id="cnt-net-cbm" class="text-xl font-black font-mono mt-0.5">0.00 m³</div>
-            <div class="text-[10px] text-slate-500">Raw timber volume</div>
+            <div class="text-[10px] text-slate-500">Raw timber (L8 OUT)</div>
           </div>
           <div class="p-3 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800">
             <div class="text-[10px] font-bold uppercase text-sky-700 dark:text-sky-300">Wrapped CBM (+10%)</div>
@@ -623,31 +655,29 @@
             <div id="cnt-needed-sub" class="text-[10px] text-slate-500">~66.5 m³ usable (1ft gap)</div>
           </div>
         </div>
-        <!-- Visual Container Fill Simulator (1st, 2nd, 3rd...) -->
+        <!-- Animated Visual Container Fill Simulator -->
         <div id="cnt-visual-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 pt-2"></div>
       </div>
 
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
         <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
-          <h2 class="text-base font-extrabold">Completed &amp; Delivered Archive</h2>
-          <input type="text" id="completed-search" placeholder="Search..." class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs" />
+          <h2 class="text-base font-extrabold">Assigned Container Loading List</h2>
+          <input type="text" id="containers-search" placeholder="Search container, tag..." class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs" />
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs whitespace-nowrap">
             <thead>
               <tr class="bg-slate-900 text-white uppercase text-[11px]">
+                <th class="py-2.5 px-3">Container #</th>
                 <th class="py-2.5 px-3">Project</th>
                 <th class="py-2.5 px-3">Part Tag</th>
                 <th class="py-2.5 px-3">Spec</th>
-                <th class="py-2.5 px-3 text-center">Container #</th>
-                <th class="py-2.5 px-3 text-right">Qty</th>
+                <th class="py-2.5 px-3 text-right">L8 OUT Qty</th>
                 <th class="py-2.5 px-3 text-right">Net CBM</th>
                 <th class="py-2.5 px-3 text-right">Gross CBM</th>
-                <th class="py-2.5 px-3">Delivered</th>
-                <th class="py-2.5 px-3 text-center">Action</th>
               </tr>
             </thead>
-            <tbody id="completed-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+            <tbody id="containers-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
           </table>
         </div>
       </div>
@@ -1277,7 +1307,7 @@
 
     function switchTab(tabId) {
       state.ui.activeTab = tabId;
-      ['board','inventory','projects','entry','kpi','completed','issues','qr'].forEach(k => {
+      ['board','inventory','projects','entry','kpi','completed','containers','issues','qr'].forEach(k => {
         document.getElementById(`tab-panel-${k}`)?.classList.toggle('hidden', k !== tabId);
       });
       document.querySelectorAll('.tab-btn').forEach(b => {
@@ -1625,26 +1655,14 @@
         return isCompleted && (!q || `${r.project} ${r.part_tag} ${r.part_desc} ${r.container_no || ''}`.toLowerCase().includes(q));
       });
 
-      let totNet = 0, totWrap = 0, totGross = 0;
-      const containerTotals = {};
       const html = rows.map(r => {
-        const remainingTarget = Math.max(0, (Number(r.target_qty) || 0) - (Number(r.shippedQty) || 0));
-        const qtyForCbm = r.finalOut > 0 ? r.finalOut : remainingTarget;
-        const cbm = parsePartCbm(r.part_desc, qtyForCbm);
-        totNet += cbm.netCbm;
-        totWrap += cbm.wrapCbm;
-        totGross += cbm.grossCbm;
-
-        const cKey = r.container_no || 'UNASSIGNED';
-        containerTotals[cKey] = (containerTotals[cKey] || 0) + cbm.grossCbm;
-
         const cntBadge = r.container_no
           ? `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-300 text-[10px] font-mono font-bold">${escapeHtml(r.container_no)}</span>`
           : `<span class="text-slate-400 text-[10px] font-mono">Unassigned</span>`;
 
         const statusText = r.archive_status
           ? escapeHtml(r.archive_status)
-          : `Auto-Done (${r.finalOut}/${r.target_qty})`;
+          : `Auto-Done (${r.finalOut}/${Math.max(0, r.target_qty - (r.shippedQty || 0))})`;
         const actionBtn = r.archive_status
           ? `<button type="button" data-restore="${escapeAttr(r.door_code)}" class="btn-restore-arch px-2 py-1 rounded bg-sky-600 text-white text-[10px] font-bold cursor-pointer">Restore</button>`
           : `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">Done</span>`;
@@ -1654,14 +1672,49 @@
           <td class="py-2 px-3">${escapeHtml(r.part_desc)}</td>
           <td class="py-2 px-3 text-center">${cntBadge}</td>
           <td class="py-2 px-3 text-right font-mono">${r.finalOut}/${r.target_qty}</td>
-          <td class="py-2 px-3 text-right font-mono text-sky-700 dark:text-sky-300">${cbm.netCbm.toFixed(3)}</td>
-          <td class="py-2 px-3 text-right font-mono font-bold text-amber-700 dark:text-amber-300">${cbm.grossCbm.toFixed(3)}</td>
           <td class="py-2 px-3 font-mono">${statusText}</td>
           <td class="py-2 px-3 text-center">${actionBtn}</td>
         </tr>`;
       }).join('');
 
-      document.getElementById('completed-tbody').innerHTML = rows.length ? html : `<tr><td colspan="9" class="py-6 text-center text-slate-400">No completed kits archived yet.</td></tr>`;
+      document.getElementById('completed-tbody').innerHTML = rows.length ? html : `<tr><td colspan="7" class="py-6 text-center text-slate-400">No completed kits archived yet.</td></tr>`;
+    }
+
+    function renderContainers(computed) {
+      const q = (document.getElementById('containers-search')?.value || '').toLowerCase();
+      const assignedRows = computed.filter(r => {
+        if (!r.container_no) return false;
+        return !q || `${r.container_no} ${r.project} ${r.part_tag} ${r.part_desc}`.toLowerCase().includes(q);
+      });
+
+      let totNet = 0, totWrap = 0, totGross = 0;
+      const containerTotals = {};
+      const rowsHtml = assignedRows.map(r => {
+        const l8OutQty = Number(r.lineStats?.['L8']?.out) || 0;
+        const cbm = parsePartCbm(r.part_desc, l8OutQty);
+        totNet += cbm.netCbm;
+        totWrap += cbm.wrapCbm;
+        totGross += cbm.grossCbm;
+
+        containerTotals[r.container_no] = (containerTotals[r.container_no] || 0) + cbm.grossCbm;
+
+        return `<tr>
+          <td class="py-2 px-3"><span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-300 text-[10px] font-mono font-bold">${escapeHtml(r.container_no)}</span></td>
+          <td class="py-2 px-3 font-bold">${escapeHtml(r.project)}</td>
+          <td class="py-2 px-3 font-mono font-bold">${escapeHtml(r.part_tag)}</td>
+          <td class="py-2 px-3">${escapeHtml(r.part_desc)}</td>
+          <td class="py-2 px-3 text-right font-mono font-black ${l8OutQty > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">${l8OutQty}</td>
+          <td class="py-2 px-3 text-right font-mono text-sky-700 dark:text-sky-300">${cbm.netCbm.toFixed(3)}</td>
+          <td class="py-2 px-3 text-right font-mono font-bold text-amber-700 dark:text-amber-300">${cbm.grossCbm.toFixed(3)}</td>
+        </tr>`;
+      }).join('');
+
+      const tbody = document.getElementById('containers-tbody');
+      if (tbody) {
+        tbody.innerHTML = assignedRows.length
+          ? rowsHtml
+          : `<tr><td colspan="7" class="py-6 text-center text-slate-400">No items assigned to a Container # yet. Select a container in Whiteboard Live WIP.</td></tr>`;
+      }
 
       const cntType = document.getElementById('cnt-type-select')?.value || '40HC';
       const capMap = {
@@ -1684,12 +1737,12 @@
       if (elNeed) elNeed.textContent = totGross > 0 ? `${neededCeil} × ${cap.label}` : '0';
       if (elSub) elSub.textContent = totGross > 0 ? `${neededExact.toFixed(2)} exact @ ${cap.usable} m³ usable (1ft gap)` : `~${cap.usable} m³ usable (1ft gap)`;
 
-      // Visual Container Loading Fill Simulator (grouped by assigned Container #)
+      // Animated Visual Container Loading Fill Simulator
       const visualGrid = document.getElementById('cnt-visual-grid');
       if (visualGrid) {
         const assignedKeys = Object.keys(containerTotals).sort((a, b) => a.localeCompare(b));
         const keysToRender = assignedKeys.length ? assignedKeys : ['CONTAINER #1'];
-        const cards = keysToRender.map(cKey => {
+        visualGrid.innerHTML = keysToRender.map(cKey => {
           const loaded = containerTotals[cKey] || 0;
           const pct = cap.usable > 0 ? Math.min(100, Math.round((loaded / cap.usable) * 100)) : 0;
           const isOver = loaded > cap.usable;
@@ -1724,8 +1777,7 @@
               <span>Free: <strong>${Math.max(0, cap.usable - loaded).toFixed(2)} m³</strong></span>
             </div>
           </div>`;
-        });
-        visualGrid.innerHTML = cards.join('');
+        }).join('');
       }
     }
 
@@ -2026,6 +2078,7 @@
       renderProjectsDirectory();
       renderEntrySelectors();
       renderCompleted(computed);
+      renderContainers(computed);
       renderIssues();
       renderQrCards(computed);
       if (window.lucide) lucide.createIcons();
@@ -2271,30 +2324,30 @@
       document.getElementById('btn-milkrun-out')?.addEventListener('click', () => applyMilkRunPreset('OUT', 'Milk Run — Green Zone (WIP OUT)'));
       document.getElementById('btn-milkrun-rwk')?.addEventListener('click', () => applyMilkRunPreset('RWK_IN', 'Milk Run — Red Zone (REWORK)'));
       document.getElementById('completed-search')?.addEventListener('input', () => renderCompleted(computeComputedBom()));
-      document.getElementById('cnt-type-select')?.addEventListener('change', () => renderCompleted(computeComputedBom()));
+      document.getElementById('containers-search')?.addEventListener('input', () => renderContainers(computeComputedBom()));
+      document.getElementById('cnt-type-select')?.addEventListener('change', () => renderContainers(computeComputedBom()));
       document.getElementById('btn-export-cnt-xlsx')?.addEventListener('click', () => {
         const computed = computeComputedBom();
         const rows = computed
-          .filter(r => Boolean(r.archive_status) || (r.target_qty > 0 && ((r.shippedQty || 0) + (r.finalOut || 0)) >= r.target_qty))
+          .filter(r => Boolean(r.container_no))
           .map(r => {
-            const qtyForCbm = r.finalOut > 0 ? r.finalOut : Math.max(0, (Number(r.target_qty) || 0) - (Number(r.shippedQty) || 0));
-            const cbm = parsePartCbm(r.part_desc, qtyForCbm);
+            const l8OutQty = Number(r.lineStats?.['L8']?.out) || 0;
+            const cbm = parsePartCbm(r.part_desc, l8OutQty);
             return {
+              'Container #': r.container_no,
               Project: r.project,
               'Door Code': r.door_code,
               'Part Tag': r.part_tag,
               Spec: r.part_desc,
-              'Container #': r.container_no || 'Unassigned',
-              'Done Qty': r.finalOut,
+              'L8 OUT Qty': l8OutQty,
               'Target Qty': r.target_qty,
               'Unit CBM (m3)': Number(cbm.unitCbm.toFixed(5)),
               'Net CBM (m3)': Number(cbm.netCbm.toFixed(4)),
               'Wrapped CBM +10% (m3)': Number(cbm.wrapCbm.toFixed(4)),
-              'Gross CBM Pallet+1ftGap (m3)': Number(cbm.grossCbm.toFixed(4)),
-              Status: r.archive_status || 'Auto-Done'
+              'Gross CBM Pallet+1ftGap (m3)': Number(cbm.grossCbm.toFixed(4))
             };
           });
-        if (!rows.length) return showToast('No completed items to export', 'warning');
+        if (!rows.length) return showToast('No items assigned to a Container # yet', 'warning');
         exportXlsx('JLR_Container_Loading_List.xlsx', rows);
         showToast(`Exported ${rows.length} rows to JLR_Container_Loading_List.xlsx`, 'success');
       });
