@@ -1866,7 +1866,7 @@
     function renderCompleted(computed) {
       const q = (document.getElementById('completed-search')?.value || '').toLowerCase();
       const rows = computed.filter(r => {
-        const isCompleted = Boolean(r.archive_status) || (r.target_qty > 0 && r.finalOut >= r.target_qty);
+        const isCompleted = Boolean(r.archive_status) || (r.target_qty > 0 && ((r.shippedQty || 0) + (r.finalOut || 0)) >= r.target_qty);
         return isCompleted && (!q || `${r.project} ${r.part_tag} ${r.part_desc}`.toLowerCase().includes(q));
       });
 
@@ -2104,7 +2104,7 @@
       document.getElementById('kpi-parent-kits').textContent = computed.filter(x => x.level === 'Parent' && !x.archive_status).length;
       document.getElementById('kpi-active-wip').textContent = computed.reduce((s, x) => s + x.totalWipBal, 0);
       document.getElementById('kpi-critical-etd').textContent = computed.filter(x => x.level === 'Parent' && !x.archive_status && ['OVERDUE','DUE TODAY','CRITICAL'].includes(x.etdStatus.label)).length;
-      document.getElementById('kpi-completed-sub').textContent = `${computed.filter(x => x.level === 'Parent' && (x.archive_status || (x.target_qty > 0 && x.finalOut >= x.target_qty))).length} completed kits`;
+      document.getElementById('kpi-completed-sub').textContent = `${computed.filter(x => x.level === 'Parent' && (x.archive_status || (x.target_qty > 0 && ((x.shippedQty || 0) + (x.finalOut || 0)) >= x.target_qty))).length} completed kits`;
       populateBoardFilters();
       renderBoard(computed);
       renderInventory();
@@ -2316,9 +2316,9 @@
       document.getElementById('btn-export-cnt-xlsx')?.addEventListener('click', () => {
         const computed = computeComputedBom();
         const rows = computed
-          .filter(r => Boolean(r.archive_status) || (r.target_qty > 0 && r.finalOut >= r.target_qty))
+          .filter(r => Boolean(r.archive_status) || (r.target_qty > 0 && ((r.shippedQty || 0) + (r.finalOut || 0)) >= r.target_qty))
           .map(r => {
-            const qtyForCbm = r.finalOut > 0 ? r.finalOut : r.target_qty;
+            const qtyForCbm = r.finalOut > 0 ? r.finalOut : Math.max(0, (Number(r.target_qty) || 0) - (Number(r.shippedQty) || 0));
             const cbm = parsePartCbm(r.part_desc, qtyForCbm);
             return {
               Project: r.project,
