@@ -1258,14 +1258,14 @@
         }
         if (data.bomJson) {
           const remoteBom = JSON.parse(data.bomJson);
-          if (Array.isArray(remoteBom) && remoteBom.length > 0 && remoteBom.length !== state.bom.length) {
+          if (Array.isArray(remoteBom) && remoteBom.length > 0 && JSON.stringify(remoteBom) !== JSON.stringify(state.bom)) {
             state.bom = remoteBom;
             changed = true;
           }
         }
         if (data.inventoryJson) {
           const remoteInv = JSON.parse(data.inventoryJson);
-          if (Array.isArray(remoteInv) && remoteInv.length > 0 && remoteInv.length !== state.inventory.length) {
+          if (Array.isArray(remoteInv) && remoteInv.length > 0 && JSON.stringify(remoteInv) !== JSON.stringify(state.inventory)) {
             state.inventory = remoteInv;
             changed = true;
           }
