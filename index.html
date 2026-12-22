@@ -265,6 +265,7 @@
                 <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-slate-800">L7<br><span class="text-[9px] font-normal text-slate-400">QC</span></th>
                 <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-slate-800">L8<br><span class="text-[9px] font-normal text-slate-400">Packing</span></th>
                 <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-amber-900/60 text-amber-200">Prev Shp<br><span class="text-[9px] font-normal text-amber-300/80">Editable</span></th>
+                <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-sky-900/60 text-sky-200">Container #<br><span class="text-[9px] font-normal text-sky-300/80">Load Plan</span></th>
                 <th class="py-2.5 px-3 border-r border-slate-700">Done / Target</th>
                 <th class="py-2.5 px-2 text-center bg-slate-900">Actions</th>
               </tr>
@@ -638,6 +639,7 @@
                 <th class="py-2.5 px-3">Project</th>
                 <th class="py-2.5 px-3">Part Tag</th>
                 <th class="py-2.5 px-3">Spec</th>
+                <th class="py-2.5 px-3 text-center">Container #</th>
                 <th class="py-2.5 px-3 text-right">Qty</th>
                 <th class="py-2.5 px-3 text-right">Net CBM</th>
                 <th class="py-2.5 px-3 text-right">Gross CBM</th>
@@ -1554,6 +1556,17 @@
             <input type="number" min="0" value="${row.shippedQty || 0}" data-shp-tag="${escapeAttr(row.part_tag)}"
               class="inp-prev-shp w-14 text-center font-mono font-bold text-[11px] bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 rounded-lg px-1 py-1 focus:outline-none focus:ring-2 focus:ring-amber-500" />
           </td>
+          <td class="py-1.5 px-1.5 text-center border-r border-slate-200 dark:border-slate-800 bg-sky-50/50 dark:bg-sky-950/20">
+            <select data-cnt-tag="${escapeAttr(row.part_tag)}"
+              class="sel-container-no text-[10px] font-mono font-bold bg-white dark:bg-slate-900 border border-sky-300 dark:border-sky-700 rounded-lg px-1.5 py-1 focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <option value="" ${!row.container_no ? 'selected' : ''}>—</option>
+              <option value="CONTAINER #1" ${row.container_no === 'CONTAINER #1' ? 'selected' : ''}>CONTAINER #1</option>
+              <option value="CONTAINER #2" ${row.container_no === 'CONTAINER #2' ? 'selected' : ''}>CONTAINER #2</option>
+              <option value="CONTAINER #3" ${row.container_no === 'CONTAINER #3' ? 'selected' : ''}>CONTAINER #3</option>
+              <option value="CONTAINER #4" ${row.container_no === 'CONTAINER #4' ? 'selected' : ''}>CONTAINER #4</option>
+              <option value="CONTAINER #5" ${row.container_no === 'CONTAINER #5' ? 'selected' : ''}>CONTAINER #5</option>
+            </select>
+          </td>
           <td class="py-2 px-3 border-r border-slate-200 dark:border-slate-800 font-mono font-bold ${row.target_qty > 0 && row.balanceToGo === 0 ? 'bg-emerald-100/80 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' : ''}">
             <div class="flex items-center justify-between gap-2">
               <span>${row.finalOut}/${Math.max(0, row.target_qty - row.shippedQty)}</span>
@@ -1590,287 +1603,30 @@
           }
         });
       });
-    }
 
-    function renderInventory() {
-      const q = (document.getElementById('inv-search-input')?.value || '').toLowerCase();
-      const spSel = document.getElementById('inv-species-filter');
-      let spFilter = 'ALL';
-      if (spSel) {
-        const curSp = spSel.value || 'ALL';
-        const uniqueSpecies = [...new Set(state.inventory.map(s => (s.species || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-        spSel.innerHTML = `<option value="ALL">All Species</option>` + uniqueSpecies.map(sp => `<option value="${escapeAttr(sp)}">${escapeHtml(sp)}</option>`).join('');
-        if ([...spSel.options].some(o => o.value === curSp)) spSel.value = curSp;
-        spFilter = spSel.value;
-      }
-      const movSel = document.getElementById('inv-mov-sku');
-      const tgtSel = document.getElementById('inv-mov-target-sku');
-      if (movSel) {
-        const cur = movSel.value;
-        movSel.innerHTML = state.inventory.map(s => `<option value="${escapeAttr(s.code)}">${escapeHtml(s.code)} — ${escapeHtml(s.species)}</option>`).join('');
-        if (cur && [...movSel.options].some(o => o.value === cur)) movSel.value = cur;
-      }
-      if (tgtSel) tgtSel.innerHTML = state.inventory.map(s => `<option value="${escapeAttr(s.code)}">Return as: ${escapeHtml(s.code)}</option>`).join('');
-
-      let totIn = 0, totUsed = 0, totFj = 0, totLow = 0;
-      const rowsHtml = state.inventory.filter(s => {
-        if (spFilter !== 'ALL' && (s.species || '').trim() !== spFilter) return false;
-        return !q || `${s.code} ${s.species} ${s.size}`.toLowerCase().includes(q);
-      }).map(s => {
-        const movs = state.inventoryMovements.filter(m => m.skuCode === s.code);
-        const restock = movs.filter(m => ['RESTOCK', 'OFFCUT_COLLECT', 'FJ_RETURNED'].includes(m.type)).reduce((a, b) => a + (Number(b.qty) || 0), 0);
-        const fjSent = movs.filter(m => m.type === 'FJ_OUTSOURCE_SENT').reduce((a, b) => a + (Number(b.qty) || 0), 0);
-        const l1Used = movs.filter(m => m.type === 'L1_AUTO').reduce((a, b) => a + (Number(b.qty) || 0), 0);
-        const issued = movs.filter(m => m.type === 'ISSUE').reduce((a, b) => a + (Number(b.qty) || 0), 0);
-        const bal = (Number(s.opening) || 0) + restock - fjSent - l1Used - issued;
-        const low = bal <= (Number(s.minStock) || 0);
-        totIn += bal;
-        totUsed += l1Used;
-        totFj += fjSent;
-        if (low) totLow++;
-        return `<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-          <td class="py-2 px-3"><div class="font-mono font-bold">${escapeHtml(s.code)}</div><div class="text-[10px] text-slate-500">${escapeHtml(s.species)}</div></td>
-          <td class="py-2 px-3 font-mono text-[11px]">${escapeHtml(s.size || '—')} <span class="text-slate-400">(${escapeHtml(s.unit || 'pcs')})</span></td>
-          <td class="py-2 px-2 text-right font-mono">${s.opening}</td>
-          <td class="py-2 px-2 text-right font-mono text-emerald-600">+${restock}</td>
-          <td class="py-2 px-2 text-right font-mono text-indigo-600">${fjSent}</td>
-          <td class="py-2 px-2 text-right font-mono text-rose-600">-${l1Used}</td>
-          <td class="py-2 px-2 text-right font-mono">-${issued}</td>
-          <td class="py-2 px-3 text-right font-mono font-black">${bal}</td>
-          <td class="py-2 px-2 text-center"><span class="px-2 py-0.5 rounded font-bold text-[10px] ${low ? 'bg-rose-600 text-white' : 'bg-emerald-100 text-emerald-800'}">${low ? 'LOW' : 'OK'}</span></td>
-          <td class="py-2 px-2 text-center whitespace-nowrap">
-            <button type="button" data-edit-sku="${escapeAttr(s.id)}" class="btn-edit-sku px-2 py-1 rounded bg-sky-600 text-white text-[10px] font-bold cursor-pointer mr-1">Edit</button>
-            <button type="button" data-del-sku="${escapeAttr(s.id)}" class="btn-del-sku px-2 py-1 rounded bg-rose-100 text-rose-700 text-[10px] font-bold cursor-pointer">Delete</button>
-          </td>
-        </tr>`;
-      }).join('');
-
-      const tbody = document.getElementById('inv-stock-tbody');
-      tbody.innerHTML = rowsHtml;
-
-      tbody.querySelectorAll('.btn-edit-sku').forEach(b => b.addEventListener('click', () => {
-        const id = b.getAttribute('data-edit-sku');
-        const sku = state.inventory.find(x => x.id === id);
-        if (!sku) return;
-        document.getElementById('inv-sku-edit-id').value = sku.id;
-        document.getElementById('inv-sku-code').value = sku.code || '';
-        document.getElementById('inv-sku-species').value = sku.species || '';
-        document.getElementById('inv-sku-size').value = sku.size || '';
-        document.getElementById('inv-sku-unit').value = sku.unit || 'pcs';
-        document.getElementById('inv-sku-opening').value = Number(sku.opening) || 0;
-        document.getElementById('inv-sku-min').value = Number(sku.minStock) || 0;
-        document.getElementById('inv-sku-keywords').value = sku.keywords || '';
-        document.getElementById('inv-sku-form-title').textContent = `Editing SKU: ${sku.code}`;
-        document.getElementById('btn-cancel-sku-edit')?.classList.remove('hidden');
-        document.getElementById('inv-sku-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        showToast(`Loaded ${sku.code} for editing`, 'info');
-      }));
-
-      tbody.querySelectorAll('.btn-del-sku').forEach(b => b.addEventListener('click', () => {
-        const id = b.getAttribute('data-del-sku');
-        const sku = state.inventory.find(x => x.id === id);
-        if (!sku) return;
-        state.inventory = state.inventory.filter(x => x.id !== id);
-        state.inventoryMovements = state.inventoryMovements.filter(m => m.skuCode !== sku.code);
-        if (document.getElementById('inv-sku-edit-id').value === id) resetInvSkuForm();
-        persist();
-        renderInventory();
-        showToast(`Deleted SKU ${sku.code}`, 'warning');
-      }));
-
-      document.getElementById('inv-stat-skus').textContent = state.inventory.length;
-      document.getElementById('inv-stat-received').textContent = totIn;
-      document.getElementById('inv-stat-used').textContent = totUsed;
-      document.getElementById('inv-stat-outsource').textContent = totFj;
-      document.getElementById('inv-stat-low').textContent = totLow;
-      document.getElementById('kpi-timber-bal').textContent = totIn;
-      document.getElementById('kpi-timber-sub').textContent = `${totUsed} L1 used`;
-    }
-
-    function addChildInputRow(data = {}) {
-      const wrap = document.getElementById('kit-children-container'); if (!wrap) return;
-      const div = document.createElement('div');
-      div.className = 'child-input-row grid grid-cols-12 gap-1.5 items-center bg-slate-50 dark:bg-slate-800/60 p-2 rounded-lg';
-      div.innerHTML = `
-        <input type="text" placeholder="Tag" value="${escapeAttr(data.part_tag || '')}" class="ch-tag col-span-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 font-mono text-[11px] uppercase" />
-        <input type="text" placeholder="Desc" value="${escapeAttr(data.part_desc || '')}" class="ch-desc col-span-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-[11px]" />
-        <input type="number" min="1" placeholder="Qty" value="${escapeAttr(data.target_qty || 1)}" class="ch-qty col-span-1 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-1 py-1 font-mono text-[11px]" />
-        <input type="number" min="0" placeholder="Shp1" value="${escapeAttr(data.shipped_qty || 0)}" title="Prev Shipped" class="ch-shipped col-span-2 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 rounded px-1.5 py-1 font-mono text-[11px] text-amber-800 dark:text-amber-300" />
-        <input type="text" placeholder="L1>L4" value="${escapeAttr(data.routing_path || 'L1>L2>L3>L4')}" class="ch-route col-span-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-1.5 py-1 font-mono text-[10px] uppercase" />
-        <button type="button" class="ch-rm col-span-1 text-rose-600 font-black cursor-pointer">×</button>`;
-      div.querySelector('.ch-rm').addEventListener('click', () => div.remove());
-      wrap.appendChild(div);
-    }
-
-    function renderProjectsDirectory() {
-      const q = (document.getElementById('proj-dir-search')?.value || '').toLowerCase();
-      const wrap = document.getElementById('projects-kit-list'); if (!wrap) return;
-      const parents = state.bom.filter(b => b.level === 'Parent' && (!q || `${b.project} ${b.door_code} ${b.area}`.toLowerCase().includes(q)));
-      wrap.innerHTML = parents.map(p => {
-        const kids = state.bom.filter(c => c.door_code === p.door_code && c.level === 'Child');
-        return `<div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex flex-wrap justify-between items-center gap-2 text-xs">
-          <div><div class="font-black font-mono">${escapeHtml(p.door_code)} <span class="text-sky-600">${escapeHtml(p.project)}</span></div>
-            <div class="text-slate-500">${escapeHtml(p.area)} • ${escapeHtml(p.part_desc)} • Qty ${p.target_qty} • ${kids.length} child parts</div></div>
-          <div class="flex gap-1.5">
-            <button type="button" data-edit-kit="${escapeAttr(p.door_code)}" class="btn-edit-kit px-2.5 py-1 rounded bg-sky-600 text-white font-bold cursor-pointer">Edit</button>
-            <button type="button" data-arch="${escapeAttr(p.door_code)}" class="btn-arch-kit px-2.5 py-1 rounded bg-emerald-600 text-white font-bold cursor-pointer">${p.archive_status ? 'Restore' : 'Complete'}</button>
-            <button type="button" data-del-kit="${escapeAttr(p.door_code)}" class="btn-del-kit px-2.5 py-1 rounded bg-rose-100 text-rose-700 font-bold cursor-pointer">Delete</button>
-          </div>
-        </div>`;
-      }).join('');
-
-      wrap.querySelectorAll('.btn-edit-kit').forEach(b => b.addEventListener('click', () => {
-        const dc = b.getAttribute('data-edit-kit');
-        const parent = state.bom.find(r => r.door_code === dc && r.level === 'Parent');
-        if (!parent) return;
-        const kids = state.bom.filter(r => r.door_code === dc && r.level === 'Child');
-        document.getElementById('kit-form-title').textContent = `Editing Door Kit: ${parent.door_code}`;
-        document.getElementById('btn-cancel-kit-edit')?.classList.remove('hidden');
-        document.getElementById('kit-project').value = parent.project || '';
-        document.getElementById('kit-door-code').value = parent.door_code || '';
-        document.getElementById('kit-area').value = parent.area || '';
-        document.getElementById('kit-drw').value = parent.drw || 'Approved';
-        document.getElementById('kit-etd').value = parent.etd || '';
-        document.getElementById('kit-eta').value = parent.eta || '';
-        document.getElementById('kit-parent-tag').value = parent.part_tag || '';
-        document.getElementById('kit-parent-qty').value = parent.target_qty || 1;
-        document.getElementById('kit-parent-shipped').value = Number(parent.shipped_qty) || 0;
-        document.getElementById('kit-parent-routing').value = parent.routing_path || 'L5>L6>L7>L8';
-        document.getElementById('kit-parent-desc').value = parent.part_desc || '';
-        const chWrap = document.getElementById('kit-children-container');
-        if (chWrap) {
-          chWrap.innerHTML = '';
-          if (kids.length) kids.forEach(k => addChildInputRow(k));
-          else addChildInputRow();
-        }
-        document.getElementById('kit-editor-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        showToast(`Loaded ${parent.door_code} for editing`, 'info');
-      }));
-
-      wrap.querySelectorAll('.btn-arch-kit').forEach(b => b.addEventListener('click', () => {
-        const dc = b.getAttribute('data-arch');
-        state.bom.forEach(r => { if (r.door_code === dc) r.archive_status = r.archive_status ? '' : formatLocalIsoDate(new Date()); });
-        persist(); refreshAll();
-      }));
-      wrap.querySelectorAll('.btn-del-kit').forEach(b => b.addEventListener('click', () => {
-        const dc = b.getAttribute('data-del-kit');
-        state.bom = state.bom.filter(r => r.door_code !== dc);
-        persist(); refreshAll();
-      }));
-    }
-
-    function renderLineKpis(computed) {
-      const dateSel = document.getElementById('kpi-date-input')?.value || getActiveTodayIso();
-      const parseTxMs = (tx) => {
-        if (!tx || !tx.timestamp) return NaN;
-        const d = new Date(String(tx.timestamp).replace(' ', 'T'));
-        return d.getTime();
-      };
-      const fmtMin = (mins) => {
-        if (mins === null || !Number.isFinite(mins)) return '—';
-        if (mins < 1) return `${Math.round(mins * 60)}s`;
-        if (mins >= 60) {
-          const h = Math.floor(mins / 60);
-          const m = Math.round(mins % 60);
-          return `${h}h ${m}m`;
-        }
-        return `${mins.toFixed(1)}m`;
-      };
-
-      // Sort day's scans chronologically for FIFO matching
-      const dayTxsAll = state.transactions
-        .filter(t => t.date === dateSel)
-        .slice()
-        .sort((a, b) => (parseTxMs(a) || 0) - (parseTxMs(b) || 0));
-
-      // Build FIFO Cycle Time (IN -> OUT inside same line) and Handover Delay (prev OUT -> next IN)
-      const inQueues = {};
-      const lastOutByPart = {};
-      const cycleSamples = Object.fromEntries(LINES.map(l => [l.id, []]));
-      const delaySamples = Object.fromEntries(LINES.map(l => [l.id, []]));
-
-      dayTxsAll.forEach(tx => {
-        const ms = parseTxMs(tx);
-        if (!Number.isFinite(ms)) return;
-        const key = `${tx.part_tag}|${tx.line}`;
-        if (tx.direction === 'IN') {
-          if (!inQueues[key]) inQueues[key] = [];
-          inQueues[key].push(ms);
-          const prev = lastOutByPart[tx.part_tag];
-          if (prev && prev.line !== tx.line && ms >= prev.ms) {
-            delaySamples[tx.line]?.push((ms - prev.ms) / 60000);
+      tbody.querySelectorAll('.sel-container-no').forEach(sel => {
+        sel.addEventListener('change', () => {
+          const tag = sel.getAttribute('data-cnt-tag');
+          const val = sel.value || '';
+          const part = state.bom.find(r => r.part_tag === tag);
+          if (part) {
+            part.container_no = val;
+            persist();
+            refreshAll();
+            showToast(`${tag} → ${val || 'Unassigned'}`, 'info');
           }
-        } else if (tx.direction === 'OUT') {
-          if (inQueues[key] && inQueues[key].length > 0) {
-            const inMs = inQueues[key].shift();
-            if (ms >= inMs) cycleSamples[tx.line]?.push((ms - inMs) / 60000);
-          }
-          lastOutByPart[tx.part_tag] = { line: tx.line, ms };
-        }
+        });
       });
-
-      document.getElementById('kpi-line-tbody').innerHTML = LINES.map(l => {
-        const dayTxs = dayTxsAll.filter(t => t.line === l.id);
-        const inn = dayTxs.filter(t => t.direction === 'IN').reduce((s, t) => s + (Number(t.qty) || 0), 0);
-        const out = dayTxs.filter(t => t.direction === 'OUT').reduce((s, t) => s + (Number(t.qty) || 0), 0);
-        const scrap = dayTxs.filter(t => t.direction === 'SCRAP').reduce((s, t) => s + (Number(t.qty) || 0), 0);
-        const wip = computed.reduce((s, r) => s + (r.lineStats[l.id]?.bal || 0), 0);
-        const lim = state.conwipLimits[l.id] || l.defaultConwip;
-        const effPct = inn > 0 ? Math.round((out / inn) * 100) : 0;
-        const effCls = effPct >= 85 ? 'text-emerald-600 dark:text-emerald-400' : effPct >= 50 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500';
-
-        const cArr = cycleSamples[l.id] || [];
-        const avgCycle = cArr.length ? cArr.reduce((a, b) => a + b, 0) / cArr.length : null;
-        const dArr = delaySamples[l.id] || [];
-        const avgDelay = dArr.length ? dArr.reduce((a, b) => a + b, 0) / dArr.length : null;
-        const delayCls = avgDelay === null ? 'text-slate-400' : avgDelay > 60 ? 'text-rose-600 dark:text-rose-400 font-black' : avgDelay > 30 ? 'text-amber-600 dark:text-amber-400 font-bold' : 'text-emerald-600 dark:text-emerald-400';
-
-        const validMs = dayTxs.map(parseTxMs).filter(Number.isFinite);
-        let taktMin = null;
-        if (validMs.length >= 2 && out > 0) {
-          const spanMin = (Math.max(...validMs) - Math.min(...validMs)) / 60000;
-          if (spanMin > 0) taktMin = spanMin / out;
-        }
-
-        return `<tr>
-          <td class="py-2.5 px-3 font-mono font-black">${l.id}</td>
-          <td class="py-2.5 px-3 font-semibold">${l.name}</td>
-          <td class="py-2.5 px-3 text-right font-mono">${inn}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-bold text-emerald-600">${out}</td>
-          <td class="py-2.5 px-3 text-right font-mono text-rose-600">${scrap}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-black">${wip}</td>
-          <td class="py-2.5 px-3 text-center font-mono">${lim}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-black ${effCls}">${effPct}%</td>
-          <td class="py-2.5 px-3 text-right font-mono">${fmtMin(avgCycle)}</td>
-          <td class="py-2.5 px-3 text-right font-mono ${delayCls}">${fmtMin(avgDelay)}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-bold text-sky-600 dark:text-sky-400">${taktMin !== null ? fmtMin(taktMin) + '/pc' : '—'}</td>
-          <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded font-bold text-[10px] ${wip > lim ? 'bg-rose-600 text-white' : 'bg-emerald-100 text-emerald-800'}">${wip > lim ? 'OVER LIMIT' : 'OK'}</span></td>
-        </tr>`;
-      }).join('');
     }
-
-    function parsePartCbm(partDesc, qty) {
-      const nums = String(partDesc || '').match(/\d+(?:\.\d+)?/g);
-      if (!nums || nums.length < 3) return { unitCbm: 0, netCbm: 0, wrapCbm: 0, grossCbm: 0 };
-      const t = parseFloat(nums[0]) || 0;
-      const w = parseFloat(nums[1]) || 0;
-      const l = parseFloat(nums[2]) || 0;
-      const unitCbm = (t * w * l) / 1e9;
-      const q = Number(qty) || 0;
-      const netCbm = unitCbm * q;
-      const wrapCbm = netCbm * 1.10;
-      const grossCbm = wrapCbm * 1.277;
-      return { unitCbm, netCbm, wrapCbm, grossCbm };
-    }
-
     function renderCompleted(computed) {
       const q = (document.getElementById('completed-search')?.value || '').toLowerCase();
       const rows = computed.filter(r => {
         const isCompleted = Boolean(r.archive_status) || (r.target_qty > 0 && ((r.shippedQty || 0) + (r.finalOut || 0)) >= r.target_qty);
-        return isCompleted && (!q || `${r.project} ${r.part_tag} ${r.part_desc}`.toLowerCase().includes(q));
+        return isCompleted && (!q || `${r.project} ${r.part_tag} ${r.part_desc} ${r.container_no || ''}`.toLowerCase().includes(q));
       });
 
       let totNet = 0, totWrap = 0, totGross = 0;
+      const containerTotals = {};
       const html = rows.map(r => {
         const remainingTarget = Math.max(0, (Number(r.target_qty) || 0) - (Number(r.shippedQty) || 0));
         const qtyForCbm = r.finalOut > 0 ? r.finalOut : remainingTarget;
@@ -1878,6 +1634,13 @@
         totNet += cbm.netCbm;
         totWrap += cbm.wrapCbm;
         totGross += cbm.grossCbm;
+
+        const cKey = r.container_no || 'UNASSIGNED';
+        containerTotals[cKey] = (containerTotals[cKey] || 0) + cbm.grossCbm;
+
+        const cntBadge = r.container_no
+          ? `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-300 text-[10px] font-mono font-bold">${escapeHtml(r.container_no)}</span>`
+          : `<span class="text-slate-400 text-[10px] font-mono">Unassigned</span>`;
 
         const statusText = r.archive_status
           ? escapeHtml(r.archive_status)
@@ -1889,6 +1652,7 @@
           <td class="py-2 px-3 font-bold">${escapeHtml(r.project)}</td>
           <td class="py-2 px-3 font-mono font-bold">${escapeHtml(r.part_tag)}</td>
           <td class="py-2 px-3">${escapeHtml(r.part_desc)}</td>
+          <td class="py-2 px-3 text-center">${cntBadge}</td>
           <td class="py-2 px-3 text-right font-mono">${r.finalOut}/${r.target_qty}</td>
           <td class="py-2 px-3 text-right font-mono text-sky-700 dark:text-sky-300">${cbm.netCbm.toFixed(3)}</td>
           <td class="py-2 px-3 text-right font-mono font-bold text-amber-700 dark:text-amber-300">${cbm.grossCbm.toFixed(3)}</td>
@@ -1897,7 +1661,7 @@
         </tr>`;
       }).join('');
 
-      document.getElementById('completed-tbody').innerHTML = rows.length ? html : `<tr><td colspan="8" class="py-6 text-center text-slate-400">No completed kits archived yet.</td></tr>`;
+      document.getElementById('completed-tbody').innerHTML = rows.length ? html : `<tr><td colspan="9" class="py-6 text-center text-slate-400">No completed kits archived yet.</td></tr>`;
 
       const cntType = document.getElementById('cnt-type-select')?.value || '40HC';
       const capMap = {
@@ -1920,43 +1684,38 @@
       if (elNeed) elNeed.textContent = totGross > 0 ? `${neededCeil} × ${cap.label}` : '0';
       if (elSub) elSub.textContent = totGross > 0 ? `${neededExact.toFixed(2)} exact @ ${cap.usable} m³ usable (1ft gap)` : `~${cap.usable} m³ usable (1ft gap)`;
 
-      // Visual Container Loading Fill Simulator (Container #1, #2, #3...)
+      // Visual Container Loading Fill Simulator (grouped by assigned Container #)
       const visualGrid = document.getElementById('cnt-visual-grid');
       if (visualGrid) {
-        const count = Math.max(1, neededCeil);
-        let remaining = totGross;
-        const cards = [];
-        for (let i = 1; i <= count; i++) {
-          const loaded = Math.min(cap.usable, Math.max(0, remaining));
-          remaining = Math.max(0, remaining - loaded);
+        const assignedKeys = Object.keys(containerTotals).sort((a, b) => a.localeCompare(b));
+        const keysToRender = assignedKeys.length ? assignedKeys : ['CONTAINER #1'];
+        const cards = keysToRender.map(cKey => {
+          const loaded = containerTotals[cKey] || 0;
           const pct = cap.usable > 0 ? Math.min(100, Math.round((loaded / cap.usable) * 100)) : 0;
+          const isOver = loaded > cap.usable;
           const isFull = pct >= 99;
-          const barColor = isFull ? '#10b981' : pct >= 50 ? '#0ea5e9' : pct > 0 ? '#f59e0b' : '#475569';
-          const fillW = Math.round((pct / 100) * 184);
-          const badgeCls = isFull
-            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300'
-            : pct > 0
-              ? 'bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-300'
-              : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400';
+          const barColor = isOver ? '#e11d48' : isFull ? '#10b981' : pct >= 50 ? '#0ea5e9' : pct > 0 ? '#f59e0b' : '#475569';
+          const fillW = Math.round((Math.min(100, pct) / 100) * 184);
+          const badgeCls = isOver
+            ? 'bg-rose-600 text-white'
+            : isFull
+              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300'
+              : pct > 0
+                ? 'bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-300'
+                : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400';
 
-          cards.push(`<div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/50 space-y-2">
+          return `<div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/50 space-y-2">
             <div class="flex items-center justify-between text-xs">
-              <span class="font-extrabold font-mono text-slate-800 dark:text-slate-100">CONTAINER #${i} (${cap.label})</span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-black font-mono ${badgeCls}">${pct}% ${isFull ? 'FULL' : pct > 0 ? 'FILLING' : 'EMPTY'}</span>
+              <span class="font-extrabold font-mono text-slate-800 dark:text-slate-100">${escapeHtml(cKey)} (${cap.label})</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-black font-mono ${badgeCls}">${isOver ? 'OVER' : pct + '% ' + (isFull ? 'FULL' : pct > 0 ? 'FILLING' : 'EMPTY')}</span>
             </div>
             <svg viewBox="0 0 240 68" class="w-full h-auto block" xmlns="http://www.w3.org/2000/svg">
-              <!-- Container outer corrugated body -->
               <rect x="6" y="8" width="196" height="48" rx="4" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
-              <!-- Animated cargo fill -->
               <rect x="12" y="14" width="${fillW}" height="36" rx="2" fill="${barColor}" style="transition: width 0.6s ease-out;"/>
-              <!-- 1-ft center aisle dashed line indicator -->
               <line x1="12" y1="32" x2="196" y2="32" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1.2" stroke-dasharray="4 3"/>
-              <!-- Container doors & handle on right -->
               <rect x="202" y="10" width="10" height="44" rx="2" fill="#334155" stroke="#64748b" stroke-width="1.5"/>
               <line x1="207" y1="16" x2="207" y2="48" stroke="#94a3b8" stroke-width="1.2"/>
-              <!-- Percentage overlay -->
               <text x="104" y="37" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-weight="900" font-size="14">${pct}%</text>
-              <!-- Chassis wheels -->
               <circle cx="38" cy="61" r="5" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
               <circle cx="174" cy="61" r="5" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
             </svg>
@@ -1964,207 +1723,346 @@
               <span>Loaded: <strong>${loaded.toFixed(2)} m³</strong></span>
               <span>Free: <strong>${Math.max(0, cap.usable - loaded).toFixed(2)} m³</strong></span>
             </div>
-          </div>`);
-        }
+          </div>`;
+        });
         visualGrid.innerHTML = cards.join('');
       }
-
-      document.querySelectorAll('.btn-restore-arch').forEach(b => b.addEventListener('click', () => {
-        const dc = b.getAttribute('data-restore');
-        state.bom.forEach(r => { if (r.door_code === dc) r.archive_status = ''; });
-        persist(); refreshAll();
-      }));
     }
 
-    function renderIssues() {
-      const tb = document.getElementById('issues-tbody');
-      tb.innerHTML = state.issues.length ? state.issues.map((it, i) => `<tr>
-        <td class="py-2 px-3 font-mono">${i + 1}</td>
-        <td class="py-2 px-3 font-bold">${escapeHtml(it.project)}</td>
-        <td class="py-2 px-3 font-mono">${escapeHtml(it.door)}</td>
-        <td class="py-2 px-3 font-mono">${escapeHtml(it.line)}</td>
-        <td class="py-2 px-3">${escapeHtml(it.issue)}</td>
-        <td class="py-2 px-3">${escapeHtml(it.solution)}</td>
-        <td class="py-2 px-3"><button type="button" data-toggle-iss="${it.id}" class="px-2 py-0.5 rounded font-bold text-[10px] cursor-pointer ${it.status === 'Closed' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-400 text-slate-950'}">${escapeHtml(it.status)}</button></td>
-      </tr>`).join('') : `<tr><td colspan="7" class="py-6 text-center text-slate-400">No issues logged yet. Click "+ Add Issue" to record one.</td></tr>`;
-      tb.querySelectorAll('[data-toggle-iss]').forEach(b => b.addEventListener('click', () => {
-        const it = state.issues.find(x => x.id === b.getAttribute('data-toggle-iss'));
-        if (it) it.status = it.status === 'Closed' ? 'Open' : 'Closed';
-        persist(); renderIssues();
+    function resetInvSkuForm() {
+      document.getElementById('inv-sku-edit-id').value = '';
+      document.getElementById('inv-sku-form')?.reset();
+      document.getElementById('inv-sku-form-title').textContent = 'Add / Edit Timber SKU';
+      document.getElementById('btn-cancel-sku-edit')?.classList.add('hidden');
+    }
+
+    function renderInventory() {
+      const tbody = document.getElementById('inv-stock-tbody');
+      const movSkuSel = document.getElementById('inv-mov-sku');
+      const movTargetSel = document.getElementById('inv-mov-target-sku');
+      const speciesFilter = document.getElementById('inv-species-filter');
+      const q = (document.getElementById('inv-search-input')?.value || '').toLowerCase();
+
+      if (speciesFilter) {
+        const curSp = speciesFilter.value || 'ALL';
+        const speciesList = [...new Set(state.inventory.map(i => i.species).filter(Boolean))];
+        speciesFilter.innerHTML = `<option value="ALL">All Species</option>` + speciesList.map(s => `<option value="${escapeAttr(s)}">${escapeHtml(s)}</option>`).join('');
+        if ([...speciesFilter.options].some(o => o.value === curSp)) speciesFilter.value = curSp;
+      }
+
+      const skuOpts = state.inventory.map(i => `<option value="${escapeAttr(i.code)}">${escapeHtml(i.code)} — ${escapeHtml(i.species)}</option>`).join('');
+      if (movSkuSel) movSkuSel.innerHTML = skuOpts;
+      if (movTargetSel) movTargetSel.innerHTML = skuOpts;
+
+      const movTotals = {};
+      state.inventoryMovements.forEach(m => {
+        if (!movTotals[m.skuCode]) movTotals[m.skuCode] = { inFj: 0, atFj: 0, l1Used: 0, out: 0 };
+        const qty = Number(m.qty) || 0;
+        if (m.type === 'RESTOCK' || m.type === 'OFFCUT_COLLECT' || m.type === 'FJ_RETURNED') movTotals[m.skuCode].inFj += qty;
+        else if (m.type === 'FJ_OUTSOURCE_SENT') movTotals[m.skuCode].atFj += qty;
+        else if (m.type === 'L1_AUTO') movTotals[m.skuCode].l1Used += qty;
+        else if (m.type === 'ISSUE') movTotals[m.skuCode].out += qty;
+      });
+
+      const spFilterVal = speciesFilter?.value || 'ALL';
+      let statReceived = 0, statUsed = 0, statOutsource = 0, statLow = 0, statBal = 0;
+
+      const filtered = state.inventory.filter(i => {
+        if (spFilterVal !== 'ALL' && i.species !== spFilterVal) return false;
+        if (q && !`${i.code} ${i.species} ${i.size}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      if (tbody) {
+        tbody.innerHTML = filtered.map(i => {
+          const t = movTotals[i.code] || { inFj: 0, atFj: 0, l1Used: 0, out: 0 };
+          const opening = Number(i.opening) || 0;
+          const bal = opening + t.inFj - t.atFj - t.l1Used - t.out;
+          const isLow = bal <= (Number(i.minStock) || 0);
+          statReceived += opening + t.inFj;
+          statUsed += t.l1Used;
+          statOutsource += t.atFj;
+          statBal += bal;
+          if (isLow) statLow++;
+          return `<tr>
+            <td class="py-2 px-3 font-mono font-bold">${escapeHtml(i.code)}<div class="text-[10px] font-sans text-slate-500">${escapeHtml(i.species)}</div></td>
+            <td class="py-2 px-3 font-mono">${escapeHtml(i.size || '')}</td>
+            <td class="py-2 px-2 text-right font-mono">${opening}</td>
+            <td class="py-2 px-2 text-right font-mono text-emerald-600">${t.inFj}</td>
+            <td class="py-2 px-2 text-right font-mono text-indigo-600">${t.atFj}</td>
+            <td class="py-2 px-2 text-right font-mono text-rose-600">${t.l1Used}</td>
+            <td class="py-2 px-2 text-right font-mono">${t.out}</td>
+            <td class="py-2 px-3 text-right font-mono font-black">${bal}</td>
+            <td class="py-2 px-2 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isLow ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${isLow ? 'LOW' : 'OK'}</span></td>
+            <td class="py-2 px-2 text-center"><button type="button" data-del-sku="${escapeAttr(i.id)}" class="btn-del-sku text-rose-500 font-bold text-[10px] cursor-pointer">Del</button></td>
+          </tr>`;
+        }).join('');
+
+        tbody.querySelectorAll('.btn-del-sku').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-del-sku');
+            state.inventory = state.inventory.filter(x => x.id !== id);
+            persist(); renderInventory();
+          });
+        });
+      }
+
+      const elSkus = document.getElementById('inv-stat-skus');
+      const elRec = document.getElementById('inv-stat-received');
+      const elUsed = document.getElementById('inv-stat-used');
+      const elOut = document.getElementById('inv-stat-outsource');
+      const elLow = document.getElementById('inv-stat-low');
+      const kpiBal = document.getElementById('kpi-timber-bal');
+      const kpiSub = document.getElementById('kpi-timber-sub');
+      if (elSkus) elSkus.textContent = state.inventory.length;
+      if (elRec) elRec.textContent = statReceived;
+      if (elUsed) elUsed.textContent = statUsed;
+      if (elOut) elOut.textContent = statOutsource;
+      if (elLow) elLow.textContent = statLow;
+      if (kpiBal) kpiBal.textContent = statBal;
+      if (kpiSub) kpiSub.textContent = `${statUsed} L1 used`;
+    }
+
+    function parsePartCbm(partDesc, qty) {
+      const nums = String(partDesc || '').match(/[\d.]+/g)?.map(Number).filter(n => n > 0) || [];
+      let unitCbm = 0;
+      if (nums.length >= 3) {
+        unitCbm = (nums[0] * nums[1] * nums[2]) / 1e9;
+      } else if (nums.length === 2) {
+        unitCbm = (60 * nums[0] * nums[1]) / 1e9;
+      }
+      const q = Math.max(0, Number(qty) || 0);
+      const netCbm = unitCbm * q;
+      const wrapCbm = netCbm * 1.10;
+      const grossCbm = wrapCbm * 1.277;
+      return { unitCbm, netCbm, wrapCbm, grossCbm };
+    }
+
+    function exportXlsx(filename, rows) {
+      if (!window.XLSX) return showToast('SheetJS library unavailable offline', 'error');
+      const ws = XLSX.utils.json_to_sheet(rows || []);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+      XLSX.writeFile(wb, filename);
+    }
+
+    function renderProjectsDirectory() {
+      const list = document.getElementById('projects-kit-list');
+      if (!list) return;
+      const q = (document.getElementById('proj-dir-search')?.value || '').toLowerCase();
+      const parents = state.bom.filter(r => r.level === 'Parent' && (!q || `${r.project} ${r.door_code} ${r.area} ${r.part_tag}`.toLowerCase().includes(q)));
+      list.innerHTML = parents.map(p => {
+        const children = state.bom.filter(c => c.level === 'Child' && c.door_code === p.door_code);
+        return `<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div>
+            <div class="font-mono font-black">${escapeHtml(p.door_code)} <span class="text-sky-600 dark:text-sky-400 font-sans text-[10px]">${escapeHtml(p.project)}</span></div>
+            <div class="text-[10px] text-slate-500">${escapeHtml(p.area)} • ${escapeHtml(p.part_desc)} • Qty ${p.target_qty}${p.shipped_qty ? ` (Shp1: ${p.shipped_qty})` : ''} • ${children.length} child parts</div>
+          </div>
+          <div class="flex gap-1.5">
+            <button type="button" data-edit-kit="${escapeAttr(p.door_code)}" class="btn-edit-kit px-2.5 py-1 rounded-lg bg-sky-600 text-white font-bold text-[10px] cursor-pointer">Edit</button>
+            <button type="button" data-arch-kit="${escapeAttr(p.door_code)}" class="btn-arch-kit px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[10px] cursor-pointer">Complete</button>
+            <button type="button" data-del-kit="${escapeAttr(p.door_code)}" class="btn-del-kit px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 font-bold text-[10px] cursor-pointer">Delete</button>
+          </div>
+        </div>`;
+      }).join('');
+
+      list.querySelectorAll('.btn-edit-kit').forEach(btn => btn.addEventListener('click', () => {
+        const dc = btn.getAttribute('data-edit-kit');
+        const p = state.bom.find(r => r.level === 'Parent' && r.door_code === dc);
+        if (!p) return;
+        document.getElementById('kit-project').value = p.project;
+        document.getElementById('kit-door-code').value = p.door_code;
+        document.getElementById('kit-area').value = p.area;
+        document.getElementById('kit-drw').value = p.drw || 'Approved';
+        document.getElementById('kit-etd').value = p.etd || '';
+        document.getElementById('kit-eta').value = p.eta || '';
+        document.getElementById('kit-parent-tag').value = p.part_tag;
+        document.getElementById('kit-parent-qty').value = p.target_qty;
+        document.getElementById('kit-parent-shipped').value = p.shipped_qty || 0;
+        document.getElementById('kit-parent-routing').value = p.routing_path;
+        document.getElementById('kit-parent-desc').value = p.part_desc;
+        const container = document.getElementById('kit-children-container');
+        container.innerHTML = '';
+        state.bom.filter(c => c.level === 'Child' && c.door_code === dc).forEach(c => addChildInputRow(c));
+        document.getElementById('kit-form-title').textContent = `Editing Door Kit: ${dc}`;
+        document.getElementById('btn-cancel-kit-edit')?.classList.remove('hidden');
+      }));
+
+      list.querySelectorAll('.btn-arch-kit').forEach(btn => btn.addEventListener('click', () => {
+        const dc = btn.getAttribute('data-arch-kit');
+        state.bom.filter(r => r.door_code === dc).forEach(r => r.archive_status = 'Delivered ' + getActiveTodayIso());
+        persist(); refreshAll(); showToast(`Archived ${dc}`, 'success');
+      }));
+
+      list.querySelectorAll('.btn-del-kit').forEach(btn => btn.addEventListener('click', () => {
+        const dc = btn.getAttribute('data-del-kit');
+        state.bom = state.bom.filter(r => r.door_code !== dc);
+        persist(); refreshAll(); showToast(`Deleted ${dc}`, 'info');
       }));
     }
 
     function renderEntrySelectors() {
-      const proj = document.getElementById('entry-project').value;
-      const doors = [...new Set(state.bom.filter(b => proj === 'ALL' || b.project === proj).map(b => b.door_code))];
+      const pSel = document.getElementById('entry-project');
       const dSel = document.getElementById('entry-door');
+      const ptSel = document.getElementById('entry-part');
+      const lineBtns = document.getElementById('entry-line-buttons');
+      if (!pSel || !dSel || !ptSel) return;
+
+      const proj = pSel.value || 'ALL';
+      const doors = [...new Set(state.bom.filter(b => proj === 'ALL' || b.project === proj).map(b => b.door_code))];
       const curD = dSel.value;
       dSel.innerHTML = doors.map(d => `<option value="${escapeAttr(d)}">${escapeHtml(d)}</option>`).join('');
-      if (curD && doors.includes(curD)) dSel.value = curD;
-      const parts = state.bom.filter(b => b.door_code === dSel.value);
-      document.getElementById('entry-part').innerHTML = parts.map(p => `<option value="${escapeAttr(p.part_tag)}">[${p.level}] ${escapeHtml(p.part_tag)} — ${escapeHtml(p.part_desc)}</option>`).join('');
-      document.getElementById('entry-line-buttons').innerHTML = LINES.map(l => `<button type="button" data-ln="${l.id}" class="ln-btn py-2 px-2 rounded-xl border text-left font-bold cursor-pointer ${state.ui.entryLine === l.id ? 'border-sky-600 bg-sky-50 dark:bg-sky-950' : 'border-slate-200 dark:border-slate-700'}">${l.id}: ${l.name}</button>`).join('');
-      document.querySelectorAll('.ln-btn').forEach(b => b.addEventListener('click', () => { state.ui.entryLine = b.getAttribute('data-ln'); renderEntrySelectors(); }));
+      if (doors.includes(curD)) dSel.value = curD;
+
+      const door = dSel.value;
+      const parts = state.bom.filter(b => b.door_code === door);
+      const curPt = ptSel.value;
+      ptSel.innerHTML = parts.map(p => `<option value="${escapeAttr(p.part_tag)}">${escapeHtml(p.part_tag)} (${p.level})</option>`).join('');
+      if (parts.some(p => p.part_tag === curPt)) ptSel.value = curPt;
+
+      if (lineBtns) {
+        lineBtns.innerHTML = LINES.map(l => {
+          const isSel = l.id === state.ui.entryLine;
+          return `<button type="button" data-entry-line="${l.id}" class="entry-line-btn py-2 px-2 rounded-xl text-[11px] font-bold border cursor-pointer ${isSel ? 'bg-sky-600 text-white border-sky-500' : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700'}">${l.id} · ${l.name}</button>`;
+        }).join('');
+        lineBtns.querySelectorAll('.entry-line-btn').forEach(btn => btn.addEventListener('click', () => {
+          state.ui.entryLine = btn.getAttribute('data-entry-line');
+          renderEntrySelectors();
+          renderMicroStageChips();
+        }));
+      }
       renderMicroStageChips();
     }
 
-    function renderLogs() {
-      const q = (document.getElementById('log-filter-input').value || '').toLowerCase();
-      const rows = state.transactions.filter(t => !q || `${t.part_tag} ${t.line} ${t.direction} ${t.stage_code} ${t.stage_label}`.toLowerCase().includes(q));
-      document.getElementById('log-count-pill').textContent = rows.length;
-      document.getElementById('log-list-container').innerHTML = rows.map(tx => `<div class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex justify-between items-center text-xs">
-        <div><span class="font-mono font-black">${escapeHtml(tx.part_tag)}</span> <span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-bold text-[10px]">${tx.line} · ${tx.direction} ${tx.qty}</span> ${tx.stage_code ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[10px]">${tx.stage_code} ${tx.stage_label}</span>` : ''}
-        <div class="text-[10px] text-slate-500">${tx.timestamp} • ${tx.operator}</div></div>
-        <button type="button" data-del="${tx.id}" class="del-tx px-2 py-1 rounded border text-rose-600 text-[10px] font-bold cursor-pointer">Undo</button>
-      </div>`).join('');
-      document.querySelectorAll('.del-tx').forEach(b => b.addEventListener('click', () => {
-        const id = b.getAttribute('data-del');
-        if (!state.deletedTxIds.includes(id)) state.deletedTxIds.push(id);
-        state.transactions = state.transactions.filter(t => t.id !== id);
-        state.inventoryMovements = state.inventoryMovements.filter(m => m.refTxId !== id);
-        persist(); refreshAll();
-      }));
-    }
-
-    // Inline SVG QR Fallback Generator (used when qrcodejs CDN is blocked/offline)
-    function createFallbackQrSvg(seedText) {
-      const size = 21;
-      let hash = 0;
-      for (let i = 0; i < seedText.length; i++) {
-        hash = ((hash << 5) - hash) + seedText.charCodeAt(i);
-        hash |= 0;
-      }
-      const cells = [`<rect width="${size}" height="${size}" fill="#ffffff"/>`];
-      const drawFinder = (ox, oy) => {
-        cells.push(`<rect x="${ox}" y="${oy}" width="7" height="7" fill="#0f172a"/>`);
-        cells.push(`<rect x="${ox + 1}" y="${oy + 1}" width="5" height="5" fill="#ffffff"/>`);
-        cells.push(`<rect x="${ox + 2}" y="${oy + 2}" width="3" height="3" fill="#0f172a"/>`);
-      };
-      drawFinder(0, 0);
-      drawFinder(size - 7, 0);
-      drawFinder(0, size - 7);
-      let s = Math.abs(hash) + 4242;
-      for (let r = 0; r < size; r++) {
-        for (let c = 0; c < size; c++) {
-          const inFinder = (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
-          if (inFinder) continue;
-          s = (s * 1664525 + 1013904223) % 4294967296;
-          if ((s % 100) < 46) {
-            cells.push(`<rect x="${c}" y="${r}" width="1" height="1" fill="#0f172a"/>`);
-          }
-        }
-      }
-      return `<svg width="88" height="88" viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg" class="block">${cells.join('')}</svg>`;
+    function renderIssues() {
+      const tbody = document.getElementById('issues-tbody');
+      if (!tbody) return;
+      tbody.innerHTML = state.issues.length ? state.issues.map((iss, i) => `<tr>
+        <td class="py-2 px-3 font-mono">${i + 1}</td>
+        <td class="py-2 px-3 font-bold">${escapeHtml(iss.project)}</td>
+        <td class="py-2 px-3 font-mono">${escapeHtml(iss.door)}</td>
+        <td class="py-2 px-3 font-mono">${escapeHtml(iss.line)}</td>
+        <td class="py-2 px-3">${escapeHtml(iss.issue)}</td>
+        <td class="py-2 px-3">${escapeHtml(iss.solution)}</td>
+        <td class="py-2 px-3"><span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">${escapeHtml(iss.status || 'Open')}</span></td>
+      </tr>`).join('') : `<tr><td colspan="7" class="py-6 text-center text-slate-400">No production issues logged.</td></tr>`;
     }
 
     function renderQrCards(computed) {
+      const doorSel = document.getElementById('qr-door-selector');
+      const area = document.getElementById('qr-print-area');
+      if (!doorSel || !area) return;
       const pf = document.getElementById('qr-project-filter')?.value || 'ALL';
-      const mode = document.getElementById('qr-mode-select').value;
-      const parents = computed.filter(x => x.level === 'Parent' && (pf === 'ALL' || x.project === pf));
-      document.getElementById('qr-door-selector').innerHTML = parents.map(p => {
-        const sel = state.ui.selectedQrDoors.includes(p.door_code);
-        return `<button type="button" data-qd="${escapeAttr(p.door_code)}" class="qd-chip px-2 py-1 rounded-lg border font-mono text-[11px] font-bold cursor-pointer ${sel ? 'bg-sky-600 text-white border-sky-600' : 'bg-slate-50 dark:bg-slate-800'}">${p.door_code}</button>`;
+      const mode = document.getElementById('qr-mode-select')?.value || 'KIT';
+      const parents = (computed || computeComputedBom()).filter(r => r.level === 'Parent' && !r.archive_status && (pf === 'ALL' || r.project === pf));
+
+      doorSel.innerHTML = parents.map(p => {
+        const isSel = (state.ui.selectedQrDoors || []).includes(p.door_code);
+        return `<button type="button" data-qr-door="${escapeAttr(p.door_code)}" class="btn-qr-door px-2 py-1 rounded-lg text-[10px] font-mono font-bold border cursor-pointer ${isSel ? 'bg-sky-600 text-white border-sky-500' : 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700'}">${escapeHtml(p.door_code)}</button>`;
       }).join('');
-      document.querySelectorAll('.qd-chip').forEach(c => c.addEventListener('click', () => {
-        const d = c.getAttribute('data-qd');
-        state.ui.selectedQrDoors = state.ui.selectedQrDoors.includes(d) ? state.ui.selectedQrDoors.filter(x => x !== d) : [...state.ui.selectedQrDoors, d];
+      doorSel.querySelectorAll('.btn-qr-door').forEach(btn => btn.addEventListener('click', () => {
+        const dc = btn.getAttribute('data-qr-door');
+        const set = new Set(state.ui.selectedQrDoors || []);
+        if (set.has(dc)) set.delete(dc); else set.add(dc);
+        state.ui.selectedQrDoors = [...set];
         renderQrCards(computeComputedBom());
       }));
-      const printArea = document.getElementById('qr-print-area');
-      const items = (mode === 'KIT' ? parents : computed.filter(x => pf === 'ALL' || x.project === pf)).filter(x => state.ui.selectedQrDoors.includes(x.door_code));
-      const queue = [];
-      printArea.innerHTML = items.map((it, i) => {
-        const boxes = [1, 5, 10].map(q => {
-          const id = `qr-box-${i}-${q}`;
-          queue.push({ id, text: `QTY|${it.part_tag}|AUTO|${q}` });
-          return `<div class="flex flex-col items-center p-2 rounded-xl border-2 border-emerald-600/60 bg-emerald-50/40 dark:bg-emerald-950/30"><div id="${id}" class="bg-white p-1 rounded"></div><div class="font-mono font-black text-[11px] mt-1">+${q} PCS</div></div>`;
-        }).join('');
-        return `<div class="qr-traveler-card bg-white dark:bg-slate-900 rounded-2xl p-4 border-2 border-slate-900 dark:border-slate-700 space-y-2 text-xs">
-          <div class="flex justify-between"><span class="font-mono font-black text-sm">${escapeHtml(it.part_tag)}</span><span class="font-bold">${escapeHtml(it.project)} • Target ${it.target_qty}</span></div>
-          <div class="text-slate-500">${escapeHtml(it.part_desc)} • Route: ${escapeHtml(it.routing_path)}</div>
-          <div class="grid grid-cols-3 gap-2 pt-2">${boxes}</div>
-        </div>`;
-      }).join('');
 
-      queue.forEach(q => {
-        const el = document.getElementById(q.id);
-        if (!el) return;
-        if (window.QRCode) {
-          try { new QRCode(el, { text: q.text, width: 88, height: 88 }); }
-          catch (_e) { el.innerHTML = createFallbackQrSvg(q.text); }
-        } else {
-          el.innerHTML = createFallbackQrSvg(q.text);
-        }
-      });
+      const items = (computed || computeComputedBom()).filter(r =>
+        !r.archive_status && (pf === 'ALL' || r.project === pf) &&
+        (state.ui.selectedQrDoors || []).includes(r.door_code) &&
+        (mode === 'KIT' ? r.level === 'Parent' : true)
+      );
+
+      area.innerHTML = items.length ? items.map(it => `<div class="qr-traveler-card p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+        <div class="flex justify-between items-start">
+          <div>
+            <div class="font-mono font-black text-sm">${escapeHtml(it.part_tag)}</div>
+            <div class="text-[11px] text-slate-500">${escapeHtml(it.project)} • ${escapeHtml(it.area)} • ${escapeHtml(it.part_desc)}</div>
+          </div>
+          <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] font-bold">Target: ${it.target_qty}</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 pt-2 text-center font-mono text-[10px]">
+          <div class="p-2 rounded-xl border border-slate-200 dark:border-slate-700"><div class="qr-slot mx-auto w-20 h-20 flex items-center justify-center" data-qr="QTY|${escapeAttr(it.part_tag)}|AUTO|1"></div><div class="font-bold mt-1">+1 PCS</div></div>
+          <div class="p-2 rounded-xl border border-slate-200 dark:border-slate-700"><div class="qr-slot mx-auto w-20 h-20 flex items-center justify-center" data-qr="QTY|${escapeAttr(it.part_tag)}|AUTO|5"></div><div class="font-bold mt-1">+5 PCS</div></div>
+          <div class="p-2 rounded-xl border border-slate-200 dark:border-slate-700"><div class="qr-slot mx-auto w-20 h-20 flex items-center justify-center" data-qr="QTY|${escapeAttr(it.part_tag)}|AUTO|10"></div><div class="font-bold mt-1">+10 PCS</div></div>
+        </div>
+      </div>`).join('') : `<div class="col-span-full py-10 text-center text-slate-400 text-xs">Select one or more doors above to generate QR traveler cards.</div>`;
+
+      if (window.QRCode) {
+        area.querySelectorAll('.qr-slot').forEach(el => {
+          new QRCode(el, { text: el.getAttribute('data-qr'), width: 76, height: 76, correctLevel: QRCode.CorrectLevel.M });
+        });
+      }
     }
 
     function refreshAll() {
       const computed = computeComputedBom();
-      document.getElementById('kpi-total-rows').textContent = computed.filter(x => !x.archive_status).length;
-      document.getElementById('kpi-parent-kits').textContent = computed.filter(x => x.level === 'Parent' && !x.archive_status).length;
-      document.getElementById('kpi-active-wip').textContent = computed.reduce((s, x) => s + x.totalWipBal, 0);
-      document.getElementById('kpi-critical-etd').textContent = computed.filter(x => x.level === 'Parent' && !x.archive_status && ['OVERDUE','DUE TODAY','CRITICAL'].includes(x.etdStatus.label)).length;
-      document.getElementById('kpi-completed-sub').textContent = `${computed.filter(x => x.level === 'Parent' && (x.archive_status || (x.target_qty > 0 && ((x.shippedQty || 0) + (x.finalOut || 0)) >= x.target_qty))).length} completed kits`;
       populateBoardFilters();
       renderBoard(computed);
       renderInventory();
       renderProjectsDirectory();
       renderEntrySelectors();
-      renderLogs();
-      renderLineKpis(computed);
       renderCompleted(computed);
       renderIssues();
       renderQrCards(computed);
       if (window.lucide) lucide.createIcons();
-    }
 
-    function exportXlsx(filename, rows) {
-      if (!window.XLSX) return showToast('SheetJS library unavailable offline', 'error');
-      const ws = XLSX.utils.json_to_sheet(rows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Data');
-      XLSX.writeFile(wb, filename);
+      const activeRows = computed.filter(r => !r.archive_status);
+      const parents = activeRows.filter(r => r.level === 'Parent');
+      const totalWip = activeRows.reduce((s, r) => s + (r.totalWipBal || 0), 0);
+      const critical = parents.filter(r => ['OVERDUE', 'DUE TODAY', 'CRITICAL'].includes(r.etdStatus?.label)).length;
+      const doneKits = computed.filter(r => Boolean(r.archive_status) || (r.target_qty > 0 && ((r.shippedQty || 0) + (r.finalOut || 0)) >= r.target_qty)).length;
+
+      const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setText('kpi-total-rows', activeRows.length);
+      setText('kpi-parent-kits', parents.length);
+      setText('kpi-active-wip', totalWip);
+      setText('kpi-critical-etd', critical);
+      setText('kpi-completed-sub', `${doneKits} completed items`);
     }
 
     function bindEvents() {
-      document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab'))));
-      document.getElementById('kpi-card-timber')?.addEventListener('click', () => switchTab('inventory'));
-      document.getElementById('btn-theme-toggle').addEventListener('click', () => document.documentElement.classList.toggle('dark'));
-      document.getElementById('btn-mobile-tools-toggle')?.addEventListener('click', () => document.getElementById('header-admin-tools')?.classList.toggle('hidden'));
-      document.getElementById('btn-clear-logs').addEventListener('click', () => { state.transactions = []; persist(); refreshAll(); showToast('Logs cleared', 'warning'); });
-      document.getElementById('btn-reset-bom').addEventListener('click', () => { state.bom = createOfficial24Bom(); state.transactions = []; persist(); refreshAll(); showToast('Official BOM reset', 'success'); });
+      // Navigation Tabs (switchTab)
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tab = btn.getAttribute('data-tab');
+          if (tab) switchTab(tab);
+        });
+      });
 
-      document.getElementById('btn-cloud-sync-modal').addEventListener('click', () => document.getElementById('cloud-sync-modal').classList.remove('hidden'));
-      document.getElementById('btn-close-cloud-modal').addEventListener('click', () => document.getElementById('cloud-sync-modal').classList.add('hidden'));
-      document.getElementById('btn-close-ql')?.addEventListener('click', () => document.getElementById('quick-log-modal').classList.add('hidden'));
-      document.getElementById('quick-log-modal')?.addEventListener('click', e => {
-        if (e.target.id === 'quick-log-modal') e.target.classList.add('hidden');
+      // Header Controls: Theme, Mobile Tools, KPI Timber Card shortcut, Cloud Sync Modal
+      document.getElementById('btn-theme-toggle')?.addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
       });
-      document.getElementById('quick-log-form')?.addEventListener('submit', e => {
-        e.preventDefault();
-        const partTag = document.getElementById('ql-part').value;
-        const lineId = document.getElementById('ql-line').value;
-        const dir = document.getElementById('ql-dir').value;
-        const qty = Math.floor(Number(document.getElementById('ql-qty').value) || 0);
-        const op = document.getElementById('ql-operator').value.trim() || 'Supervisor';
-        commitMovement(partTag, lineId, dir, qty, op, 'Quick Log');
-        document.getElementById('quick-log-modal').classList.add('hidden');
+      document.getElementById('btn-mobile-tools-toggle')?.addEventListener('click', () => {
+        document.getElementById('header-admin-tools')?.classList.toggle('hidden');
       });
-      document.getElementById('btn-save-cloud-config').addEventListener('click', () => {
-        const u = document.getElementById('cloud-gdrive-url-input').value.trim();
-        if (u.startsWith('https://script.google.com/')) {
-          gdriveWebAppUrl = u;
-          localStorage.setItem(GDRIVE_URL_KEY, u);
+      document.getElementById('kpi-card-timber')?.addEventListener('click', () => switchTab('inventory'));
+
+      document.getElementById('btn-cloud-sync-modal')?.addEventListener('click', () => {
+        document.getElementById('cloud-sync-modal')?.classList.remove('hidden');
+      });
+      document.getElementById('btn-close-cloud-modal')?.addEventListener('click', () => {
+        document.getElementById('cloud-sync-modal')?.classList.add('hidden');
+      });
+      document.getElementById('btn-save-cloud-config')?.addEventListener('click', () => {
+        const url = (document.getElementById('cloud-gdrive-url-input')?.value || '').trim();
+        if (url && url.startsWith('https://script.google.com/')) {
+          gdriveWebAppUrl = url;
+          localStorage.setItem(GDRIVE_URL_KEY, url);
           document.getElementById('cloud-sync-dot').className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
           document.getElementById('cloud-sync-label').textContent = 'Google Drive: LIVE';
-          pullCloud(); pushCloud();
-          showToast('Connected Google Sheet Sync', 'success');
-          document.getElementById('cloud-sync-modal').classList.add('hidden');
+          document.getElementById('cloud-sync-modal')?.classList.add('hidden');
+          pullCloud();
+          pushCloud();
+          showToast('Google Drive Sync Connected!', 'success');
+        } else {
+          showToast('Please enter a valid Apps Script /exec URL', 'error');
         }
       });
-      document.getElementById('btn-disconnect-cloud').addEventListener('click', () => {
-        gdriveWebAppUrl = '';
-        localStorage.removeItem(GDRIVE_URL_KEY);
+
+      document.getElementById('btn-disconnect-cloud')?.addEventListener('click', () => {
         document.getElementById('cloud-sync-dot').className = 'w-2 h-2 rounded-full bg-amber-400';
         document.getElementById('cloud-sync-label').textContent = 'Cloud Sync: Local';
         showToast('Disconnected', 'info');
@@ -2325,6 +2223,7 @@
               'Door Code': r.door_code,
               'Part Tag': r.part_tag,
               Spec: r.part_desc,
+              'Container #': r.container_no || 'Unassigned',
               'Done Qty': r.finalOut,
               'Target Qty': r.target_qty,
               'Unit CBM (m3)': Number(cbm.unitCbm.toFixed(5)),
@@ -2511,6 +2410,23 @@
         };
         reader.readAsArrayBuffer(file);
       });
+    }
+
+    function addChildInputRow(data = {}) {
+      const container = document.getElementById('kit-children-container');
+      if (!container) return;
+      const row = document.createElement('div');
+      row.className = 'child-input-row grid grid-cols-12 gap-1.5 items-center bg-slate-50 dark:bg-slate-800/60 p-1.5 rounded-lg border border-slate-200 dark:border-slate-700';
+      row.innerHTML = `
+        <input type="text" class="ch-tag col-span-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 font-mono text-[10px] font-bold uppercase" placeholder="TAG" value="${escapeAttr(data.part_tag || '')}" />
+        <input type="text" class="ch-desc col-span-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-[10px]" placeholder="Desc" value="${escapeAttr(data.part_desc || '')}" />
+        <input type="number" class="ch-qty col-span-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-1.5 py-1 font-mono text-[10px] font-bold" min="1" placeholder="Qty" value="${Number(data.target_qty) || 1}" />
+        <input type="number" class="ch-shipped col-span-1 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 rounded px-1 py-1 font-mono text-[10px] font-bold text-amber-800 dark:text-amber-300" min="0" placeholder="Shp" title="Already Shipped (Prev Shipment)" value="${Number(data.shipped_qty) || 0}" />
+        <input type="text" class="ch-route col-span-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-1.5 py-1 font-mono text-[10px] uppercase" placeholder="L1>L4" value="${escapeAttr(data.routing_path || 'L1>L2>L3>L4')}" />
+        <button type="button" class="btn-rm-child col-span-1 text-rose-500 hover:text-rose-700 font-black text-xs text-center cursor-pointer" title="Remove">×</button>
+      `;
+      row.querySelector('.btn-rm-child')?.addEventListener('click', () => row.remove());
+      container.appendChild(row);
     }
 
     window.addEventListener('DOMContentLoaded', () => {
