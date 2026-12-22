@@ -255,10 +255,6 @@
               <tr>
                 <th class="py-2.5 px-3 sticky-col-1 md:z-40 bg-slate-900 border-r border-slate-700">Project / Area</th>
                 <th class="py-2.5 px-3 sticky-col-2 md:z-40 bg-slate-900 border-r border-slate-700">Door Code &amp; Part Tag</th>
-                <th class="py-2.5 px-3 border-r border-slate-700">Level &amp; Spec</th>
-                <th class="py-2.5 px-2.5 border-r border-slate-700">ETD Priority</th>
-                <th class="py-2.5 px-2.5 border-r border-slate-700">Drw / ETD</th>
-                <th class="py-2.5 px-2.5 border-r border-slate-700">Routing</th>
                 <th class="py-2.5 px-2 text-right border-r border-slate-700">Target</th>
                 <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-slate-800">L1<br><span class="text-[9px] font-normal text-slate-400">Rough Mill</span></th>
                 <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-slate-800">L2<br><span class="text-[9px] font-normal text-slate-400">Moulder</span></th>
@@ -268,6 +264,7 @@
                 <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-slate-800">L6<br><span class="text-[9px] font-normal text-slate-400">Polishing</span></th>
                 <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-slate-800">L7<br><span class="text-[9px] font-normal text-slate-400">QC</span></th>
                 <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-slate-800">L8<br><span class="text-[9px] font-normal text-slate-400">Packing</span></th>
+                <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-amber-900/60 text-amber-200">Prev Shp<br><span class="text-[9px] font-normal text-amber-300/80">Editable</span></th>
                 <th class="py-2.5 px-3 border-r border-slate-700">Done / Target</th>
                 <th class="py-2.5 px-2 text-center bg-slate-900">Actions</th>
               </tr>
@@ -398,9 +395,10 @@
               <input type="date" id="kit-etd" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-2 font-mono" />
               <input type="date" id="kit-eta" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-2 font-mono" />
             </div>
-            <div class="grid grid-cols-3 gap-2">
+            <div class="grid grid-cols-4 gap-2">
               <input type="text" id="kit-parent-tag" required placeholder="Parent Tag" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-2 font-mono font-bold uppercase" />
-              <input type="number" id="kit-parent-qty" min="1" required value="20" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-2 font-mono font-bold" />
+              <input type="number" id="kit-parent-qty" min="1" required value="20" title="Full Project Target Qty" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-2 font-mono font-bold" />
+              <input type="number" id="kit-parent-shipped" min="0" value="0" placeholder="Shp 1" title="Already Shipped (Prev Shipment)" class="bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 rounded-lg px-2 py-2 font-mono font-bold text-amber-800 dark:text-amber-300" />
               <input type="text" id="kit-parent-routing" required value="L5>L6>L7>L8" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-2 font-mono font-bold uppercase" />
             </div>
             <input type="text" id="kit-parent-desc" required placeholder="Door (60 x 1100 x 2400)" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-2" />
@@ -1323,7 +1321,10 @@
           totalWipBal += bal;
         });
         const lastLine = route[route.length - 1] || 'L8';
-        return { ...raw, route, lastLine, lineStats, totalWipBal, finalOut: lineStats[lastLine]?.out || 0, etdStatus: getEtdStatus(raw.etd) };
+        const shippedQty = Number(raw.shipped_qty) || 0;
+        const currentOut = lineStats[lastLine]?.out || 0;
+        const balanceToGo = Math.max(0, (Number(raw.target_qty) || 0) - shippedQty - currentOut);
+        return { ...raw, route, lastLine, lineStats, totalWipBal, finalOut: currentOut, shippedQty, balanceToGo, etdStatus: getEtdStatus(raw.etd) };
       });
     }
 
@@ -1528,7 +1529,8 @@
       const tbody = document.getElementById('board-tbody');
       tbody.innerHTML = filtered.map(row => {
         const isParent = row.level === 'Parent';
-        const rowPct = row.target_qty > 0 ? Math.min(100, Math.round((row.finalOut / row.target_qty) * 100)) : 0;
+        const donePlusShipped = Math.min(Number(row.target_qty) || 0, (row.shippedQty || 0) + (row.finalOut || 0));
+        const rowPct = row.target_qty > 0 ? Math.min(100, Math.round((donePlusShipped / row.target_qty) * 100)) : 0;
         const lineTds = LINES.map(l => {
           const st = row.lineStats[l.id];
           if (!st.inRoute && !st.in && !st.out && !st.rwkBal) return `<td class="py-1.5 px-1.5 text-center border-r border-slate-200 dark:border-slate-800 text-slate-300 font-mono text-[10px]">—</td>`;
@@ -1542,17 +1544,21 @@
         return `<tr class="${isParent ? 'bg-slate-100 dark:bg-slate-800 font-semibold border-t-2 border-slate-300 dark:border-slate-700' : 'bg-white dark:bg-slate-900'}">
           <td class="py-2 px-3 sticky-col-1 bg-inherit border-r border-slate-200 dark:border-slate-800"><div class="font-black">${escapeHtml(row.project)}</div><div class="text-[10px] text-slate-500">${escapeHtml(row.area)}</div></td>
           <td class="py-2 px-3 sticky-col-2 bg-inherit border-r border-slate-200 dark:border-slate-800 font-mono"><div class="${isParent ? 'font-black' : 'pl-3 font-bold'}">${isParent ? '' : '↳ '}${escapeHtml(row.part_tag)}</div></td>
-          <td class="py-2 px-3 border-r border-slate-200 dark:border-slate-800">${escapeHtml(row.part_desc)}</td>
-          <td class="py-2 px-2 border-r border-slate-200 dark:border-slate-800"><span class="px-1.5 py-0.5 rounded font-bold text-[10px] ${row.etdStatus.cls}">${row.etdStatus.label}</span></td>
-          <td class="py-2 px-2 border-r border-slate-200 dark:border-slate-800 font-mono text-[10px]">${escapeHtml(row.drw || 'Approved')} / ${escapeHtml(row.etd || '—')}</td>
-          <td class="py-2 px-2 border-r border-slate-200 dark:border-slate-800 font-mono text-[10px]">${escapeHtml(row.routing_path)}</td>
-          <td class="py-2 px-2 text-right border-r border-slate-200 dark:border-slate-800 font-mono font-black">${row.target_qty}</td>
+          <td class="py-2 px-2 text-right border-r border-slate-200 dark:border-slate-800 font-mono font-black">
+            <div>${row.target_qty}</div>
+            ${row.shippedQty > 0 ? `<div class="text-[9px] font-bold text-amber-600 dark:text-amber-400">Shp1: ${row.shippedQty}</div>` : ''}
+          </td>
           ${lineTds}
-          <td class="py-2 px-3 border-r border-slate-200 dark:border-slate-800 font-mono font-bold ${row.target_qty > 0 && row.finalOut >= row.target_qty ? 'bg-emerald-100/80 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' : ''}">
+          <td class="py-1.5 px-1.5 text-center border-r border-slate-200 dark:border-slate-800 bg-amber-50/50 dark:bg-amber-950/20">
+            <input type="number" min="0" value="${row.shippedQty || 0}" data-shp-tag="${escapeAttr(row.part_tag)}"
+              class="inp-prev-shp w-14 text-center font-mono font-bold text-[11px] bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 rounded-lg px-1 py-1 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </td>
+          <td class="py-2 px-3 border-r border-slate-200 dark:border-slate-800 font-mono font-bold ${row.target_qty > 0 && row.balanceToGo === 0 ? 'bg-emerald-100/80 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' : ''}">
             <div class="flex items-center justify-between gap-2">
-              <span>${row.finalOut}/${row.target_qty}</span>
+              <span>${row.finalOut}/${Math.max(0, row.target_qty - row.shippedQty)}</span>
               <span class="text-[10px] font-black">${rowPct}%</span>
             </div>
+            ${row.shippedQty > 0 ? `<div class="text-[9px] font-bold text-amber-700 dark:text-amber-300">Bal: ${row.balanceToGo}</div>` : ''}
             <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mt-1">
               <div class="h-full ${rowPct >= 100 ? 'bg-emerald-600' : rowPct >= 50 ? 'bg-sky-500' : 'bg-amber-500'}" style="width:${rowPct}%"></div>
             </div>
@@ -1569,6 +1575,20 @@
         document.getElementById('ql-qty').value = 1;
         document.getElementById('quick-log-modal').classList.remove('hidden');
       }));
+
+      tbody.querySelectorAll('.inp-prev-shp').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const tag = inp.getAttribute('data-shp-tag');
+          const val = Math.max(0, Math.floor(Number(inp.value) || 0));
+          const part = state.bom.find(r => r.part_tag === tag);
+          if (part) {
+            part.shipped_qty = val;
+            persist();
+            refreshAll();
+            showToast(`${tag} Previous Shipment → ${val}`, 'info');
+          }
+        });
+      });
     }
 
     function renderInventory() {
@@ -1672,9 +1692,10 @@
       div.className = 'child-input-row grid grid-cols-12 gap-1.5 items-center bg-slate-50 dark:bg-slate-800/60 p-2 rounded-lg';
       div.innerHTML = `
         <input type="text" placeholder="Tag" value="${escapeAttr(data.part_tag || '')}" class="ch-tag col-span-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 font-mono text-[11px] uppercase" />
-        <input type="text" placeholder="Desc" value="${escapeAttr(data.part_desc || '')}" class="ch-desc col-span-4 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-[11px]" />
-        <input type="number" min="1" placeholder="Qty" value="${escapeAttr(data.target_qty || 1)}" class="ch-qty col-span-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 font-mono text-[11px]" />
-        <input type="text" placeholder="L1>L4" value="${escapeAttr(data.routing_path || 'L1>L2>L3>L4')}" class="ch-route col-span-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 font-mono text-[10px] uppercase" />
+        <input type="text" placeholder="Desc" value="${escapeAttr(data.part_desc || '')}" class="ch-desc col-span-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-[11px]" />
+        <input type="number" min="1" placeholder="Qty" value="${escapeAttr(data.target_qty || 1)}" class="ch-qty col-span-1 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-1 py-1 font-mono text-[11px]" />
+        <input type="number" min="0" placeholder="Shp1" value="${escapeAttr(data.shipped_qty || 0)}" title="Prev Shipped" class="ch-shipped col-span-2 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 rounded px-1.5 py-1 font-mono text-[11px] text-amber-800 dark:text-amber-300" />
+        <input type="text" placeholder="L1>L4" value="${escapeAttr(data.routing_path || 'L1>L2>L3>L4')}" class="ch-route col-span-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-1.5 py-1 font-mono text-[10px] uppercase" />
         <button type="button" class="ch-rm col-span-1 text-rose-600 font-black cursor-pointer">×</button>`;
       div.querySelector('.ch-rm').addEventListener('click', () => div.remove());
       wrap.appendChild(div);
@@ -1712,6 +1733,7 @@
         document.getElementById('kit-eta').value = parent.eta || '';
         document.getElementById('kit-parent-tag').value = parent.part_tag || '';
         document.getElementById('kit-parent-qty').value = parent.target_qty || 1;
+        document.getElementById('kit-parent-shipped').value = Number(parent.shipped_qty) || 0;
         document.getElementById('kit-parent-routing').value = parent.routing_path || 'L5>L6>L7>L8';
         document.getElementById('kit-parent-desc').value = parent.part_desc || '';
         const chWrap = document.getElementById('kit-children-container');
@@ -1849,7 +1871,8 @@
 
       let totNet = 0, totWrap = 0, totGross = 0;
       const html = rows.map(r => {
-        const qtyForCbm = r.finalOut > 0 ? r.finalOut : r.target_qty;
+        const remainingTarget = Math.max(0, (Number(r.target_qty) || 0) - (Number(r.shippedQty) || 0));
+        const qtyForCbm = r.finalOut > 0 ? r.finalOut : remainingTarget;
         const cbm = parsePartCbm(r.part_desc, qtyForCbm);
         totNet += cbm.netCbm;
         totWrap += cbm.wrapCbm;
@@ -2214,15 +2237,17 @@
         const eta = document.getElementById('kit-eta').value;
         const pt = document.getElementById('kit-parent-tag').value.trim().toUpperCase();
         const pq = Math.max(1, Number(document.getElementById('kit-parent-qty').value) || 1);
+        const pShp = Math.max(0, Number(document.getElementById('kit-parent-shipped').value) || 0);
         const pr = document.getElementById('kit-parent-routing').value.trim().toUpperCase();
         const pd = document.getElementById('kit-parent-desc').value.trim();
         state.bom = state.bom.filter(r => r.door_code !== dc);
-        state.bom.push({ project: p, area, door_code: dc, part_tag: pt, level: 'Parent', part_desc: pd, routing_path: pr, target_qty: pq, ratio: 1, drw, etd, eta, archive_status: '' });
+        state.bom.push({ project: p, area, door_code: dc, part_tag: pt, level: 'Parent', part_desc: pd, routing_path: pr, target_qty: pq, shipped_qty: pShp, ratio: 1, drw, etd, eta, archive_status: '' });
         document.querySelectorAll('.child-input-row').forEach(row => {
           const ct = row.querySelector('.ch-tag').value.trim().toUpperCase();
           if (!ct) return;
           const cq = Math.max(1, Number(row.querySelector('.ch-qty').value) || 1);
-          state.bom.push({ project: p, area, door_code: dc, part_tag: ct, level: 'Child', part_desc: row.querySelector('.ch-desc').value.trim(), routing_path: row.querySelector('.ch-route').value.trim().toUpperCase(), target_qty: cq, ratio: Math.max(1, Math.round(cq / pq)), drw, etd, eta, archive_status: '' });
+          const cShp = Math.max(0, Number(row.querySelector('.ch-shipped')?.value) || 0);
+          state.bom.push({ project: p, area, door_code: dc, part_tag: ct, level: 'Child', part_desc: row.querySelector('.ch-desc').value.trim(), routing_path: row.querySelector('.ch-route').value.trim().toUpperCase(), target_qty: cq, shipped_qty: cShp, ratio: Math.max(1, Math.round(cq / pq)), drw, etd, eta, archive_status: '' });
         });
         persist(); refreshAll();
         document.getElementById('kit-form-title').textContent = 'Add / Edit Door Kit & Child Parts';
