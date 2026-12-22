@@ -583,9 +583,74 @@
     </section>
 
     <!-- TAB 6: COMPLETED -->
-    <section id="tab-panel-completed" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
-      <div class="flex justify-between items-center mb-3"><h2 class="text-base font-extrabold">Completed &amp; Delivered Archive</h2><input type="text" id="completed-search" placeholder="Search..." class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs" /></div>
-      <div class="overflow-x-auto"><table class="w-full text-left border-collapse text-xs"><thead><tr class="bg-slate-900 text-white uppercase text-[11px]"><th class="py-2.5 px-3">Project</th><th class="py-2.5 px-3">Part Tag</th><th class="py-2.5 px-3">Spec</th><th class="py-2.5 px-3 text-right">Qty</th><th class="py-2.5 px-3">Delivered</th><th class="py-2.5 px-3 text-center">Action</th></tr></thead><tbody id="completed-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody></table></div>
+    <section id="tab-panel-completed" class="hidden space-y-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-3">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <div>
+            <h2 class="text-base font-extrabold">Container CBM &amp; Load Calculator (Completed Items)</h2>
+            <p class="text-[11px] text-slate-500">Auto-calculated from 3-dimension parts (T × W × L in mm). Accounts for wrapping, wooden pallets, and your <strong>1-ft (305 mm) center aisle gap</strong>.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <select id="cnt-type-select" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 font-bold">
+              <option value="40HC">40ft HC (76.4 m³)</option>
+              <option value="40GP">40ft GP (67.7 m³)</option>
+              <option value="20GP">20ft GP (33.2 m³)</option>
+            </select>
+            <button type="button" id="btn-export-cnt-xlsx" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Export Loading List</span>
+            </button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+            <div class="text-[10px] font-bold uppercase text-slate-500">Total Net CBM</div>
+            <div id="cnt-net-cbm" class="text-xl font-black font-mono mt-0.5">0.00 m³</div>
+            <div class="text-[10px] text-slate-500">Raw timber volume</div>
+          </div>
+          <div class="p-3 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800">
+            <div class="text-[10px] font-bold uppercase text-sky-700 dark:text-sky-300">Wrapped CBM (+10%)</div>
+            <div id="cnt-wrap-cbm" class="text-xl font-black font-mono mt-0.5 text-sky-700 dark:text-sky-300">0.00 m³</div>
+            <div class="text-[10px] text-slate-500">Foam &amp; plastic wrap</div>
+          </div>
+          <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800">
+            <div class="text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300">Gross CBM (Pallet + 1ft Gap)</div>
+            <div id="cnt-gross-cbm" class="text-xl font-black font-mono mt-0.5 text-amber-700 dark:text-amber-300">0.00 m³</div>
+            <div class="text-[10px] text-slate-500">Factor × 1.277 on wrapped</div>
+          </div>
+          <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
+            <div class="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-300">Containers Needed</div>
+            <div id="cnt-needed" class="text-xl font-black font-mono mt-0.5 text-emerald-700 dark:text-emerald-300">0</div>
+            <div id="cnt-needed-sub" class="text-[10px] text-slate-500">~66.5 m³ usable (1ft gap)</div>
+          </div>
+        </div>
+        <!-- Visual Container Fill Simulator (1st, 2nd, 3rd...) -->
+        <div id="cnt-visual-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 pt-2"></div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+        <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+          <h2 class="text-base font-extrabold">Completed &amp; Delivered Archive</h2>
+          <input type="text" id="completed-search" placeholder="Search..." class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs" />
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs whitespace-nowrap">
+            <thead>
+              <tr class="bg-slate-900 text-white uppercase text-[11px]">
+                <th class="py-2.5 px-3">Project</th>
+                <th class="py-2.5 px-3">Part Tag</th>
+                <th class="py-2.5 px-3">Spec</th>
+                <th class="py-2.5 px-3 text-right">Qty</th>
+                <th class="py-2.5 px-3 text-right">Net CBM</th>
+                <th class="py-2.5 px-3 text-right">Gross CBM</th>
+                <th class="py-2.5 px-3">Delivered</th>
+                <th class="py-2.5 px-3 text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="completed-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <!-- TAB 7: ISSUES -->
@@ -1700,51 +1765,64 @@
         } else if (tx.direction === 'OUT') {
           if (inQueues[key] && inQueues[key].length > 0) {
             const inMs = inQueues[key].shift();
-            if (ms >= inMs) {
-              cycleSamples[tx.line]?.push((ms - inMs) / 60000);
-            }
+            if (ms >= inMs) cycleSamples[tx.line]?.push((ms - inMs) / 60000);
           }
           lastOutByPart[tx.part_tag] = { line: tx.line, ms };
         }
       });
 
       document.getElementById('kpi-line-tbody').innerHTML = LINES.map(l => {
-        const txs = dayTxsAll.filter(t => t.line === l.id);
-        const inn = txs.filter(t => t.direction === 'IN').reduce((s, t) => s + t.qty, 0);
-        const out = txs.filter(t => t.direction === 'OUT').reduce((s, t) => s + t.qty, 0);
-        const scr = txs.filter(t => t.direction === 'SCRAP').reduce((s, t) => s + t.qty, 0);
+        const dayTxs = dayTxsAll.filter(t => t.line === l.id);
+        const inn = dayTxs.filter(t => t.direction === 'IN').reduce((s, t) => s + (Number(t.qty) || 0), 0);
+        const out = dayTxs.filter(t => t.direction === 'OUT').reduce((s, t) => s + (Number(t.qty) || 0), 0);
+        const scrap = dayTxs.filter(t => t.direction === 'SCRAP').reduce((s, t) => s + (Number(t.qty) || 0), 0);
         const wip = computed.reduce((s, r) => s + (r.lineStats[l.id]?.bal || 0), 0);
-        const limit = state.conwipLimits[l.id] || l.defaultConwip;
-        const over = wip > limit;
-        const eff = inn > 0 ? Math.min(100, Math.round((out / inn) * 100)) : 0;
-        const effCls = eff >= 85 ? 'text-emerald-600 dark:text-emerald-400' : eff >= 50 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500';
+        const lim = state.conwipLimits[l.id] || l.defaultConwip;
+        const effPct = inn > 0 ? Math.round((out / inn) * 100) : 0;
+        const effCls = effPct >= 85 ? 'text-emerald-600 dark:text-emerald-400' : effPct >= 50 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500';
 
         const cArr = cycleSamples[l.id] || [];
-        const avgCycle = cArr.length ? (cArr.reduce((a, b) => a + b, 0) / cArr.length) : null;
-
+        const avgCycle = cArr.length ? cArr.reduce((a, b) => a + b, 0) / cArr.length : null;
         const dArr = delaySamples[l.id] || [];
-        const avgDelay = dArr.length ? (dArr.reduce((a, b) => a + b, 0) / dArr.length) : null;
-        const delayCls = avgDelay !== null && avgDelay > 60 ? 'text-rose-600 dark:text-rose-400 font-bold' : (avgDelay !== null && avgDelay > 30 ? 'text-amber-600 dark:text-amber-400 font-bold' : 'text-slate-600 dark:text-slate-300');
+        const avgDelay = dArr.length ? dArr.reduce((a, b) => a + b, 0) / dArr.length : null;
+        const delayCls = avgDelay === null ? 'text-slate-400' : avgDelay > 60 ? 'text-rose-600 dark:text-rose-400 font-black' : avgDelay > 30 ? 'text-amber-600 dark:text-amber-400 font-bold' : 'text-emerald-600 dark:text-emerald-400';
 
-        const times = txs.map(parseTxMs).filter(Number.isFinite);
-        const spanMin = times.length >= 2 ? (Math.max(...times) - Math.min(...times)) / 60000 : 0;
-        const taktMinPerPc = (out > 0 && spanMin > 0) ? (spanMin / out) : null;
+        const validMs = dayTxs.map(parseTxMs).filter(Number.isFinite);
+        let taktMin = null;
+        if (validMs.length >= 2 && out > 0) {
+          const spanMin = (Math.max(...validMs) - Math.min(...validMs)) / 60000;
+          if (spanMin > 0) taktMin = spanMin / out;
+        }
 
         return `<tr>
           <td class="py-2.5 px-3 font-mono font-black">${l.id}</td>
-          <td class="py-2.5 px-3 font-bold">${l.name}</td>
+          <td class="py-2.5 px-3 font-semibold">${l.name}</td>
           <td class="py-2.5 px-3 text-right font-mono">${inn}</td>
-          <td class="py-2.5 px-3 text-right font-mono text-emerald-600 font-bold">${out}</td>
-          <td class="py-2.5 px-3 text-right font-mono text-rose-600">${scr}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-bold text-emerald-600">${out}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-rose-600">${scrap}</td>
           <td class="py-2.5 px-3 text-right font-mono font-black">${wip}</td>
-          <td class="py-2.5 px-3 text-center font-mono">${limit}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-black ${effCls}">${eff}%</td>
+          <td class="py-2.5 px-3 text-center font-mono">${lim}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-black ${effCls}">${effPct}%</td>
           <td class="py-2.5 px-3 text-right font-mono">${fmtMin(avgCycle)}</td>
           <td class="py-2.5 px-3 text-right font-mono ${delayCls}">${fmtMin(avgDelay)}</td>
-          <td class="py-2.5 px-3 text-right font-mono">${taktMinPerPc !== null ? `${fmtMin(taktMinPerPc)}/pc` : '—'}</td>
-          <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded font-bold text-[10px] ${over ? 'bg-rose-600 text-white' : 'bg-emerald-100 text-emerald-800'}">${over ? 'OVER WIP' : 'OK'}</span></td>
+          <td class="py-2.5 px-3 text-right font-mono font-bold text-sky-600 dark:text-sky-400">${taktMin !== null ? fmtMin(taktMin) + '/pc' : '—'}</td>
+          <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded font-bold text-[10px] ${wip > lim ? 'bg-rose-600 text-white' : 'bg-emerald-100 text-emerald-800'}">${wip > lim ? 'OVER LIMIT' : 'OK'}</span></td>
         </tr>`;
       }).join('');
+    }
+
+    function parsePartCbm(partDesc, qty) {
+      const nums = String(partDesc || '').match(/\d+(?:\.\d+)?/g);
+      if (!nums || nums.length < 3) return { unitCbm: 0, netCbm: 0, wrapCbm: 0, grossCbm: 0 };
+      const t = parseFloat(nums[0]) || 0;
+      const w = parseFloat(nums[1]) || 0;
+      const l = parseFloat(nums[2]) || 0;
+      const unitCbm = (t * w * l) / 1e9;
+      const q = Number(qty) || 0;
+      const netCbm = unitCbm * q;
+      const wrapCbm = netCbm * 1.10;
+      const grossCbm = wrapCbm * 1.277;
+      return { unitCbm, netCbm, wrapCbm, grossCbm };
     }
 
     function renderCompleted(computed) {
@@ -1753,7 +1831,15 @@
         const isCompleted = Boolean(r.archive_status) || (r.target_qty > 0 && r.finalOut >= r.target_qty);
         return isCompleted && (!q || `${r.project} ${r.part_tag} ${r.part_desc}`.toLowerCase().includes(q));
       });
-      document.getElementById('completed-tbody').innerHTML = rows.length ? rows.map(r => {
+
+      let totNet = 0, totWrap = 0, totGross = 0;
+      const html = rows.map(r => {
+        const qtyForCbm = r.finalOut > 0 ? r.finalOut : r.target_qty;
+        const cbm = parsePartCbm(r.part_desc, qtyForCbm);
+        totNet += cbm.netCbm;
+        totWrap += cbm.wrapCbm;
+        totGross += cbm.grossCbm;
+
         const statusText = r.archive_status
           ? escapeHtml(r.archive_status)
           : `Auto-Done (${r.finalOut}/${r.target_qty})`;
@@ -1765,10 +1851,85 @@
           <td class="py-2 px-3 font-mono font-bold">${escapeHtml(r.part_tag)}</td>
           <td class="py-2 px-3">${escapeHtml(r.part_desc)}</td>
           <td class="py-2 px-3 text-right font-mono">${r.finalOut}/${r.target_qty}</td>
+          <td class="py-2 px-3 text-right font-mono text-sky-700 dark:text-sky-300">${cbm.netCbm.toFixed(3)}</td>
+          <td class="py-2 px-3 text-right font-mono font-bold text-amber-700 dark:text-amber-300">${cbm.grossCbm.toFixed(3)}</td>
           <td class="py-2 px-3 font-mono">${statusText}</td>
           <td class="py-2 px-3 text-center">${actionBtn}</td>
         </tr>`;
-      }).join('') : `<tr><td colspan="6" class="py-6 text-center text-slate-400">No completed kits archived yet.</td></tr>`;
+      }).join('');
+
+      document.getElementById('completed-tbody').innerHTML = rows.length ? html : `<tr><td colspan="8" class="py-6 text-center text-slate-400">No completed kits archived yet.</td></tr>`;
+
+      const cntType = document.getElementById('cnt-type-select')?.value || '40HC';
+      const capMap = {
+        '40HC': { total: 76.4, usable: 66.5, label: '40ft HC' },
+        '40GP': { total: 67.7, usable: 58.9, label: '40ft GP' },
+        '20GP': { total: 33.2, usable: 28.9, label: '20ft GP' }
+      };
+      const cap = capMap[cntType] || capMap['40HC'];
+      const neededExact = totGross > 0 ? totGross / cap.usable : 0;
+      const neededCeil = Math.ceil(neededExact);
+
+      const elNet = document.getElementById('cnt-net-cbm');
+      const elWrap = document.getElementById('cnt-wrap-cbm');
+      const elGross = document.getElementById('cnt-gross-cbm');
+      const elNeed = document.getElementById('cnt-needed');
+      const elSub = document.getElementById('cnt-needed-sub');
+      if (elNet) elNet.textContent = `${totNet.toFixed(2)} m³`;
+      if (elWrap) elWrap.textContent = `${totWrap.toFixed(2)} m³`;
+      if (elGross) elGross.textContent = `${totGross.toFixed(2)} m³`;
+      if (elNeed) elNeed.textContent = totGross > 0 ? `${neededCeil} × ${cap.label}` : '0';
+      if (elSub) elSub.textContent = totGross > 0 ? `${neededExact.toFixed(2)} exact @ ${cap.usable} m³ usable (1ft gap)` : `~${cap.usable} m³ usable (1ft gap)`;
+
+      // Visual Container Loading Fill Simulator (Container #1, #2, #3...)
+      const visualGrid = document.getElementById('cnt-visual-grid');
+      if (visualGrid) {
+        const count = Math.max(1, neededCeil);
+        let remaining = totGross;
+        const cards = [];
+        for (let i = 1; i <= count; i++) {
+          const loaded = Math.min(cap.usable, Math.max(0, remaining));
+          remaining = Math.max(0, remaining - loaded);
+          const pct = cap.usable > 0 ? Math.min(100, Math.round((loaded / cap.usable) * 100)) : 0;
+          const isFull = pct >= 99;
+          const barColor = isFull ? '#10b981' : pct >= 50 ? '#0ea5e9' : pct > 0 ? '#f59e0b' : '#475569';
+          const fillW = Math.round((pct / 100) * 184);
+          const badgeCls = isFull
+            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300'
+            : pct > 0
+              ? 'bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-300'
+              : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400';
+
+          cards.push(`<div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/50 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-extrabold font-mono text-slate-800 dark:text-slate-100">CONTAINER #${i} (${cap.label})</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-black font-mono ${badgeCls}">${pct}% ${isFull ? 'FULL' : pct > 0 ? 'FILLING' : 'EMPTY'}</span>
+            </div>
+            <svg viewBox="0 0 240 68" class="w-full h-auto block" xmlns="http://www.w3.org/2000/svg">
+              <!-- Container outer corrugated body -->
+              <rect x="6" y="8" width="196" height="48" rx="4" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+              <!-- Animated cargo fill -->
+              <rect x="12" y="14" width="${fillW}" height="36" rx="2" fill="${barColor}" style="transition: width 0.6s ease-out;"/>
+              <!-- 1-ft center aisle dashed line indicator -->
+              <line x1="12" y1="32" x2="196" y2="32" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1.2" stroke-dasharray="4 3"/>
+              <!-- Container doors & handle on right -->
+              <rect x="202" y="10" width="10" height="44" rx="2" fill="#334155" stroke="#64748b" stroke-width="1.5"/>
+              <line x1="207" y1="16" x2="207" y2="48" stroke="#94a3b8" stroke-width="1.2"/>
+              <!-- Percentage overlay -->
+              <text x="104" y="37" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-weight="900" font-size="14">${pct}%</text>
+              <!-- Chassis wheels -->
+              <circle cx="38" cy="61" r="5" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+              <circle cx="174" cy="61" r="5" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+            </svg>
+            <div class="flex justify-between text-[10px] font-mono text-slate-600 dark:text-slate-300">
+              <span>Loaded: <strong>${loaded.toFixed(2)} m³</strong></span>
+              <span>Free: <strong>${Math.max(0, cap.usable - loaded).toFixed(2)} m³</strong></span>
+            </div>
+          </div>`);
+        }
+        visualGrid.innerHTML = cards.join('');
+      }
+
       document.querySelectorAll('.btn-restore-arch').forEach(b => b.addEventListener('click', () => {
         const dc = b.getAttribute('data-restore');
         state.bom.forEach(r => { if (r.door_code === dc) r.archive_status = ''; });
@@ -2110,6 +2271,32 @@
       document.getElementById('btn-milkrun-out')?.addEventListener('click', () => applyMilkRunPreset('OUT', 'Milk Run — Green Zone (WIP OUT)'));
       document.getElementById('btn-milkrun-rwk')?.addEventListener('click', () => applyMilkRunPreset('RWK_IN', 'Milk Run — Red Zone (REWORK)'));
       document.getElementById('completed-search')?.addEventListener('input', () => renderCompleted(computeComputedBom()));
+      document.getElementById('cnt-type-select')?.addEventListener('change', () => renderCompleted(computeComputedBom()));
+      document.getElementById('btn-export-cnt-xlsx')?.addEventListener('click', () => {
+        const computed = computeComputedBom();
+        const rows = computed
+          .filter(r => Boolean(r.archive_status) || (r.target_qty > 0 && r.finalOut >= r.target_qty))
+          .map(r => {
+            const qtyForCbm = r.finalOut > 0 ? r.finalOut : r.target_qty;
+            const cbm = parsePartCbm(r.part_desc, qtyForCbm);
+            return {
+              Project: r.project,
+              'Door Code': r.door_code,
+              'Part Tag': r.part_tag,
+              Spec: r.part_desc,
+              'Done Qty': r.finalOut,
+              'Target Qty': r.target_qty,
+              'Unit CBM (m3)': Number(cbm.unitCbm.toFixed(5)),
+              'Net CBM (m3)': Number(cbm.netCbm.toFixed(4)),
+              'Wrapped CBM +10% (m3)': Number(cbm.wrapCbm.toFixed(4)),
+              'Gross CBM Pallet+1ftGap (m3)': Number(cbm.grossCbm.toFixed(4)),
+              Status: r.archive_status || 'Auto-Done'
+            };
+          });
+        if (!rows.length) return showToast('No completed items to export', 'warning');
+        exportXlsx('JLR_Container_Loading_List.xlsx', rows);
+        showToast(`Exported ${rows.length} rows to JLR_Container_Loading_List.xlsx`, 'success');
+      });
 
       // Issue Modal (Replaces prompt())
       document.getElementById('btn-open-issue-modal')?.addEventListener('click', () => {
