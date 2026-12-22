@@ -1184,13 +1184,14 @@
     async function pullCloud() {
       if (!gdriveWebAppUrl) return;
       try {
-        const res = await fetch(gdriveWebAppUrl + '?t=' + Date.now());
+        const res = await fetch(gdriveWebAppUrl + '?t=' + Date.now(), { cache: 'no-store' });
         if (!res.ok) return;
         const data = await res.json();
         const remoteDeleted = data.deletedTxIdsJson ? JSON.parse(data.deletedTxIdsJson) : [];
         const deletedSet = new Set([...(state.deletedTxIds || []), ...(Array.isArray(remoteDeleted) ? remoteDeleted : [])]);
+        const hadNewDeletions = deletedSet.size > (state.deletedTxIds || []).length;
         state.deletedTxIds = [...deletedSet];
-        let changed = false;
+        let changed = hadNewDeletions;
         let localHasNewer = false;
 
         if (data.transactionsJson) {
@@ -1225,7 +1226,21 @@
             }
           }
         }
-        if (changed) { saveLocal(); refreshAll(); showToast('Merged latest phone & PC scans', 'success'); }
+        if (data.bomJson) {
+          const remoteBom = JSON.parse(data.bomJson);
+          if (Array.isArray(remoteBom) && remoteBom.length > 0 && remoteBom.length !== state.bom.length) {
+            state.bom = remoteBom;
+            changed = true;
+          }
+        }
+        if (data.inventoryJson) {
+          const remoteInv = JSON.parse(data.inventoryJson);
+          if (Array.isArray(remoteInv) && remoteInv.length > 0 && remoteInv.length !== state.inventory.length) {
+            state.inventory = remoteInv;
+            changed = true;
+          }
+        }
+        if (changed) { saveLocal(); refreshAll(); }
         if (localHasNewer) pushCloud();
       } catch (_e) {}
     }
@@ -2480,7 +2495,10 @@
       if (kpiDate) kpiDate.value = getActiveTodayIso();
       refreshAll();
       pullCloud();
-      setInterval(pullCloud, 10000);
+      setInterval(pullCloud, 5000);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') pullCloud();
+      });
       setInterval(() => {
         const now = new Date();
         document.getElementById('pc-date-readable').textContent = now.toDateString();
