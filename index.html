@@ -1961,111 +1961,272 @@
         document.getElementById('kit-form-title').textContent = `Editing Door Kit: ${dc}`;
         document.getElementById('btn-cancel-kit-edit')?.classList.remove('hidden');
       }));
+    }
 
-      list.querySelectorAll('.btn-arch-kit').forEach(btn => btn.addEventListener('click', () => {
-        const dc = btn.getAttribute('data-arch-kit');
-        state.bom.filter(r => r.door_code === dc).forEach(r => r.archive_status = 'Delivered ' + getActiveTodayIso());
-        persist(); refreshAll(); showToast(`Archived ${dc}`, 'success');
-      }));
+    function renderLineKpis() {
+      const tbody = document.getElementById('kpi-line-tbody');
+      if (!tbody) return;
+      const dateFilter = document.getElementById('kpi-date-input')?.value || getActiveTodayIso();
 
-      list.querySelectorAll('.btn-del-kit').forEach(btn => btn.addEventListener('click', () => {
-        const dc = btn.getAttribute('data-del-kit');
-        state.bom = state.bom.filter(r => r.door_code !== dc);
-        persist(); refreshAll(); showToast(`Deleted ${dc}`, 'info');
-      }));
+      const parseTs = ts => {
+        if (!ts) return NaN;
+        const d = new Date(String(ts).replace(' ', 'T'));
+        return d.getTime();
+      };
+      const fmtDur = mins => {
+        if (!isFinite(mins) || mins <= 0) return '—';
+        if (mins < 60) return `${Math.round(mins)}m`;
+        return `${(mins / 60).toFixed(1)}h`;
+      };
+
+      const txOnDate = state.transactions.filter(t => {
+        const d = t.date || String(t.timestamp || '').slice(0, 10);
+        return !dateFilter || d === dateFilter;
+      });
+
+      // Group all transactions by part_tag for cycle time & handover delay
+      const byPart = {};
+      state.transactions.forEach(t => {
+        if (!t.part_tag) return;
+        if (!byPart[t.part_tag]) byPart[t.part_tag] = [];
+        byPart[t.part_tag].push(t);
+      });
+
+      const lineIndexMap = Object.fromEntries(LINES.map((l, i) => [l.id, i]));
+
+      tbody.innerHTML = LINES.map((l, idx) => {
+        const lTx = txOnDate.filter(t => t.line === l.id);
+        const totalIn = lTx.filter(t => t.direction === 'IN').reduce((s, t) => s + (Number(t.qty) || 0), 0);
+        const totalOut = lTx.filter(t => t.direction === 'OUT').reduce((s, t) => s + (Number(t.qty) || 0), 0);
+        const totalScrap = lTx.filter(t => t.direction === 'SCRAP').reduce((s, t) => s + (Number(t.qty) || 0), 0);
+
+        // Cumulative WIP across all days for this line
+        const allLineTx = state.transactions.filter(t => t.line === l.id);
+        const cumIn = allLineTx.filter(t => t.direction === 'IN').reduce((s, t) => s + (Number(t.qty) || 0), 0);
+        const cumOut = allLineTx.filter(t => t.direction === 'OUT').reduce((s, t) => s + (Number(t.qty) || 0), 0);
+        const cumScrap = allLineTx.filter(t => t.direction === 'SCRAP').reduce((s, t) => s + (Number(t.qty) || 0), 0);
+        const wip = Math.max(0, cumIn - cumOut - cumScrap);
+        const conwip = state.conwipLimits?.[l.id] || l.defaultConwip;
+        const eff = totalIn > 0 ? Math.min(100, Math.round((totalOut / totalIn) * 100)) : 0;
+
+        // Avg Cycle Time (IN -> OUT on same part & line)
+        let cycleSum = 0, cycleCnt = 0;
+        let handoverSum = 0, handoverCnt = 0;
+        const prevLine = idx > 0 ? LINES[idx - 1].id : null;
+
+        Object.values(byPart).forEach(list => {
+          const inTimes = list.filter(t => t.line === l.id && t.direction === 'IN').map(t => parseTs(t.timestamp)).filter(isFinite);
+          const outTimes = list.filter(t => t.line === l.id && t.direction === 'OUT').map(t => parseTs(t.timestamp)).filter(isFinite);
+          if (inTimes.length && outTimes.length) {
+            const firstIn = Math.min(...inTimes);
+            const lastOut = Math.max(...outTimes);
+            if (lastOut > firstIn) {
+              cycleSum += (lastOut - firstIn) / 60000;
+              cycleCnt++;
+            }
+          }
+          if (prevLine && inTimes.length) {
+            const prevOutTimes = list.filter(t => t.line === prevLine && t.direction === 'OUT').map(t => parseTs(t.timestamp)).filter(isFinite);
+            if (prevOutTimes.length) {
+              const prevOut = Math.max(...prevOutTimes);
+              const curIn = Math.min(...inTimes);
+              if (curIn > prevOut) {
+                handoverSum += (curIn - prevOut) / 60000;
+                handoverCnt++;
+              }
+            }
+          }
+        });
+
+        const avgCycle = cycleCnt > 0 ? fmtDur(cycleSum / cycleCnt) : '—';
+        const avgHandover = handoverCnt > 0 ? fmtDur(handoverSum / handoverCnt) : '—';
+        // Takt time based on 8-hour (480 min) shift
+        const takt = totalOut > 0 ? fmtDur(480 / totalOut) : '—';
+
+        const isOver = wip > conwip;
+        const statusCls = isOver
+          ? 'bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-300'
+          : wip > conwip * 0.8
+            ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300'
+            : totalIn > 0 || totalOut > 0
+              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300'
+              : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400';
+        const statusLabel = isOver ? 'OVER CONWIP' : wip > conwip * 0.8 ? 'HIGH WIP' : (totalIn > 0 || totalOut > 0) ? 'ACTIVE' : 'IDLE';
+
+        return `<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+          <td class="py-2.5 px-3 font-mono font-black">${l.id}</td>
+          <td class="py-2.5 px-3 font-semibold">${escapeHtml(l.name)}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-sky-600 dark:text-sky-400 font-bold">${totalIn}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-emerald-600 dark:text-emerald-400 font-bold">${totalOut}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-rose-600 dark:text-rose-400">${totalScrap}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-black ${isOver ? 'text-rose-600' : ''}">${wip}</td>
+          <td class="py-2.5 px-3 text-center font-mono text-slate-500">${conwip}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-bold">${totalIn > 0 ? eff + '%' : '—'}</td>
+          <td class="py-2.5 px-3 text-right font-mono">${avgCycle}</td>
+          <td class="py-2.5 px-3 text-right font-mono">${avgHandover}</td>
+          <td class="py-2.5 px-3 text-right font-mono">${takt}</td>
+          <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${statusCls}">${statusLabel}</span></td>
+        </tr>`;
+      }).join('');
     }
 
     function renderEntrySelectors() {
       const pSel = document.getElementById('entry-project');
       const dSel = document.getElementById('entry-door');
-      const ptSel = document.getElementById('entry-part');
-      const lineBtns = document.getElementById('entry-line-buttons');
-      if (!pSel || !dSel || !ptSel) return;
+      const partSel = document.getElementById('entry-part');
+      const lineWrap = document.getElementById('entry-line-buttons');
+      if (!pSel || !dSel || !partSel) return;
 
       const proj = pSel.value || 'ALL';
+      const curDoor = dSel.value;
       const doors = [...new Set(state.bom.filter(b => proj === 'ALL' || b.project === proj).map(b => b.door_code))];
-      const curD = dSel.value;
       dSel.innerHTML = doors.map(d => `<option value="${escapeAttr(d)}">${escapeHtml(d)}</option>`).join('');
-      if (doors.includes(curD)) dSel.value = curD;
+      if (doors.includes(curDoor)) dSel.value = curDoor;
 
-      const door = dSel.value;
-      const parts = state.bom.filter(b => b.door_code === door);
-      const curPt = ptSel.value;
-      ptSel.innerHTML = parts.map(p => `<option value="${escapeAttr(p.part_tag)}">${escapeHtml(p.part_tag)} (${p.level})</option>`).join('');
-      if (parts.some(p => p.part_tag === curPt)) ptSel.value = curPt;
+      const selDoor = dSel.value;
+      const curPart = partSel.value;
+      const parts = state.bom.filter(b => b.door_code === selDoor);
+      partSel.innerHTML = parts.map(p => `<option value="${escapeAttr(p.part_tag)}">${escapeHtml(p.part_tag)} — ${escapeHtml(p.part_desc)}</option>`).join('');
+      if (parts.some(p => p.part_tag === curPart)) partSel.value = curPart;
 
-      if (lineBtns) {
-        lineBtns.innerHTML = LINES.map(l => {
-          const isSel = l.id === state.ui.entryLine;
-          return `<button type="button" data-entry-line="${l.id}" class="entry-line-btn py-2 px-2 rounded-xl text-[11px] font-bold border cursor-pointer ${isSel ? 'bg-sky-600 text-white border-sky-500' : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700'}">${l.id} · ${l.name}</button>`;
+      if (lineWrap) {
+        lineWrap.innerHTML = LINES.map(l => {
+          const isAct = state.ui.entryLine === l.id;
+          return `<button type="button" data-entry-line="${l.id}" class="entry-line-btn px-2 py-1.5 rounded-xl text-[11px] font-bold border cursor-pointer ${isAct ? 'bg-sky-600 text-white border-sky-500' : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700'}">${l.id} ${l.name}</button>`;
         }).join('');
-        lineBtns.querySelectorAll('.entry-line-btn').forEach(btn => btn.addEventListener('click', () => {
-          state.ui.entryLine = btn.getAttribute('data-entry-line');
-          renderEntrySelectors();
-          renderMicroStageChips();
-        }));
+        lineWrap.querySelectorAll('.entry-line-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.ui.entryLine = btn.getAttribute('data-entry-line');
+            renderEntrySelectors();
+          });
+        });
       }
       renderMicroStageChips();
+
+      // Render Movement Log
+      const logContainer = document.getElementById('log-list-container');
+      const countPill = document.getElementById('log-count-pill');
+      const q = (document.getElementById('log-filter-input')?.value || '').toLowerCase();
+      const filteredTx = state.transactions.filter(t =>
+        !q || `${t.part_tag} ${t.line} ${t.direction} ${t.stage_code || ''} ${t.stage_label || ''} ${t.operator || ''}`.toLowerCase().includes(q)
+      );
+      if (countPill) countPill.textContent = filteredTx.length;
+      if (logContainer) {
+        logContainer.innerHTML = filteredTx.slice(0, 60).map(t => `
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-mono font-black truncate">${escapeHtml(t.part_tag)}</span>
+                <span class="px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-900/60 text-sky-800 dark:text-sky-300 font-mono font-bold text-[10px]">${escapeHtml(t.line)} · ${escapeHtml(t.direction)} ${t.qty}</span>
+              </div>
+              ${t.stage_code ? `<div class="text-[10px] font-bold text-amber-700 dark:text-amber-300 mt-0.5">${escapeHtml(t.stage_code)} ${escapeHtml(t.stage_label || '')}</div>` : ''}
+              <div class="text-[10px] font-mono text-slate-500 mt-0.5">${escapeHtml(t.timestamp)} • ${escapeHtml(t.operator || '')}</div>
+            </div>
+            <button type="button" data-undo-tx="${escapeAttr(t.id)}" class="btn-undo-tx px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-rose-600 font-bold text-[10px] hover:bg-rose-50 cursor-pointer shrink-0">Undo</button>
+          </div>
+        `).join('') || `<div class="py-6 text-center text-slate-400 text-xs">No movement logs yet.</div>`;
+
+        logContainer.querySelectorAll('.btn-undo-tx').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const txId = btn.getAttribute('data-undo-tx');
+            if (!txId) return;
+            state.transactions = state.transactions.filter(x => x.id !== txId);
+            if (!state.deletedTxIds.includes(txId)) state.deletedTxIds.push(txId);
+            state.inventoryMovements = state.inventoryMovements.filter(m => m.refTxId !== txId);
+            persist();
+            refreshAll();
+            showToast('Transaction undone & synced', 'info');
+          });
+        });
+      }
     }
 
     function renderIssues() {
       const tbody = document.getElementById('issues-tbody');
       if (!tbody) return;
-      tbody.innerHTML = state.issues.length ? state.issues.map((iss, i) => `<tr>
-        <td class="py-2 px-3 font-mono">${i + 1}</td>
-        <td class="py-2 px-3 font-bold">${escapeHtml(iss.project)}</td>
-        <td class="py-2 px-3 font-mono">${escapeHtml(iss.door)}</td>
-        <td class="py-2 px-3 font-mono">${escapeHtml(iss.line)}</td>
-        <td class="py-2 px-3">${escapeHtml(iss.issue)}</td>
-        <td class="py-2 px-3">${escapeHtml(iss.solution)}</td>
-        <td class="py-2 px-3"><span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">${escapeHtml(iss.status || 'Open')}</span></td>
-      </tr>`).join('') : `<tr><td colspan="7" class="py-6 text-center text-slate-400">No production issues logged.</td></tr>`;
+      tbody.innerHTML = state.issues.length
+        ? state.issues.map((iss, idx) => `<tr>
+            <td class="py-2 px-3 font-mono">${idx + 1}</td>
+            <td class="py-2 px-3 font-bold">${escapeHtml(iss.project)}</td>
+            <td class="py-2 px-3 font-mono">${escapeHtml(iss.door)}</td>
+            <td class="py-2 px-3 font-mono font-bold">${escapeHtml(iss.line)}</td>
+            <td class="py-2 px-3">${escapeHtml(iss.issue)}</td>
+            <td class="py-2 px-3">${escapeHtml(iss.solution || 'Pending')}</td>
+            <td class="py-2 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">${escapeHtml(iss.status || 'Open')}</span></td>
+          </tr>`).join('')
+        : `<tr><td colspan="7" class="py-6 text-center text-slate-400">No production issues logged yet.</td></tr>`;
     }
 
     function renderQrCards(computed) {
-      const doorSel = document.getElementById('qr-door-selector');
       const area = document.getElementById('qr-print-area');
-      if (!doorSel || !area) return;
+      const selWrap = document.getElementById('qr-door-selector');
+      if (!area) return;
       const pf = document.getElementById('qr-project-filter')?.value || 'ALL';
       const mode = document.getElementById('qr-mode-select')?.value || 'KIT';
-      const parents = (computed || computeComputedBom()).filter(r => r.level === 'Parent' && !r.archive_status && (pf === 'ALL' || r.project === pf));
+      const allDoors = [...new Set(state.bom.filter(x => !x.archive_status && (pf === 'ALL' || x.project === pf)).map(x => x.door_code))];
 
-      doorSel.innerHTML = parents.map(p => {
-        const isSel = (state.ui.selectedQrDoors || []).includes(p.door_code);
-        return `<button type="button" data-qr-door="${escapeAttr(p.door_code)}" class="btn-qr-door px-2 py-1 rounded-lg text-[10px] font-mono font-bold border cursor-pointer ${isSel ? 'bg-sky-600 text-white border-sky-500' : 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700'}">${escapeHtml(p.door_code)}</button>`;
-      }).join('');
-      doorSel.querySelectorAll('.btn-qr-door').forEach(btn => btn.addEventListener('click', () => {
-        const dc = btn.getAttribute('data-qr-door');
-        const set = new Set(state.ui.selectedQrDoors || []);
-        if (set.has(dc)) set.delete(dc); else set.add(dc);
-        state.ui.selectedQrDoors = [...set];
-        renderQrCards(computeComputedBom());
-      }));
+      if (selWrap) {
+        selWrap.innerHTML = allDoors.map(dc => {
+          const isSel = state.ui.selectedQrDoors.includes(dc);
+          return `<button type="button" data-qr-door="${escapeAttr(dc)}" class="btn-qr-door px-2 py-1 rounded-lg text-[10px] font-mono font-bold border cursor-pointer ${isSel ? 'bg-sky-600 text-white border-sky-500' : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700'}">${escapeHtml(dc)}</button>`;
+        }).join('');
+        selWrap.querySelectorAll('.btn-qr-door').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const dc = btn.getAttribute('data-qr-door');
+            if (state.ui.selectedQrDoors.includes(dc)) {
+              state.ui.selectedQrDoors = state.ui.selectedQrDoors.filter(x => x !== dc);
+            } else {
+              state.ui.selectedQrDoors.push(dc);
+            }
+            renderQrCards(computed);
+          });
+        });
+      }
 
-      const items = (computed || computeComputedBom()).filter(r =>
-        !r.archive_status && (pf === 'ALL' || r.project === pf) &&
-        (state.ui.selectedQrDoors || []).includes(r.door_code) &&
-        (mode === 'KIT' ? r.level === 'Parent' : true)
+      const items = (computed || state.bom).filter(x =>
+        !x.archive_status &&
+        (pf === 'ALL' || x.project === pf) &&
+        state.ui.selectedQrDoors.includes(x.door_code) &&
+        (mode === 'KIT' ? x.level === 'Parent' : true)
       );
 
-      area.innerHTML = items.length ? items.map(it => `<div class="qr-traveler-card p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
-        <div class="flex justify-between items-start">
-          <div>
-            <div class="font-mono font-black text-sm">${escapeHtml(it.part_tag)}</div>
-            <div class="text-[11px] text-slate-500">${escapeHtml(it.project)} • ${escapeHtml(it.area)} • ${escapeHtml(it.part_desc)}</div>
+      area.innerHTML = items.map((it, idx) => `
+        <div class="qr-traveler-card bg-white dark:bg-slate-900 rounded-2xl p-4 border-2 border-slate-300 dark:border-slate-700 shadow-sm space-y-3">
+          <div class="flex items-start justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
+            <div>
+              <div class="font-mono font-black text-sm">${escapeHtml(it.part_tag)}</div>
+              <div class="text-xs text-slate-500">${escapeHtml(it.project)} • ${escapeHtml(it.area)} • ${escapeHtml(it.part_desc)}</div>
+            </div>
+            <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] font-bold">Qty ${it.target_qty}</span>
           </div>
-          <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] font-bold">Target: ${it.target_qty}</span>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="p-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <div id="qr-box-${idx}-1" class="flex justify-center mb-1"></div>
+              <div class="text-[10px] font-mono font-black">+1 PCS</div>
+            </div>
+            <div class="p-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <div id="qr-box-${idx}-5" class="flex justify-center mb-1"></div>
+              <div class="text-[10px] font-mono font-black">+5 PCS</div>
+            </div>
+            <div class="p-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <div id="qr-box-${idx}-10" class="flex justify-center mb-1"></div>
+              <div class="text-[10px] font-mono font-black">+10 PCS</div>
+            </div>
+          </div>
         </div>
-        <div class="grid grid-cols-3 gap-2 pt-2 text-center font-mono text-[10px]">
-          <div class="p-2 rounded-xl border border-slate-200 dark:border-slate-700"><div class="qr-slot mx-auto w-20 h-20 flex items-center justify-center" data-qr="QTY|${escapeAttr(it.part_tag)}|AUTO|1"></div><div class="font-bold mt-1">+1 PCS</div></div>
-          <div class="p-2 rounded-xl border border-slate-200 dark:border-slate-700"><div class="qr-slot mx-auto w-20 h-20 flex items-center justify-center" data-qr="QTY|${escapeAttr(it.part_tag)}|AUTO|5"></div><div class="font-bold mt-1">+5 PCS</div></div>
-          <div class="p-2 rounded-xl border border-slate-200 dark:border-slate-700"><div class="qr-slot mx-auto w-20 h-20 flex items-center justify-center" data-qr="QTY|${escapeAttr(it.part_tag)}|AUTO|10"></div><div class="font-bold mt-1">+10 PCS</div></div>
-        </div>
-      </div>`).join('') : `<div class="col-span-full py-10 text-center text-slate-400 text-xs">Select one or more doors above to generate QR traveler cards.</div>`;
+      `).join('') || `<div class="col-span-full py-10 text-center text-slate-400 text-xs">Select one or more doors above to generate QR traveler cards.</div>`;
 
       if (window.QRCode) {
-        area.querySelectorAll('.qr-slot').forEach(el => {
-          new QRCode(el, { text: el.getAttribute('data-qr'), width: 76, height: 76, correctLevel: QRCode.CorrectLevel.M });
+        items.forEach((it, idx) => {
+          [1, 5, 10].forEach(qty => {
+            const box = document.getElementById(`qr-box-${idx}-${qty}`);
+            if (box) {
+              box.innerHTML = '';
+              try {
+                new QRCode(box, { text: `QTY|${it.part_tag}|AUTO|${qty}`, width: 88, height: 88, correctLevel: QRCode.CorrectLevel.M });
+              } catch (_e) {}
+            }
+          });
         });
       }
     }
@@ -2077,6 +2238,7 @@
       renderInventory();
       renderProjectsDirectory();
       renderEntrySelectors();
+      renderLineKpis();
       renderCompleted(computed);
       renderContainers(computed);
       renderIssues();
@@ -2326,6 +2488,7 @@
       document.getElementById('completed-search')?.addEventListener('input', () => renderCompleted(computeComputedBom()));
       document.getElementById('containers-search')?.addEventListener('input', () => renderContainers(computeComputedBom()));
       document.getElementById('cnt-type-select')?.addEventListener('change', () => renderContainers(computeComputedBom()));
+      document.getElementById('kpi-date-input')?.addEventListener('change', renderLineKpis);
       document.getElementById('btn-export-cnt-xlsx')?.addEventListener('click', () => {
         const computed = computeComputedBom();
         const rows = computed
