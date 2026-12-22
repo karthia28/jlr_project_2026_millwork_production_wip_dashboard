@@ -1328,6 +1328,9 @@
       const autoPost = document.getElementById('qr-auto-submit-toggle')?.checked;
       if (autoPost) {
         commitMovement(matched.part_tag, lineId, state.ui.entryDir, qty, document.getElementById('entry-operator')?.value || 'Supervisor', `QR Scan (${text})`);
+        // Ensure Whiteboard Live WIP stays in sync with the scanned part's line
+        state.ui.entryLine = lineId;
+        renderBoard(computeComputedBom());
       } else {
         document.getElementById('entry-part').value = matched.part_tag;
         document.getElementById('entry-qty').value = qty;
@@ -1336,7 +1339,7 @@
         showToast(`Loaded ${matched.part_tag} (+${qty}) — press Commit`, 'info');
       }
       const st = document.getElementById('touchpad-cam-status');
-      if (st) st.textContent = `Scanned: ${matched.part_tag} (+${qty} @ ${lineId})`;
+      if (st) st.textContent = `Scanned: ${matched.part_tag} (+${qty} @ ${lineId} ${state.ui.entryDir})`;
     }
 
     async function startCameraScan() {
