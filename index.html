@@ -628,9 +628,9 @@
             <p class="text-[11px] text-slate-500">Shows every item assigned a <strong>Container #</strong> on the Whiteboard Live WIP table. CBM is calculated strictly from <strong>L8 OUT qty</strong> for accurate split-shipment planning.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-xs">
-            <label class="inline-flex items-center gap-1.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 rounded-xl px-2.5 py-1.5 font-bold text-amber-800 dark:text-amber-300" title="Adjust to match real 2-stack pallet packing density">
-              <span>Pallet/Gap ×</span>
-              <input type="number" id="cnt-factor-input" step="0.05" min="1.0" max="3.5" value="1.85" class="w-14 text-center font-mono font-black bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 rounded-lg px-1 py-0.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            <label class="inline-flex items-center gap-1.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 rounded-xl px-2.5 py-1.5 font-bold text-amber-800 dark:text-amber-300" title="Adjust to match real 2-stack pallet + beading/spacer packing density">
+              <span>Pallet/Beading ×</span>
+              <input type="number" id="cnt-factor-input" step="0.05" min="1.0" max="4.0" value="2.56" class="w-14 text-center font-mono font-black bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 rounded-lg px-1 py-0.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500" />
             </label>
             <select id="cnt-type-select" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 font-bold">
               <option value="40HC">40ft HC (76.4 m³)</option>
@@ -655,9 +655,9 @@
             <div class="text-[10px] text-slate-500">Foam &amp; plastic wrap</div>
           </div>
           <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800">
-            <div class="text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300">Gross CBM (Pallet + 1ft Gap)</div>
+            <div class="text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300">Gross CBM (Beading + Pallet + 1ft Gap)</div>
             <div id="cnt-gross-cbm" class="text-xl font-black font-mono mt-0.5 text-amber-700 dark:text-amber-300">0.00 m³</div>
-            <div id="cnt-factor-sub" class="text-[10px] text-slate-500">Factor × 1.85 on wrapped</div>
+            <div id="cnt-factor-sub" class="text-[10px] text-slate-500">Factor × 2.56 on wrapped</div>
           </div>
           <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
             <div class="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-300">Containers Needed</div>
@@ -1971,7 +1971,7 @@
       const elFactorSub = document.getElementById('cnt-factor-sub');
       const elNeed = document.getElementById('cnt-needed');
       const elSub = document.getElementById('cnt-needed-sub');
-      const activeFactor = Math.max(1.0, Number(document.getElementById('cnt-factor-input')?.value) || 1.85);
+      const activeFactor = Math.max(1.0, Number(document.getElementById('cnt-factor-input')?.value) || 2.56);
       if (elNet) elNet.textContent = `${totNet.toFixed(2)} m³`;
       if (elWrap) elWrap.textContent = `${totWrap.toFixed(2)} m³`;
       if (elGross) elGross.textContent = `${totGross.toFixed(2)} m³`;
@@ -2147,7 +2147,7 @@
         unitCbm = (60 * nums[0] * nums[1]) / 1e9;
       }
       const q = Math.max(0, Number(qty) || 0);
-      const factor = Math.max(1.0, Number(document.getElementById('cnt-factor-input')?.value) || 1.85);
+      const factor = Math.max(1.0, Number(document.getElementById('cnt-factor-input')?.value) || 2.56);
       const netCbm = unitCbm * q;
       const wrapCbm = netCbm * 1.10;
       const grossCbm = wrapCbm * factor;
