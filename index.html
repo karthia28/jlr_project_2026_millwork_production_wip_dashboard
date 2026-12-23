@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>JLR Resources Sdn Bhd — JLR Project 2026: Millwork Production, Timber Inventory &amp; WIP Dashboard</title>
+  <title>JLR Resources Sdn Bhd — JLR Project 2026: Millwork Production, Timber Inventory, Containers &amp; Casemarks</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -50,14 +50,16 @@
 
     @media print {
       body * { visibility: hidden; }
-      #qr-print-area, #qr-print-area * { visibility: visible; }
-      #qr-print-area {
+      #qr-print-area, #qr-print-area *,
+      #casemark-print-area, #casemark-print-area * { visibility: visible; }
+      #qr-print-area, #casemark-print-area {
         position: absolute; left: 0; top: 0; width: 100%;
         background: #ffffff !important; color: #0f172a !important;
         padding: 0 !important; margin: 0 !important;
+        display: block !important;
       }
       .no-print { display: none !important; }
-      .qr-traveler-card {
+      .qr-traveler-card, .casemark-card {
         page-break-inside: avoid; break-inside: avoid;
         border: 2px solid #0f172a !important;
         background: #ffffff !important; color: #0f172a !important;
@@ -86,11 +88,11 @@
                 JLR Resources — Project 2026
               </h1>
               <span class="hidden sm:inline-block text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                MILLWORK WIP &amp; MICRO-STAGE QR
+                MILLWORK WIP &amp; CASEMARK QR
               </span>
             </div>
             <p class="text-[11px] sm:text-xs text-slate-400 truncate">
-              Lines L1–L8 • Micro Stages S1–S10 • Rework Loop • Auto Timber Deduction
+              Lines L1–L8 • Micro Stages S1–S10 • Rework Loop • Auto Timber Deduction • Pallet Casemarks
             </p>
           </div>
         </div>
@@ -150,7 +152,7 @@
         </div>
       </div>
 
-      <!-- PC Date / Clock Strip + 9 Navigation Tabs -->
+      <!-- PC Date / Clock Strip + 10 Navigation Tabs -->
       <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/90">
         <div id="header-pc-date-bar" class="hidden md:flex flex-wrap items-center gap-2 bg-slate-800/90 border border-slate-700/80 rounded-xl px-3 py-1.5 text-xs">
           <i data-lucide="monitor" class="w-3.5 h-3.5 text-sky-400"></i>
@@ -183,6 +185,9 @@
           </button>
           <button type="button" data-tab="containers" class="tab-btn inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer text-sky-300 hover:text-white hover:bg-slate-700/70">
             <i data-lucide="container" class="w-3.5 h-3.5"></i><span>Containers</span>
+          </button>
+          <button type="button" data-tab="casemarks" class="tab-btn inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer text-amber-300 hover:text-white hover:bg-slate-700/70">
+            <i data-lucide="package-check" class="w-3.5 h-3.5"></i><span>Casemarks</span>
           </button>
           <button type="button" data-tab="issues" class="tab-btn inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70">
             <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i><span>Issues</span>
@@ -269,6 +274,7 @@
                 <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-slate-800">L8<br><span class="text-[9px] font-normal text-slate-400">Packing</span></th>
                 <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-amber-900/60 text-amber-200">Prev Shp<br><span class="text-[9px] font-normal text-amber-300/80">Editable</span></th>
                 <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-sky-900/60 text-sky-200">Container #<br><span class="text-[9px] font-normal text-sky-300/80">Load Plan</span></th>
+                <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-amber-900/70 text-amber-200">Casemark #<br><span class="text-[9px] font-normal text-amber-300/80">Many Parts / Pallet</span></th>
                 <th class="py-2.5 px-3 border-r border-slate-700">Done / Target</th>
                 <th class="py-2.5 px-2 text-center bg-slate-900">Actions</th>
               </tr>
@@ -687,6 +693,30 @@
       </div>
     </section>
 
+    <!-- TAB 6C: CASEMARKS (PALLET SHIPPING MARKS & MANY PARTS PER CASEMARK) -->
+    <section id="tab-panel-casemarks" class="hidden space-y-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-3 no-print">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <div>
+            <h2 class="text-base font-extrabold">Pallet Casemarks &amp; Packing List (Many Parts Inside Each Casemark)</h2>
+            <p class="text-[11px] text-slate-500">Automatically grouped from the <strong>Casemark #</strong> column in Whiteboard Live WIP. Multiple door parts can share the same Casemark (e.g., <code>CM-01</code>). Edit quantities or Container # directly on the card.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <input type="text" id="casemark-search" placeholder="Search casemark, container, tag..." class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs" />
+            <button type="button" id="btn-export-casemark-xlsx" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Export Casemarks XLSX</span>
+            </button>
+            <button type="button" id="btn-print-casemark" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold cursor-pointer">
+              <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+              <span>Print Casemark Cards</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="casemark-print-area" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+    </section>
+
     <!-- TAB 7: ISSUES -->
     <section id="tab-panel-issues" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
       <div class="flex justify-between items-center mb-3"><h2 class="text-base font-extrabold">Production Issues &amp; Solutions</h2><button type="button" id="btn-open-issue-modal" class="px-3 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold cursor-pointer">+ Add Issue</button></div>
@@ -871,6 +901,7 @@
     const state = {
       bom: [], transactions: [], deletedTxIds: [], issues: [],
       inventory: [], inventoryMovements: [], bomTimberMap: {},
+      cmContainers: {},
       conwipLimits: Object.fromEntries(LINES.map(l => [l.id, l.defaultConwip])),
       ui: {
         activeTab: 'board', boardViewMode: 'EXPAND', pcDateOverride: '',
@@ -1045,12 +1076,14 @@
         rows.push({
           project: k.p, area: k.a, door_code: k.dc, part_tag: k.pt, level: 'Parent',
           part_desc: k.pd, routing_path: 'L5>L6>L7>L8', target_qty: k.pq, ratio: 1,
-          drw: k.drw, etd: DEFAULT_ETD, eta: DEFAULT_ETA, archive_status: ''
+          drw: k.drw, etd: DEFAULT_ETD, eta: DEFAULT_ETA, archive_status: '',
+          casemark_splits: []
         });
         k.ch.forEach(c => rows.push({
           project: k.p, area: k.a, door_code: k.dc, part_tag: c.t, level: 'Child',
           part_desc: c.d, routing_path: 'L1>L2>L3>L4', target_qty: c.q, ratio: c.r,
-          drw: k.drw, etd: DEFAULT_ETD, eta: DEFAULT_ETA, archive_status: ''
+          drw: k.drw, etd: DEFAULT_ETD, eta: DEFAULT_ETA, archive_status: '',
+          casemark_splits: []
         }));
       });
       return rows;
@@ -1071,7 +1104,8 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           bom: state.bom, transactions: state.transactions, deletedTxIds: state.deletedTxIds,
           issues: state.issues, inventory: state.inventory, inventoryMovements: state.inventoryMovements,
-          bomTimberMap: state.bomTimberMap, conwipLimits: state.conwipLimits
+          bomTimberMap: state.bomTimberMap, conwipLimits: state.conwipLimits,
+          cmContainers: state.cmContainers || {}
         }));
       } catch (_e) {}
     }
@@ -1167,6 +1201,7 @@
           state.inventory = p.inventory && p.inventory.length ? p.inventory : createDefaultTimberInventory();
           state.inventoryMovements = p.inventoryMovements || [];
           state.issues = p.issues || [];
+          state.cmContainers = p.cmContainers || {};
         } else {
           state.bom = createOfficial24Bom();
           state.inventory = createDefaultTimberInventory();
@@ -1188,14 +1223,20 @@
 
     function switchTab(tabId) {
       state.ui.activeTab = tabId;
-      ['board','inventory','projects','entry','kpi','completed','containers','issues','qr'].forEach(k => {
+      ['board','inventory','projects','entry','kpi','completed','containers','casemarks','issues','qr'].forEach(k => {
         document.getElementById(`tab-panel-${k}`)?.classList.toggle('hidden', k !== tabId);
       });
       document.querySelectorAll('.tab-btn').forEach(b => {
-        b.className = b.getAttribute('data-tab') === tabId
+        const tabKey = b.getAttribute('data-tab');
+        const isAct = tabKey === tabId;
+        let inactiveColor = 'text-slate-300';
+        if (tabKey === 'inventory' || tabKey === 'casemarks') inactiveColor = 'text-amber-300';
+        if (tabKey === 'containers') inactiveColor = 'text-sky-300';
+        b.className = isAct
           ? 'tab-btn inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer bg-sky-600 text-white shadow'
-          : 'tab-btn inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70';
+          : `tab-btn inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer ${inactiveColor} hover:text-white hover:bg-slate-700/70`;
       });
+      if (tabId === 'casemarks') renderCasemarks(computeComputedBom());
     }
 
     function findMatchingTimberSku(partDesc) {
@@ -1369,8 +1410,18 @@
         if (statusEl) statusEl.textContent = 'Camera ACTIVE — point at +1 / +5 / +10 PCS QR code';
       } catch (err) {
         const msg = err?.message || String(err);
-        if (statusEl) statusEl.textContent = `Camera error: ${msg}`;
-        showToast(msg.includes('NotAllowedError') ? 'Camera permission blocked in browser settings' : `Camera error: ${msg}`, 'error');
+        const isNoCam = /Requested device not found|NotFoundError/i.test(msg);
+        if (statusEl) {
+          statusEl.textContent = isNoCam
+            ? 'No camera found on this PC — use a USB QR scanner or type/paste into the input box below.'
+            : `Camera error: ${msg}`;
+        }
+        if (isNoCam) {
+          showToast('No webcam detected on PC — use USB QR scanner or Scan +1/+5/+10 buttons', 'warning');
+          document.getElementById('touchpad-qr-wedge-input')?.focus();
+        } else {
+          showToast(msg.includes('NotAllowedError') ? 'Camera permission blocked in browser settings' : `Camera error: ${msg}`, 'error');
+        }
       }
     }
 
@@ -1454,6 +1505,18 @@
             ${st.rwkBal > 0 ? `<div class="text-[9px] font-black text-rose-600">RWK:${st.rwkBal}</div>` : ''}
           </td>`;
         }).join('');
+
+        const cmSplits = Array.isArray(row.casemark_splits) ? row.casemark_splits : [];
+        const cmHtml = cmSplits.map((sp, idx) => `
+          <div class="flex items-center gap-1">
+            <input type="text" placeholder="CM-01" value="${escapeAttr(sp.casemark || '')}"
+              data-cm-tag="${escapeAttr(row.part_tag)}" data-cm-idx="${idx}"
+              class="inp-cm-name w-20 text-[10px] font-mono font-bold bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 rounded-lg px-1.5 py-0.5 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            <button type="button" data-cm-tag="${escapeAttr(row.part_tag)}" data-cm-idx="${idx}"
+              class="btn-rm-cm-split text-rose-500 hover:text-rose-700 font-black text-xs px-0.5 cursor-pointer" title="Remove">×</button>
+          </div>
+        `).join('');
+
         return `<tr class="${isParent ? 'bg-slate-100 dark:bg-slate-800 font-semibold border-t-2 border-slate-300 dark:border-slate-700' : 'bg-white dark:bg-slate-900'}">
           <td class="py-2 px-3 sticky-col-1 bg-inherit border-r border-slate-200 dark:border-slate-800"><div class="font-black">${escapeHtml(row.project)}</div><div class="text-[10px] text-slate-500">${escapeHtml(row.area)}</div></td>
           <td class="py-2 px-3 sticky-col-2 bg-inherit border-r border-slate-200 dark:border-slate-800 font-mono"><div class="${isParent ? 'font-black' : 'pl-3 font-bold'}">${isParent ? '' : '↳ '}${escapeHtml(row.part_tag)}</div></td>
@@ -1496,6 +1559,13 @@
                   <button type="button" data-cnt-tag="${escapeAttr(row.part_tag)}"
                     class="btn-add-cnt-split text-[9px] font-bold text-sky-700 dark:text-sky-300 hover:underline cursor-pointer">+ Split</button>`;
               })()}
+            </div>
+          </td>
+          <td class="py-1.5 px-1.5 text-center border-r border-slate-200 dark:border-slate-800 bg-amber-50/40 dark:bg-amber-950/20">
+            <div class="flex flex-col gap-1 items-center">
+              ${cmHtml}
+              <button type="button" data-cm-tag="${escapeAttr(row.part_tag)}"
+                class="btn-add-cm-split text-[9px] font-bold text-amber-700 dark:text-amber-300 hover:underline cursor-pointer">+ Casemark</button>
             </div>
           </td>
           <td class="py-2 px-3 border-r border-slate-200 dark:border-slate-800 min-w-[115px]">
@@ -1596,44 +1666,255 @@
           showToast(`${tag} container qty updated`, 'info');
         });
       });
+
+      tbody.querySelectorAll('.btn-add-cm-split').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tag = btn.getAttribute('data-cm-tag');
+          const part = state.bom.find(r => r.part_tag === tag);
+          if (!part) return;
+          if (!Array.isArray(part.casemark_splits)) part.casemark_splits = [];
+          part.casemark_splits.push({ casemark: 'CM-01', qty: '' });
+          persist();
+          refreshAll();
+        });
+      });
+
+      tbody.querySelectorAll('.btn-rm-cm-split').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tag = btn.getAttribute('data-cm-tag');
+          const idx = Number(btn.getAttribute('data-cm-idx'));
+          const part = state.bom.find(r => r.part_tag === tag);
+          if (!part || !Array.isArray(part.casemark_splits)) return;
+          part.casemark_splits.splice(idx, 1);
+          persist();
+          refreshAll();
+        });
+      });
+
+      tbody.querySelectorAll('.inp-cm-name').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const tag = inp.getAttribute('data-cm-tag');
+          const idx = Number(inp.getAttribute('data-cm-idx'));
+          const part = state.bom.find(r => r.part_tag === tag);
+          if (!part || !part.casemark_splits?.[idx]) return;
+          part.casemark_splits[idx].casemark = inp.value.trim();
+          persist();
+          refreshAll();
+          showToast(`${tag} casemark updated`, 'info');
+        });
+      });
+    }
+
+    function renderCasemarks(computed) {
+      const area = document.getElementById('casemark-print-area');
+      if (!area) return;
+      const q = (document.getElementById('casemark-search')?.value || '').toLowerCase();
+
+      const groups = {};
+      (computed || computeComputedBom()).forEach(r => {
+        const l8OutQty = Number(r.lineStats?.['L8']?.out) || 0;
+        const splits = Array.isArray(r.casemark_splits) ? r.casemark_splits : [];
+        const containerNo = r.container_no || 'Unassigned';
+
+        splits.forEach((sp, spIdx) => {
+          const cmName = String(sp?.casemark || '').trim();
+          if (!cmName) return;
+          const qty = (sp.qty !== '' && sp.qty !== undefined && sp.qty !== null) ? Number(sp.qty) : l8OutQty;
+          const manualCnt = state.cmContainers?.[cmName];
+          const displayCnt = manualCnt !== undefined && manualCnt !== '' ? manualCnt : containerNo;
+          if (q && !`${cmName} ${displayCnt} ${containerNo} ${r.project} ${r.part_tag} ${r.part_desc}`.toLowerCase().includes(q)) return;
+
+          if (!groups[cmName]) {
+            groups[cmName] = { casemark: cmName, projects: new Set(), containers: new Set(), areas: new Set(), items: [], totalQty: 0 };
+          }
+          groups[cmName].projects.add(r.project);
+          groups[cmName].containers.add(containerNo);
+          if (r.area) groups[cmName].areas.add(r.area);
+          groups[cmName].items.push({ part_tag: r.part_tag, part_desc: r.part_desc, qty, spIdx });
+          groups[cmName].totalQty += qty;
+        });
+      });
+
+      const keys = Object.keys(groups).sort((a, b) => a.localeCompare(b));
+      if (!keys.length) {
+        area.innerHTML = `<div class="col-span-full py-12 text-center text-slate-400 text-xs bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">No Casemarks added yet. Click <strong>+ Casemark</strong> in the Whiteboard Live WIP tab to assign parts to pallets.</div>`;
+        return;
+      }
+
+      area.innerHTML = keys.map((key, idx) => {
+        const g = groups[key];
+        const projStr = [...g.projects].join(' / ');
+        const defaultCntStr = [...g.containers].join(', ') || 'Unassigned';
+        const cntVal = (state.cmContainers && state.cmContainers[g.casemark] !== undefined)
+          ? state.cmContainers[g.casemark]
+          : defaultCntStr;
+        const areaStr = [...g.areas].join(', ');
+        const rowsHtml = g.items.map(it => `
+          <tr class="border-t border-slate-200 dark:border-slate-700">
+            <td class="py-1.5 px-2 font-mono font-bold text-[11px]">${escapeHtml(it.part_tag)}</td>
+            <td class="py-1.5 px-2 text-[11px]">${escapeHtml(it.part_desc)}</td>
+            <td class="py-1 px-2 text-right">
+              <input type="number" min="0" value="${it.qty}"
+                data-cm-card-tag="${escapeAttr(it.part_tag)}" data-cm-card-idx="${it.spIdx}"
+                class="inp-cm-card-qty w-16 text-right font-mono font-black text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg px-1.5 py-0.5 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            </td>
+          </tr>
+        `).join('');
+
+        return `
+          <div class="casemark-card bg-white dark:bg-slate-900 rounded-2xl p-4 border-2 border-slate-900 dark:border-slate-600 shadow-sm space-y-3">
+            <div class="flex items-start justify-between gap-3 border-b-2 border-slate-900 dark:border-slate-600 pb-3">
+              <div class="space-y-1.5 min-w-0 flex-1">
+                <div class="text-[10px] font-black uppercase tracking-widest text-slate-500">JLR RESOURCES SDN BHD • PALLET CASEMARK</div>
+                <div class="text-2xl font-black font-mono tracking-tight text-slate-900 dark:text-white leading-tight">${escapeHtml(g.casemark)}</div>
+                <div class="flex flex-wrap items-center gap-1.5 pt-1 text-[11px] font-mono">
+                  <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-bold">${escapeHtml(projStr)}</span>
+                  <input type="text" value="${escapeAttr(cntVal)}" placeholder="Container #"
+                    data-cm-cnt-name="${escapeAttr(g.casemark)}"
+                    class="inp-cm-cnt w-36 px-2 py-0.5 rounded bg-sky-100 text-sky-900 font-bold border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+                  <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold border border-amber-300">${escapeHtml(areaStr)}</span>
+                </div>
+              </div>
+              <div class="shrink-0 bg-white p-1.5 rounded-xl border border-slate-300 text-center">
+                <div id="cm-qr-${idx}" class="flex justify-center"></div>
+                <div class="text-[9px] font-mono font-bold text-slate-600 mt-1">SCAN PALLET</div>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-100 dark:bg-slate-800 text-[10px] uppercase font-bold">
+                    <th class="py-1.5 px-2">Part Tag</th>
+                    <th class="py-1.5 px-2">Spec / Description</th>
+                    <th class="py-1.5 px-2 text-right">Qty</th>
+                  </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+                <tfoot>
+                  <tr class="border-t-2 border-slate-900 dark:border-slate-600 font-black text-xs">
+                    <td colspan="2" class="py-1.5 px-2 uppercase">Total Pieces on Pallet</td>
+                    <td class="py-1.5 px-2 text-right font-mono">${g.totalQty} PCS</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-700 text-[10px] font-bold uppercase text-slate-500">
+              <span>▲ This Side Up</span>
+              <span>☂ Keep Dry</span>
+              <span>Fragile Timber</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      area.querySelectorAll('.inp-cm-cnt').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const cmName = inp.getAttribute('data-cm-cnt-name');
+          if (!state.cmContainers) state.cmContainers = {};
+          state.cmContainers[cmName] = inp.value.trim();
+          persist();
+          renderCasemarks(computeComputedBom());
+          showToast(`${cmName} container updated & included in QR`, 'info');
+        });
+        inp.addEventListener('input', () => {
+          const cmName = inp.getAttribute('data-cm-cnt-name');
+          if (!state.cmContainers) state.cmContainers = {};
+          state.cmContainers[cmName] = inp.value.trim();
+          const idx = keys.indexOf(cmName);
+          if (idx >= 0 && window.QRCode) {
+            const g = groups[cmName];
+            const box = document.getElementById(`cm-qr-${idx}`);
+            if (box && g) {
+              box.innerHTML = '';
+              const cntVal = inp.value.trim() || [...g.containers].join(', ') || 'Unassigned';
+              const partsList = g.items.map(it => `${it.part_tag}:${it.qty}`).join(', ');
+              const qrPayload = `${g.casemark} | CNT: ${cntVal} | ${partsList} | TOTAL: ${g.totalQty}`;
+              try {
+                new QRCode(box, { text: qrPayload, width: 82, height: 82, correctLevel: QRCode.CorrectLevel.M });
+              } catch (_e) {}
+            }
+          }
+        });
+      });
+
+      area.querySelectorAll('.inp-cm-card-qty').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const tag = inp.getAttribute('data-cm-card-tag');
+          const spIdx = Number(inp.getAttribute('data-cm-card-idx'));
+          const part = state.bom.find(r => r.part_tag === tag);
+          if (!part || !Array.isArray(part.casemark_splits) || !part.casemark_splits[spIdx]) return;
+          part.casemark_splits[spIdx].qty = Math.max(0, Math.floor(Number(inp.value) || 0));
+          persist();
+          renderCasemarks(computeComputedBom());
+          showToast(`${tag} casemark qty updated`, 'info');
+        });
+      });
+
+      if (window.QRCode) {
+        keys.forEach((key, idx) => {
+          const g = groups[key];
+          const box = document.getElementById(`cm-qr-${idx}`);
+          if (box && g) {
+            box.innerHTML = '';
+            const cntVal = (state.cmContainers && state.cmContainers[g.casemark] !== undefined && state.cmContainers[g.casemark] !== '')
+              ? state.cmContainers[g.casemark]
+              : ([...g.containers].join(', ') || 'Unassigned');
+            const partsList = g.items.map(it => `${it.part_tag}:${it.qty}`).join(', ');
+            const qrPayload = `${g.casemark} | CNT: ${cntVal} | ${partsList} | TOTAL: ${g.totalQty}`;
+            try {
+              new QRCode(box, { text: qrPayload, width: 82, height: 82, correctLevel: QRCode.CorrectLevel.M });
+            } catch (_e) {}
+          }
+        });
+      }
     }
 
     function renderCompleted(computed) {
+      const tbody = document.getElementById('completed-tbody');
+      if (!tbody) return;
       const q = (document.getElementById('completed-search')?.value || '').toLowerCase();
-      const rows = computed.filter(r => {
-        const isCompleted = Boolean(r.archive_status) || (r.target_qty > 0 && ((r.shippedQty || 0) + (r.finalOut || 0)) >= r.target_qty);
-        return isCompleted && (!q || `${r.project} ${r.part_tag} ${r.part_desc} ${r.container_no || ''}`.toLowerCase().includes(q));
+      const rows = (computed || computeComputedBom()).filter(r => {
+        const isDone = Boolean(r.archive_status) || (r.target_qty > 0 && ((r.shippedQty || 0) + (r.finalOut || 0)) >= r.target_qty);
+        if (!isDone) return false;
+        if (q && !`${r.project} ${r.part_tag} ${r.part_desc} ${r.container_no || ''}`.toLowerCase().includes(q)) return false;
+        return true;
       });
+      tbody.innerHTML = rows.length
+        ? rows.map(r => `
+          <tr>
+            <td class="py-2 px-3 font-bold">${escapeHtml(r.project)}</td>
+            <td class="py-2 px-3 font-mono font-bold">${escapeHtml(r.part_tag)}</td>
+            <td class="py-2 px-3">${escapeHtml(r.part_desc)}</td>
+            <td class="py-2 px-3 text-center"><span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-300 text-[10px] font-mono font-bold">${escapeHtml(r.container_no || '—')}</span></td>
+            <td class="py-2 px-3 text-right font-mono font-black">${(r.shippedQty || 0) + (r.finalOut || 0)} / ${r.target_qty}</td>
+            <td class="py-2 px-3 text-xs text-slate-500">${escapeHtml(r.archive_status || r.etd || 'Completed')}</td>
+            <td class="py-2 px-3 text-center">
+              <button type="button" data-restore-tag="${escapeAttr(r.part_tag)}" class="btn-restore-item px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-[10px] font-bold cursor-pointer">Restore</button>
+            </td>
+          </tr>
+        `).join('')
+        : `<tr><td colspan="7" class="py-6 text-center text-slate-400">No completed items yet.</td></tr>`;
 
-      const html = rows.map(r => {
-        const cntBadge = r.container_no
-          ? `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-300 text-[10px] font-mono font-bold">${escapeHtml(r.container_no)}</span>`
-          : `<span class="text-slate-400 text-[10px] font-mono">Unassigned</span>`;
-
-        const statusText = r.archive_status
-          ? escapeHtml(r.archive_status)
-          : `Auto-Done (${r.finalOut}/${Math.max(0, r.target_qty - (r.shippedQty || 0))})`;
-        const actionBtn = r.archive_status
-          ? `<button type="button" data-restore="${escapeAttr(r.door_code)}" class="btn-restore-arch px-2 py-1 rounded bg-sky-600 text-white text-[10px] font-bold cursor-pointer">Restore</button>`
-          : `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">Done</span>`;
-        return `<tr>
-          <td class="py-2 px-3 font-bold">${escapeHtml(r.project)}</td>
-          <td class="py-2 px-3 font-mono font-bold">${escapeHtml(r.part_tag)}</td>
-          <td class="py-2 px-3">${escapeHtml(r.part_desc)}</td>
-          <td class="py-2 px-3 text-center">${cntBadge}</td>
-          <td class="py-2 px-3 text-right font-mono">${r.finalOut}/${r.target_qty}</td>
-          <td class="py-2 px-3 font-mono">${statusText}</td>
-          <td class="py-2 px-3 text-center">${actionBtn}</td>
-        </tr>`;
-      }).join('');
-
-      document.getElementById('completed-tbody').innerHTML = rows.length ? html : `<tr><td colspan="7" class="py-6 text-center text-slate-400">No completed kits archived yet.</td></tr>`;
+      tbody.querySelectorAll('.btn-restore-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tag = btn.getAttribute('data-restore-tag');
+          const part = state.bom.find(x => x.part_tag === tag);
+          if (part) {
+            part.archive_status = '';
+            persist();
+            refreshAll();
+            showToast(`Restored ${tag} to active board`, 'info');
+          }
+        });
+      });
     }
 
     function renderContainers(computed) {
       const q = (document.getElementById('containers-search')?.value || '').toLowerCase();
       const splitEntries = [];
-      computed.forEach(r => {
+      (computed || computeComputedBom()).forEach(r => {
         const l8OutQty = Number(r.lineStats?.['L8']?.out) || 0;
         const splits = Array.isArray(r.container_splits) && r.container_splits.length
           ? r.container_splits
@@ -1641,9 +1922,8 @@
         splits.forEach(sp => {
           if (!sp || !sp.container) return;
           const allocQty = (sp.qty !== '' && sp.qty !== undefined && sp.qty !== null) ? Number(sp.qty) : l8OutQty;
-          if (!q || `${sp.container} ${r.project} ${r.part_tag} ${r.part_desc}`.toLowerCase().includes(q)) {
-            splitEntries.push({ row: r, container: sp.container, allocQty });
-          }
+          if (q && !`${sp.container} ${r.project} ${r.part_tag} ${r.part_desc}`.toLowerCase().includes(q)) return;
+          splitEntries.push({ row: r, container: sp.container, allocQty });
         });
       });
 
@@ -2197,6 +2477,7 @@
       renderLineKpis();
       renderCompleted(computed);
       renderContainers(computed);
+      renderCasemarks(computed);
       renderIssues();
       renderQrCards(computed);
       if (window.lucide) lucide.createIcons();
@@ -2273,6 +2554,36 @@
       });
       document.getElementById('btn-mode-expand')?.addEventListener('click', () => { state.ui.boardViewMode = 'EXPAND'; renderBoard(computeComputedBom()); });
       document.getElementById('btn-mode-parent')?.addEventListener('click', () => { state.ui.boardViewMode = 'PARENT'; renderBoard(computeComputedBom()); });
+
+      document.getElementById('casemark-search')?.addEventListener('input', () => renderCasemarks(computeComputedBom()));
+      document.getElementById('btn-print-casemark')?.addEventListener('click', () => window.print());
+      document.getElementById('btn-export-casemark-xlsx')?.addEventListener('click', () => {
+        const computed = computeComputedBom();
+        const rows = [];
+        computed.forEach(r => {
+          const l8OutQty = Number(r.lineStats?.['L8']?.out) || 0;
+          const splits = Array.isArray(r.casemark_splits) ? r.casemark_splits : [];
+          splits.forEach(sp => {
+            const cmName = String(sp?.casemark || '').trim();
+            if (!cmName) return;
+            const cntVal = (state.cmContainers && state.cmContainers[cmName] !== undefined && state.cmContainers[cmName] !== '')
+              ? state.cmContainers[cmName]
+              : (r.container_no || 'Unassigned');
+            rows.push({
+              'Casemark #': cmName,
+              'Container #': cntVal,
+              Project: r.project,
+              Area: r.area,
+              'Part Tag': r.part_tag,
+              Spec: r.part_desc,
+              Qty: (sp.qty !== '' && sp.qty !== undefined && sp.qty !== null) ? Number(sp.qty) : l8OutQty
+            });
+          });
+        });
+        if (!rows.length) return showToast('No casemark splits to export yet', 'warning');
+        exportXlsx('JLR_Pallet_Casemarks.xlsx', rows);
+        showToast(`Exported ${rows.length} rows to JLR_Pallet_Casemarks.xlsx`, 'success');
+      });
 
       document.getElementById('inv-mov-type')?.addEventListener('change', e => {
         document.getElementById('inv-fj-target-wrapper')?.classList.toggle('hidden', e.target.value !== 'FJ_RETURNED');
@@ -2370,13 +2681,13 @@
         const pr = document.getElementById('kit-parent-routing').value.trim().toUpperCase();
         const pd = document.getElementById('kit-parent-desc').value.trim();
         state.bom = state.bom.filter(r => r.door_code !== dc);
-        state.bom.push({ project: p, area, door_code: dc, part_tag: pt, level: 'Parent', part_desc: pd, routing_path: pr, target_qty: pq, shipped_qty: pShp, ratio: 1, drw, etd, eta, archive_status: '' });
+        state.bom.push({ project: p, area, door_code: dc, part_tag: pt, level: 'Parent', part_desc: pd, routing_path: pr, target_qty: pq, shipped_qty: pShp, ratio: 1, drw, etd, eta, archive_status: '', casemark_splits: [] });
         document.querySelectorAll('.child-input-row').forEach(row => {
           const ct = row.querySelector('.ch-tag').value.trim().toUpperCase();
           if (!ct) return;
           const cq = Math.max(1, Number(row.querySelector('.ch-qty').value) || 1);
           const cShp = Math.max(0, Number(row.querySelector('.ch-shipped')?.value) || 0);
-          state.bom.push({ project: p, area, door_code: dc, part_tag: ct, level: 'Child', part_desc: row.querySelector('.ch-desc').value.trim(), routing_path: row.querySelector('.ch-route').value.trim().toUpperCase(), target_qty: cq, shipped_qty: cShp, ratio: Math.max(1, Math.round(cq / pq)), drw, etd, eta, archive_status: '' });
+          state.bom.push({ project: p, area, door_code: dc, part_tag: ct, level: 'Child', part_desc: row.querySelector('.ch-desc').value.trim(), routing_path: row.querySelector('.ch-route').value.trim().toUpperCase(), target_qty: cq, shipped_qty: cShp, ratio: Math.max(1, Math.round(cq / pq)), drw, etd, eta, archive_status: '', casemark_splits: [] });
         });
         persist(); refreshAll();
         document.getElementById('kit-form-title').textContent = 'Add / Edit Door Kit & Child Parts';
@@ -2660,32 +2971,100 @@
         <input type="text" class="ch-desc col-span-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-[10px]" placeholder="Desc" value="${escapeAttr(data.part_desc || '')}" />
         <input type="number" class="ch-qty col-span-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-1.5 py-1 font-mono text-[10px] font-bold" min="1" placeholder="Qty" value="${Number(data.target_qty) || 1}" />
         <input type="number" class="ch-shipped col-span-1 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 rounded px-1 py-1 font-mono text-[10px] font-bold text-amber-800 dark:text-amber-300" min="0" placeholder="Shp" title="Already Shipped (Prev Shipment)" value="${Number(data.shipped_qty) || 0}" />
-        <input type="text" class="ch-route col-span-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-1.5 py-1 font-mono text-[10px] uppercase" placeholder="L1>L4" value="${escapeAttr(data.routing_path || 'L1>L2>L3>L4')}" />
-        <button type="button" class="btn-rm-child col-span-1 text-rose-500 hover:text-rose-700 font-black text-xs text-center cursor-pointer" title="Remove">×</button>
+        <input type="text" class="ch-route col-span-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-1.5 py-1 font-mono text-[10px] uppercase" value="${escapeAttr(data.routing_path || 'L1>L2>L3>L4')}" />
+        <button type="button" class="btn-rm-child col-span-1 text-rose-500 font-black cursor-pointer">×</button>
       `;
-      row.querySelector('.btn-rm-child')?.addEventListener('click', () => row.remove());
+      row.querySelector('.btn-rm-child').addEventListener('click', () => row.remove());
       container.appendChild(row);
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
+    function updatePcClock() {
+      const now = new Date();
+      const rd = document.getElementById('pc-date-readable');
+      const iso = document.getElementById('pc-date-iso');
+      const clk = document.getElementById('pc-clock-display');
+      if (rd) rd.textContent = now.toLocaleDateString(undefined, { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+      if (iso) iso.textContent = getActiveTodayIso();
+      if (clk) clk.textContent = formatLocalClock(now);
+    }
+
+    function initApp() {
       loadState();
-      addChildInputRow();
       bindEvents();
-      const kpiDate = document.getElementById('kpi-date-input');
-      if (kpiDate) kpiDate.value = getActiveTodayIso();
       refreshAll();
-      pullCloud();
-      setInterval(pullCloud, 5000);
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') pullCloud();
+      updatePcClock();
+      setInterval(updatePcClock, 1000);
+      if (gdriveWebAppUrl) {
+        pullCloud();
+        setInterval(pullCloud, 20000);
+      }
+      document.getElementById('btn-add-child-row')?.addEventListener('click', () => addChildInputRow());
+      document.getElementById('btn-cancel-kit-edit')?.addEventListener('click', () => {
+        document.getElementById('kit-editor-form')?.reset();
+        document.getElementById('kit-children-container').innerHTML = '';
+        document.getElementById('kit-form-title').textContent = 'Add / Edit Door Kit & Child Parts';
+        document.getElementById('btn-cancel-kit-edit')?.classList.add('hidden');
       });
-      setInterval(() => {
-        const now = new Date();
-        document.getElementById('pc-date-readable').textContent = now.toDateString();
-        document.getElementById('pc-date-iso').textContent = formatLocalIsoDate(now);
-        document.getElementById('pc-clock-display').textContent = formatLocalClock(now);
-      }, 1000);
-    });
+      document.getElementById('entry-form')?.addEventListener('submit', e => {
+        e.preventDefault();
+        commitMovement(
+          document.getElementById('entry-part').value,
+          state.ui.entryLine,
+          state.ui.entryDir,
+          document.getElementById('entry-qty').value,
+          document.getElementById('entry-operator').value,
+          document.getElementById('entry-remarks').value
+        );
+      });
+      document.getElementById('board-tbody')?.addEventListener('click', e => {
+        const btn = e.target.closest('.btn-ql-open');
+        if (!btn) return;
+        const tag = btn.getAttribute('data-ql-tag');
+        document.getElementById('ql-part').innerHTML = state.bom.map(b => `<option value="${escapeAttr(b.part_tag)}">${escapeHtml(b.part_tag)}</option>`).join('');
+        document.getElementById('ql-line').innerHTML = LINES.map(l => `<option value="${l.id}">${l.id} - ${l.name}</option>`).join('');
+        document.getElementById('ql-part').value = tag;
+        document.getElementById('ql-line').value = state.ui.entryLine || 'L1';
+        document.getElementById('quick-log-modal').classList.remove('hidden');
+      });
+      document.getElementById('btn-close-ql')?.addEventListener('click', () => document.getElementById('quick-log-modal').classList.add('hidden'));
+      document.getElementById('quick-log-form')?.addEventListener('submit', e => {
+        e.preventDefault();
+        commitMovement(
+          document.getElementById('ql-part').value,
+          document.getElementById('ql-line').value,
+          document.getElementById('ql-dir').value,
+          document.getElementById('ql-qty').value,
+          document.getElementById('ql-operator').value,
+          'Quick Log'
+        );
+        document.getElementById('quick-log-modal').classList.add('hidden');
+      });
+      document.getElementById('btn-clear-logs')?.addEventListener('click', () => {
+        state.transactions = [];
+        state.inventoryMovements = [];
+        persist();
+        refreshAll();
+        showToast('Logs cleared', 'info');
+      });
+      document.getElementById('btn-reset-bom')?.addEventListener('click', () => {
+        state.bom = createOfficial24Bom();
+        state.inventory = createDefaultTimberInventory();
+        state.transactions = [];
+        state.inventoryMovements = [];
+        persist();
+        refreshAll();
+        showToast('Official 24-Kit BOM restored', 'success');
+      });
+      document.querySelectorAll('.btn-sim-qty-qr').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const qty = Number(btn.getAttribute('data-sim-qty')) || 1;
+          const tag = document.getElementById('entry-part')?.value || state.bom[0]?.part_tag;
+          if (tag) processQrText(`QTY|${tag}|${state.ui.touchStationLine}|${qty}`);
+        });
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
   })();
   </script>
 </body>
