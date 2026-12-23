@@ -251,8 +251,14 @@
           </select>
           <input type="text" id="board-search" placeholder="Search door code, part tag, spec..." class="min-w-[200px] flex-1 sm:flex-initial px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs" />
         </div>
-        <div id="board-completion-pill" class="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs font-extrabold text-emerald-700 dark:text-emerald-300 font-mono whitespace-nowrap">
-          Completion: 0%
+        <div class="flex items-center gap-2 shrink-0">
+          <div id="board-completion-pill" class="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs font-extrabold text-emerald-700 dark:text-emerald-300 font-mono whitespace-nowrap">
+            Completion: 0%
+          </div>
+          <button type="button" id="btn-export-board-xlsx" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold whitespace-nowrap shadow cursor-pointer">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Export XLSX</span>
+          </button>
         </div>
       </div>
 
@@ -2554,6 +2560,63 @@
       });
       document.getElementById('btn-mode-expand')?.addEventListener('click', () => { state.ui.boardViewMode = 'EXPAND'; renderBoard(computeComputedBom()); });
       document.getElementById('btn-mode-parent')?.addEventListener('click', () => { state.ui.boardViewMode = 'PARENT'; renderBoard(computeComputedBom()); });
+      document.getElementById('btn-export-board-xlsx')?.addEventListener('click', () => {
+        const pf = document.getElementById('board-filter-project')?.value || 'ALL';
+        const af = document.getElementById('board-filter-area')?.value || 'ALL';
+        const sf = document.getElementById('board-filter-status')?.value || 'ALL';
+        const q = (document.getElementById('board-search')?.value || '').toLowerCase();
+
+        const filtered = computeComputedBom().filter(r => {
+          if (r.archive_status) return false;
+          if (state.ui.boardViewMode === 'PARENT' && r.level !== 'Parent') return false;
+          if (pf !== 'ALL' && r.project !== pf) return false;
+          if (af !== 'ALL' && r.area !== af) return false;
+          if (sf !== 'ALL' && r.etdStatus.label !== sf) return false;
+          if (q && !`${r.door_code} ${r.part_tag} ${r.part_desc} ${r.area}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        if (!filtered.length) return showToast('No WIP rows to export', 'warning');
+
+        const rows = filtered.map(r => {
+          const donePlusShipped = Math.min(Number(r.target_qty) || 0, (r.shippedQty || 0) + (r.finalOut || 0));
+          const pct = r.target_qty > 0 ? Math.min(100, Math.round((donePlusShipped / r.target_qty) * 100)) : 0;
+          const splits = Array.isArray(r.container_splits) && r.container_splits.length
+            ? r.container_splits
+            : (r.container_no ? [{ container: r.container_no, qty: '' }] : []);
+          const cntStr = splits.map(s => s.container + (s.qty !== '' && s.qty !== undefined ? ` (${s.qty})` : '')).join(', ');
+          const cmStr = (Array.isArray(r.casemark_splits) ? r.casemark_splits : [])
+            .map(s => s.casemark).filter(Boolean).join(', ');
+
+          const obj = {
+            Project: r.project,
+            Area: r.area,
+            'Door Code': r.door_code,
+            'Part Tag': r.part_tag,
+            Level: r.level,
+            Spec: r.part_desc,
+            'Target Qty': Number(r.target_qty) || 0
+          };
+          LINES.forEach(l => {
+            const st = r.lineStats[l.id] || { in: 0, out: 0, bal: 0 };
+            obj[`${l.id} IN`] = st.in;
+            obj[`${l.id} OUT`] = st.out;
+            obj[`${l.id} BAL`] = st.bal;
+          });
+          obj['Prev Shp'] = r.shippedQty || 0;
+          obj['Container #'] = cntStr || '';
+          obj['Casemark #'] = cmStr || '';
+          obj['Final OUT'] = r.finalOut || 0;
+          obj['Balance To Go'] = r.balanceToGo || 0;
+          obj['Completion %'] = `${pct}%`;
+          obj['ETD'] = r.etd || '';
+          obj['ETD Status'] = r.etdStatus?.label || '';
+          return obj;
+        });
+
+        exportXlsx('JLR_Whiteboard_Live_WIP.xlsx', rows);
+        showToast(`Exported ${rows.length} rows to JLR_Whiteboard_Live_WIP.xlsx`, 'success');
+      });
 
       document.getElementById('casemark-search')?.addEventListener('input', () => renderCasemarks(computeComputedBom()));
       document.getElementById('btn-print-casemark')?.addEventListener('click', () => window.print());
