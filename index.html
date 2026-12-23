@@ -150,7 +150,7 @@
         </div>
       </div>
 
-      <!-- PC Date / Clock Strip + 8 Navigation Tabs -->
+      <!-- PC Date / Clock Strip + 9 Navigation Tabs -->
       <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/90">
         <div id="header-pc-date-bar" class="hidden md:flex flex-wrap items-center gap-2 bg-slate-800/90 border border-slate-700/80 rounded-xl px-3 py-1.5 text-xs">
           <i data-lucide="monitor" class="w-3.5 h-3.5 text-sky-400"></i>
@@ -622,6 +622,10 @@
             <p class="text-[11px] text-slate-500">Shows every item assigned a <strong>Container #</strong> on the Whiteboard Live WIP table. CBM is calculated strictly from <strong>L8 OUT qty</strong> for accurate split-shipment planning.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-xs">
+            <label class="inline-flex items-center gap-1.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 rounded-xl px-2.5 py-1.5 font-bold text-amber-800 dark:text-amber-300" title="Adjust to match real 2-stack pallet packing density">
+              <span>Pallet/Gap ×</span>
+              <input type="number" id="cnt-factor-input" step="0.05" min="1.0" max="3.5" value="1.85" class="w-14 text-center font-mono font-black bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 rounded-lg px-1 py-0.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </label>
             <select id="cnt-type-select" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 font-bold">
               <option value="40HC">40ft HC (76.4 m³)</option>
               <option value="40GP">40ft GP (67.7 m³)</option>
@@ -647,7 +651,7 @@
           <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800">
             <div class="text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300">Gross CBM (Pallet + 1ft Gap)</div>
             <div id="cnt-gross-cbm" class="text-xl font-black font-mono mt-0.5 text-amber-700 dark:text-amber-300">0.00 m³</div>
-            <div class="text-[10px] text-slate-500">Factor × 1.277 on wrapped</div>
+            <div id="cnt-factor-sub" class="text-[10px] text-slate-500">Factor × 1.85 on wrapped</div>
           </div>
           <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
             <div class="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-300">Containers Needed</div>
@@ -913,263 +917,140 @@
       const DEFAULT_ETA = '2026-12-23';
 
       const kits = [
-        // ================= KSN (KSN-01 to KSN-16) =================
-        {
-          p: 'KSN', dc: 'KSN-01', a: 'Beach Villa', drw: 'Approved',
-          pt: 'KSN-01-DOOR-D1-BV', pd: 'Door (60 x 1100 x 2400)', pq: 41,
-          ch: [
-            { t: 'KSN-01-JAM-D1-BV', d: 'Jam (42 x 200 x 2400)', q: 82, r: 2 },
-            { t: 'KSN-01-HEAD-D1-BV', d: 'Head (42 x 200 x 1100)', q: 41, r: 1 },
-            { t: 'KSN-01-THR-D1-BV', d: 'Thr (40 x 200 x 1100)', q: 41, r: 1 }
-          ]
-        },
-        {
-          p: 'KSN', dc: 'KSN-02', a: 'WATER VILLA', drw: 'Approved',
-          pt: 'KSN-02-DOOR-D1-WV', pd: 'Door (60 x 1100 x 2400)', pq: 61,
-          ch: [
-            { t: 'KSN-02-JAM-D1-WV', d: 'Jam (42 x 200 x 2400)', q: 122, r: 2 },
-            { t: 'KSN-02-HEAD-D1-WV', d: 'Head (42 x 200 x 1100)', q: 61, r: 1 },
-            { t: 'KSN-02-THR-D1-WV', d: 'Thr (42 x 200 x 1100)', q: 61, r: 1 }
-          ]
-        },
-        {
-          p: 'KSN', dc: 'KSN-03', a: 'BEACH VILLA', drw: 'Approved',
-          pt: 'KSN-03-DOOR-D4-BV', pd: 'Door (60 x 800 x 2400)', pq: 41,
-          ch: [
-            { t: 'KSN-03-JAM-D4-BV', d: 'Jam (42 x 190 x 2400)', q: 82, r: 2 },
-            { t: 'KSN-03-HEAD-D4-BV', d: 'Head (42 x 190 x 800)', q: 41, r: 1 },
-            { t: 'KSN-03-THR-D4-BV', d: 'Thr (42 x 190 x 800)', q: 41, r: 1 }
-          ]
-        },
-        {
-          p: 'KSN', dc: 'KSN-04', a: 'WATER VILLA', drw: 'Approved',
-          pt: 'KSN-04-DOOR-D4-WV', pd: 'Door (60 x 800 x 2400)', pq: 62,
-          ch: [
-            { t: 'KSN-04-JAM-D4-WV', d: 'Jam (42 x 190 x 2400)', q: 124, r: 2 },
-            { t: 'KSN-04-HEAD-D4-WV', d: 'Head (42 x 190 x 800)', q: 62, r: 1 },
-            { t: 'KSN-04-THR-D4-WV', d: 'Thr (42 x 190 x 800)', q: 62, r: 1 }
-          ]
-        },
-        {
-          p: 'KSN', dc: 'KSN-05', a: 'BEACH VILLA', drw: 'Pending',
-          pt: 'KSN-05-DOOR-SD1-BV', pd: 'Door (60 x 1601 x 2316)', pq: 41,
-          ch: [
-            { t: 'KSN-05-JAM-SD1-BV', d: 'Jam (42 x 140 x 2400)', q: 82, r: 2 },
-            { t: 'KSN-05-HEAD-SD1-BV', d: 'Head (42 x 104 x 3545)', q: 41, r: 1 },
-            { t: 'KSN-05-THR-SD1-BV', d: 'Thr (42 x 104 x 3545)', q: 41, r: 1 },
-            { t: 'KSN-05-FACIA-SD1-BV', d: 'Facia (18 x 120 x 3545)', q: 82, r: 2 }
-          ]
-        },
-        {
-          p: 'KSN', dc: 'KSN-06', a: 'WATER VILLA', drw: 'Approved',
-          pt: 'KSN-06-DOOR-SD1-WV', pd: 'Door (60 x 2000 x 2266)', pq: 41,
-          ch: [
-            { t: 'KSN-06-JAM-SD1-WV', d: 'Jam (42 x 140 x 2400)', q: 124, r: 2 },
-            { t: 'KSN-06-HEAD-SD1-WV', d: 'Head (42 x 104 x 3445)', q: 62, r: 1 },
-            { t: 'KSN-06-THR-SD1-WV', d: 'Thr (42 x 104 x 3445)', q: 62, r: 1 },
-            { t: 'KSN-06-FACIA-SD1-WV', d: 'Facia (18 x 120 x 3545)', q: 124, r: 2 }
-          ]
-        },
-        {
-          p: 'KSN', dc: 'KSN-07', a: 'BEACH VILLA', drw: 'Approved',
-          pt: 'KSN-07-DOOR-SD2-BV', pd: 'Door (60 x 745 x 2395)', pq: 81,
-          ch: [
-            { t: 'KSN-07-JAM-SD2-BV', d: 'Jam (42 x 200 x 2400)', q: 162, r: 2 },
-            { t: 'KSN-07-HEAD-SD2-BV', d: 'Head (42 x 200 x 1250)', q: 81, r: 1 },
-            { t: 'KSN-07-PLM-SD2-BV', d: 'PLM (20 x 200 x 3100)', q: 81, r: 1 },
-            { t: 'KSN-07-TSC-SD2-BV', d: 'Tsc (20 x 130 x 3100)', q: 81, r: 1 },
-            { t: 'KSN-07-PL-SD2-BV', d: 'Pl (20 x 200 x 400)', q: 81, r: 1 }
-          ]
-        },
-        {
-          p: 'KSN', dc: 'KSN-08', a: 'WATER VILLA', drw: 'Approved',
-          pt: 'KSN-08-DOOR-SD2-WV', pd: 'Door (60 x 745 x 2395)', pq: 62,
-          ch: [
-            { t: 'KSN-08-JAM-SD2-WV', d: 'Jam (42 x 200 x 2400)', q: 124, r: 2 },
-            { t: 'KSN-08-HEAD-SD2-WV', d: 'Head (42 x 200 x 1250)', q: 62, r: 1 },
-            { t: 'KSN-08-PLM-SD2-WV', d: 'PLM (20 x 200 x 3100)', q: 62, r: 1 },
-            { t: 'KSN-08-TSC-SD2-WV', d: 'Tsc (20 x 130 x 3100)', q: 62, r: 1 },
-            { t: 'KSN-08-PL-SD2-WV', d: 'Pl (20 x 200 x 400)', q: 62, r: 1 }
-          ]
-        },
-        {
-          p: 'KSN', dc: 'KSN-09', a: 'WATER VILLA', drw: 'Approved',
-          pt: 'KSN-09-DOOR-FIX-SD1-WV', pd: 'Door (60 x 1601 x 2316)', pq: 62,
-          ch: [
-            { t: 'KSN-09-JAM-FIX-SD1-WV', d: 'Jam (42 x 140 x 2400)', q: 124, r: 2 },
-            { t: 'KSN-09-HEAD-FIX-SD1-WV', d: 'Head (42 x 104 x 3445)', q: 62, r: 1 },
-            { t: 'KSN-09-PLM-FIX-SD1-WV', d: 'PLM (20 x 200 x 3100)', q: 62, r: 1 },
-            { t: 'KSN-09-THR-FIX-SD1-WV', d: 'Thr (42 x 140 x 3445)', q: 62, r: 1 },
-            { t: 'KSN-09-FACIA-FIX-SD1-WV', d: 'Facia (18 x 120 x 3445)', q: 124, r: 2 }
-          ]
-        },
-        {
-          p: 'KSN', dc: 'KSN-10', a: 'WATER VILLA', drw: 'Approved',
-          pt: 'KSN-10-DOOR-SLID-WV', pd: 'Door (60 x 1000 x 2266)', pq: 62,
-          ch: [
-            { t: 'KSN-10-JAM-SLID-WV', d: 'Jam (42 x 140 x 2400)', q: 124, r: 2 },
-            { t: 'KSN-10-HEAD-SLID-WV', d: 'Head (42 x 104 x 3445)', q: 62, r: 1 },
-            { t: 'KSN-10-FACIA-SLID-WV', d: 'Facia (18 x 120 x 3445)', q: 124, r: 2 },
-            { t: 'KSN-10-THR-SLID-WV', d: 'Thr (42 x 140 x 3445)', q: 62, r: 1 }
-          ]
-        },
-        {
-          p: 'KSN', dc: 'KSN-11', a: 'WATER VILLA', drw: 'Approved',
-          pt: 'KSN-11-FG2A-WIN-WV', pd: 'WINDOW (2960 x 1750)', pq: 61,
-          ch: [
-            { t: 'KSN-11-JAM-FG2A-WIN-WV', d: 'Jam (42 x 90 x 1750)', q: 122, r: 2 },
-            { t: 'KSN-11-HEAD-FG2A-WIN-WV', d: 'Head (42 x 90 x 2960)', q: 61, r: 1 },
-            { t: 'KSN-11-SL-FG2A-WIN-WV', d: 'Sl (42 x 120 x 1480)', q: 61, r: 1 }
-          ]
-        },
-        {
-          p: 'KSN', dc: 'KSN-12', a: 'BEACH VILLA', drw: 'Approved',
-          pt: 'KSN-12-FG2A-WIN-BV', pd: 'Window (2960 x 1750)', pq: 61,
-          ch: [
-            { t: 'KSN-12-JAM-FG2A-WIN-BV', d: 'Jam (42 x 90 x 1750)', q: 122, r: 2 },
-            { t: 'KSN-12-HEAD-FG2A-WIN-BV', d: 'Head (42 x 90 x 2500)', q: 61, r: 1 },
-            { t: 'KSN-12-SL-FG2A-WIN-BV', d: 'Sl (42 x 90 x 2500)', q: 61, r: 1 }
-          ]
-        },
-        {
-          p: 'KSN', dc: 'KSN-13', a: 'BEACH VILLA', drw: 'Approved',
-          pt: 'KSN-13-FG2B-WIN-BV', pd: 'Window (1480 x 1750)', pq: 40,
-          ch: [
-            { t: 'KSN-13-JAM-FG2B-WIN-BV', d: 'Jam (42 x 120 x 1750)', q: 80, r: 2 },
-            { t: 'KSN-13-HEAD-FG2B-WIN-BV', d: 'Head (42 x 120 x 1480)', q: 40, r: 1 },
-            { t: 'KSN-13-SL-FG2B-WIN-BV', d: 'Sl (42 x 120 x 1480)', q: 40, r: 1 }
-          ]
-        },
-        {
-          p: 'KSN', dc: 'KSN-14', a: 'WATER VILLA', drw: 'Approved',
-          pt: 'KSN-14-FG2B-WIN-WV', pd: 'Window (1400 x 1750)', pq: 61,
-          ch: [
-            { t: 'KSN-14-JAM-FG2B-WIN-WV', d: 'Jam (42 x 120 x 1750)', q: 122, r: 2 },
-            { t: 'KSN-14-HEAD-FG2B-WIN-WV', d: 'Head (42 x 120 x 1400)', q: 61, r: 1 },
-            { t: 'KSN-14-SL-FG2B-WIN-WV', d: 'Sl (42 x 120 x 1400)', q: 61, r: 1 }
-          ]
-        },
-        {
-          p: 'KSN', dc: 'KSN-15', a: 'BEACH VILLA', drw: 'Approved',
-          pt: 'KSN-15-DW1-BV', pd: 'Door (60 x 940 x 2363)', pq: 41,
-          ch: [
-            { t: 'KSN-15-JAM-DW1-BV', d: 'Jam (42 x 120 x 2400)', q: 82, r: 2 },
-            { t: 'KSN-15-HEAD-DW1-BV', d: 'Head (42 x 120 x 2610)', q: 41, r: 1 },
-            { t: 'KSN-15-THR-DW1-BV', d: 'Thr (42 x 120 x 1000)', q: 41, r: 1 }
-          ]
-        },
-        {
-          p: 'KSN', dc: 'KSN-16', a: 'WATER VILLA', drw: 'Approved',
-          pt: 'KSN-16-DW1-WV', pd: 'Door (60 x 940 x 2363)', pq: 62,
-          ch: [
-            { t: 'KSN-16-JAM-DW1-WV', d: 'Jam (42 x 120 x 2400)', q: 122, r: 2 },
-            { t: 'KSN-16-HEAD-DW1-WV', d: 'Head (42 x 120 x 2610)', q: 61, r: 1 },
-            { t: 'KSN-16-THR-DW1-WV', d: 'Thr (42 x 120 x 1000)', q: 61, r: 1 }
-          ]
-        },
-
-        // ================= BIYADHO (BIYADHO-01 to BIYADHO-09) =================
-        {
-          p: 'BIYADHO', dc: 'BIYADHO-01', a: 'BEACH VILLA 1', drw: 'Approved',
-          pt: 'BIYADHO-01-DOUBLE-DOOR-BV1', pd: 'Door (160 x 1500 x 2400)', pq: 12,
-          ch: [
-            { t: 'BIYADHO-01-JAM-DOUBLE-DOOR-BV1', d: 'Jam (42 x 160 x 2400)', q: 24, r: 2 },
-            { t: 'BIYADHO-01-HEAD-DOUBLE-DOOR-BV1', d: 'Head (42 x 160 x 1500)', q: 12, r: 1 }
-          ]
-        },
-        {
-          p: 'BIYADHO', dc: 'BIYADHO-02', a: 'BEACH VILLA 2', drw: 'Approved',
-          pt: 'BIYADHO-02-DOUBLE-DOOR-BV2', pd: 'Door (200 x 1500 x 2400)', pq: 6,
-          ch: [
-            { t: 'BIYADHO-02-JAM-DOUBLE-DOOR-BV2', d: 'Jam (42 x 200 x 2400)', q: 12, r: 2 },
-            { t: 'BIYADHO-02-HEAD-DOUBLE-DOOR-BV2', d: 'Head (42 x 200 x 1100)', q: 6, r: 1 }
-          ]
-        },
-        {
-          p: 'BIYADHO', dc: 'BIYADHO-03', a: 'WATER VILLA 1 & 2', drw: 'Approved',
-          pt: 'BIYADHO-03-DOUBLE-DOOR-BV3', pd: 'Door (200 x 1500 x 2400)', pq: 28,
-          ch: [
-            { t: 'BIYADHO-03-JAM-DOUBLE-DOOR-BV3', d: 'Jam (42 x 200 x 2400)', q: 56, r: 2 },
-            { t: 'BIYADHO-03-HEAD-DOUBLE-DOOR-BV3', d: 'Head (42 x 200 x 1500)', q: 28, r: 1 }
-          ]
-        },
-        {
-          p: 'BIYADHO', dc: 'BIYADHO-04', a: 'WATER VILLA 2N', drw: 'Approved',
-          pt: 'BIYADHO-04-DOUBLE-DOOR-BV2N', pd: 'Door (200 x 1380 x 2400)', pq: 20,
-          ch: [
-            { t: 'BIYADHO-04-JAM-DOUBLE-DOOR-BV2N', d: 'Jam (42 x 200 x 2400)', q: 40, r: 2 },
-            { t: 'BIYADHO-04-HEAD-DOUBLE-DOOR-BV2N', d: 'Head (42 x 200 x 1380)', q: 20, r: 1 }
-          ]
-        },
-        {
-          p: 'BIYADHO', dc: 'BIYADHO-05', a: 'GRILL BEACH VILLA', drw: 'Approved',
-          pt: 'BIYADHO-05-SCR-GBV1', pd: 'Screen (140 x 2070 x 1600)', pq: 12,
-          ch: [
-            { t: 'BIYADHO-05-JAM-SCR-GBV1', d: 'Jam (42 x 140 x 200)', q: 24, r: 2 }
-          ]
-        },
-        {
-          p: 'BIYADHO', dc: 'BIYADHO-06', a: 'GRILL BEACH VILLA', drw: 'Approved',
-          pt: 'BIYADHO-06-SCR-GBV SD3', pd: 'Screen (140 x 2440 x 1600)', pq: 41,
-          ch: []
-        },
-        {
-          p: 'BIYADHO', dc: 'BIYADHO-07', a: 'WATER VILLA 1 & 2', drw: 'Approved',
-          pt: 'BIYADHO-07-DOUBLE-DOOR-WV1&2', pd: 'Door (170 x 1000 x 2400)', pq: 81,
-          ch: [
-            { t: 'BIYADHO-07-JAM-DOUBLE-DOOR-WV1&2', d: 'Jam (42 x 170 x 2400)', q: 162, r: 2 },
-            { t: 'BIYADHO-07-HEAD-DOUBLE-DOOR-WV1&2', d: 'Head (42 x 170 x 1000)', q: 81, r: 1 }
-          ]
-        },
-        {
-          p: 'BIYADHO', dc: 'BIYADHO-08', a: 'WATER VILLA 1 & 2', drw: 'Approved',
-          pt: 'BIYADHO-08-SINGLE-DOOR-WV1&2', pd: 'Door (170 x 1000 x 2400)', pq: 28,
-          ch: [
-            { t: 'BIYADHO-08-JAM-SINGLE-DOOR-WV1&2', d: 'Jam (42 x 170 x 2400)', q: 56, r: 2 },
-            { t: 'BIYADHO-08-HEAD-SINGLE-DOOR-WV1&2', d: 'Head (42 x 170 x 1000)', q: 28, r: 1 }
-          ]
-        },
-        {
-          p: 'BIYADHO', dc: 'BIYADHO-09', a: 'WATER VILLA 2N', drw: 'Approved',
-          pt: 'BIYADHO-09-SINGLE-DOOR-WV2N', pd: 'Door (170 x 800 x 2200)', pq: 20,
-          ch: [
-            { t: 'BIYADHO-09-JAM-SINGLE-DOOR-WV2N', d: 'Jam (42 x 170 x 2200)', q: 40, r: 2 },
-            { t: 'BIYADHO-09-HEAD-SINGLE-DOOR-WV2N', d: 'Head (42 x 170 x 800)', q: 20, r: 1 }
-          ]
-        }
+        { p: 'KSN', dc: 'KSN-01', a: 'Beach Villa', drw: 'Approved', pt: 'KSN-01-DOOR-D1-BV', pd: 'Door (60 x 1100 x 2400)', pq: 41, ch: [
+          { t: 'KSN-01-JAM-D1-BV', d: 'Jam (42 x 200 x 2400)', q: 82, r: 2 },
+          { t: 'KSN-01-HEAD-D1-BV', d: 'Head (42 x 200 x 1100)', q: 41, r: 1 },
+          { t: 'KSN-01-THR-D1-BV', d: 'Thr (40 x 200 x 1100)', q: 41, r: 1 }
+        ]},
+        { p: 'KSN', dc: 'KSN-02', a: 'WATER VILLA', drw: 'Approved', pt: 'KSN-02-DOOR-D1-WV', pd: 'Door (60 x 1100 x 2400)', pq: 61, ch: [
+          { t: 'KSN-02-JAM-D1-WV', d: 'Jam (42 x 200 x 2400)', q: 122, r: 2 },
+          { t: 'KSN-02-HEAD-D1-WV', d: 'Head (42 x 200 x 1100)', q: 61, r: 1 },
+          { t: 'KSN-02-THR-D1-WV', d: 'Thr (42 x 200 x 1100)', q: 61, r: 1 }
+        ]},
+        { p: 'KSN', dc: 'KSN-03', a: 'BEACH VILLA', drw: 'Approved', pt: 'KSN-03-DOOR-D4-BV', pd: 'Door (60 x 800 x 2400)', pq: 41, ch: [
+          { t: 'KSN-03-JAM-D4-BV', d: 'Jam (42 x 190 x 2400)', q: 82, r: 2 },
+          { t: 'KSN-03-HEAD-D4-BV', d: 'Head (42 x 190 x 800)', q: 41, r: 1 },
+          { t: 'KSN-03-THR-D4-BV', d: 'Thr (42 x 190 x 800)', q: 41, r: 1 }
+        ]},
+        { p: 'KSN', dc: 'KSN-04', a: 'WATER VILLA', drw: 'Approved', pt: 'KSN-04-DOOR-D4-WV', pd: 'Door (60 x 800 x 2400)', pq: 62, ch: [
+          { t: 'KSN-04-JAM-D4-WV', d: 'Jam (42 x 190 x 2400)', q: 124, r: 2 },
+          { t: 'KSN-04-HEAD-D4-WV', d: 'Head (42 x 190 x 800)', q: 62, r: 1 },
+          { t: 'KSN-04-THR-D4-WV', d: 'Thr (42 x 190 x 800)', q: 62, r: 1 }
+        ]},
+        { p: 'KSN', dc: 'KSN-05', a: 'BEACH VILLA', drw: 'Pending', pt: 'KSN-05-DOOR-SD1-BV', pd: 'Door (60 x 1601 x 2316)', pq: 41, ch: [
+          { t: 'KSN-05-JAM-SD1-BV', d: 'Jam (42 x 140 x 2400)', q: 82, r: 2 },
+          { t: 'KSN-05-HEAD-SD1-BV', d: 'Head (42 x 104 x 3545)', q: 41, r: 1 },
+          { t: 'KSN-05-THR-SD1-BV', d: 'Thr (42 x 104 x 3545)', q: 41, r: 1 },
+          { t: 'KSN-05-FACIA-SD1-BV', d: 'Facia (18 x 120 x 3545)', q: 82, r: 2 }
+        ]},
+        { p: 'KSN', dc: 'KSN-06', a: 'WATER VILLA', drw: 'Approved', pt: 'KSN-06-DOOR-SD1-WV', pd: 'Door (60 x 2000 x 2266)', pq: 41, ch: [
+          { t: 'KSN-06-JAM-SD1-WV', d: 'Jam (42 x 140 x 2400)', q: 124, r: 2 },
+          { t: 'KSN-06-HEAD-SD1-WV', d: 'Head (42 x 104 x 3445)', q: 62, r: 1 },
+          { t: 'KSN-06-THR-SD1-WV', d: 'Thr (42 x 104 x 3445)', q: 62, r: 1 },
+          { t: 'KSN-06-FACIA-SD1-WV', d: 'Facia (18 x 120 x 3545)', q: 124, r: 2 }
+        ]},
+        { p: 'KSN', dc: 'KSN-07', a: 'BEACH VILLA', drw: 'Approved', pt: 'KSN-07-DOOR-SD2-BV', pd: 'Door (60 x 745 x 2395)', pq: 81, ch: [
+          { t: 'KSN-07-JAM-SD2-BV', d: 'Jam (42 x 200 x 2400)', q: 162, r: 2 },
+          { t: 'KSN-07-HEAD-SD2-BV', d: 'Head (42 x 200 x 1250)', q: 81, r: 1 },
+          { t: 'KSN-07-PLM-SD2-BV', d: 'PLM (20 x 200 x 3100)', q: 81, r: 1 },
+          { t: 'KSN-07-TSC-SD2-BV', d: 'Tsc (20 x 130 x 3100)', q: 81, r: 1 },
+          { t: 'KSN-07-PL-SD2-BV', d: 'Pl (20 x 200 x 400)', q: 81, r: 1 }
+        ]},
+        { p: 'KSN', dc: 'KSN-08', a: 'WATER VILLA', drw: 'Approved', pt: 'KSN-08-DOOR-SD2-WV', pd: 'Door (60 x 745 x 2395)', pq: 62, ch: [
+          { t: 'KSN-08-JAM-SD2-WV', d: 'Jam (42 x 200 x 2400)', q: 124, r: 2 },
+          { t: 'KSN-08-HEAD-SD2-WV', d: 'Head (42 x 200 x 1250)', q: 62, r: 1 },
+          { t: 'KSN-08-PLM-SD2-WV', d: 'PLM (20 x 200 x 3100)', q: 62, r: 1 },
+          { t: 'KSN-08-TSC-SD2-WV', d: 'Tsc (20 x 130 x 3100)', q: 62, r: 1 },
+          { t: 'KSN-08-PL-SD2-WV', d: 'Pl (20 x 200 x 400)', q: 62, r: 1 }
+        ]},
+        { p: 'KSN', dc: 'KSN-09', a: 'WATER VILLA', drw: 'Approved', pt: 'KSN-09-DOOR-FIX-SD1-WV', pd: 'Door (60 x 1601 x 2316)', pq: 62, ch: [
+          { t: 'KSN-09-JAM-FIX-SD1-WV', d: 'Jam (42 x 140 x 2400)', q: 124, r: 2 },
+          { t: 'KSN-09-HEAD-FIX-SD1-WV', d: 'Head (42 x 104 x 3445)', q: 62, r: 1 },
+          { t: 'KSN-09-PLM-FIX-SD1-WV', d: 'PLM (20 x 200 x 3100)', q: 62, r: 1 },
+          { t: 'KSN-09-THR-FIX-SD1-WV', d: 'Thr (42 x 140 x 3445)', q: 62, r: 1 },
+          { t: 'KSN-09-FACIA-FIX-SD1-WV', d: 'Facia (18 x 120 x 3445)', q: 124, r: 2 }
+        ]},
+        { p: 'KSN', dc: 'KSN-10', a: 'WATER VILLA', drw: 'Approved', pt: 'KSN-10-DOOR-SLID-WV', pd: 'Door (60 x 1000 x 2266)', pq: 62, ch: [
+          { t: 'KSN-10-JAM-SLID-WV', d: 'Jam (42 x 140 x 2400)', q: 124, r: 2 },
+          { t: 'KSN-10-HEAD-SLID-WV', d: 'Head (42 x 104 x 3445)', q: 62, r: 1 },
+          { t: 'KSN-10-FACIA-SLID-WV', d: 'Facia (18 x 120 x 3445)', q: 124, r: 2 },
+          { t: 'KSN-10-THR-SLID-WV', d: 'Thr (42 x 140 x 3445)', q: 62, r: 1 }
+        ]},
+        { p: 'KSN', dc: 'KSN-11', a: 'WATER VILLA', drw: 'Approved', pt: 'KSN-11-FG2A-WIN-WV', pd: 'WINDOW (2960 x 1750)', pq: 61, ch: [
+          { t: 'KSN-11-JAM-FG2A-WIN-WV', d: 'Jam (42 x 90 x 1750)', q: 122, r: 2 },
+          { t: 'KSN-11-HEAD-FG2A-WIN-WV', d: 'Head (42 x 90 x 2960)', q: 61, r: 1 },
+          { t: 'KSN-11-SL-FG2A-WIN-WV', d: 'Sl (42 x 120 x 1480)', q: 61, r: 1 }
+        ]},
+        { p: 'KSN', dc: 'KSN-12', a: 'BEACH VILLA', drw: 'Approved', pt: 'KSN-12-FG2A-WIN-BV', pd: 'Window (2960 x 1750)', pq: 61, ch: [
+          { t: 'KSN-12-JAM-FG2A-WIN-BV', d: 'Jam (42 x 90 x 1750)', q: 122, r: 2 },
+          { t: 'KSN-12-HEAD-FG2A-WIN-BV', d: 'Head (42 x 90 x 2500)', q: 61, r: 1 },
+          { t: 'KSN-12-SL-FG2A-WIN-BV', d: 'Sl (42 x 90 x 2500)', q: 61, r: 1 }
+        ]},
+        { p: 'KSN', dc: 'KSN-13', a: 'BEACH VILLA', drw: 'Approved', pt: 'KSN-13-FG2B-WIN-BV', pd: 'Window (1480 x 1750)', pq: 40, ch: [
+          { t: 'KSN-13-JAM-FG2B-WIN-BV', d: 'Jam (42 x 120 x 1750)', q: 80, r: 2 },
+          { t: 'KSN-13-HEAD-FG2B-WIN-BV', d: 'Head (42 x 120 x 1480)', q: 40, r: 1 },
+          { t: 'KSN-13-SL-FG2B-WIN-BV', d: 'Sl (42 x 120 x 1480)', q: 40, r: 1 }
+        ]},
+        { p: 'KSN', dc: 'KSN-14', a: 'WATER VILLA', drw: 'Approved', pt: 'KSN-14-FG2B-WIN-WV', pd: 'Window (1400 x 1750)', pq: 61, ch: [
+          { t: 'KSN-14-JAM-FG2B-WIN-WV', d: 'Jam (42 x 120 x 1750)', q: 122, r: 2 },
+          { t: 'KSN-14-HEAD-FG2B-WIN-WV', d: 'Head (42 x 120 x 1400)', q: 61, r: 1 },
+          { t: 'KSN-14-SL-FG2B-WIN-WV', d: 'Sl (42 x 120 x 1400)', q: 61, r: 1 }
+        ]},
+        { p: 'KSN', dc: 'KSN-15', a: 'BEACH VILLA', drw: 'Approved', pt: 'KSN-15-DW1-BV', pd: 'Door (60 x 940 x 2363)', pq: 41, ch: [
+          { t: 'KSN-15-JAM-DW1-BV', d: 'Jam (42 x 120 x 2400)', q: 82, r: 2 },
+          { t: 'KSN-15-HEAD-DW1-BV', d: 'Head (42 x 120 x 2610)', q: 41, r: 1 },
+          { t: 'KSN-15-THR-DW1-BV', d: 'Thr (42 x 120 x 1000)', q: 41, r: 1 }
+        ]},
+        { p: 'KSN', dc: 'KSN-16', a: 'WATER VILLA', drw: 'Approved', pt: 'KSN-16-DW1-WV', pd: 'Door (60 x 940 x 2363)', pq: 62, ch: [
+          { t: 'KSN-16-JAM-DW1-WV', d: 'Jam (42 x 120 x 2400)', q: 122, r: 2 },
+          { t: 'KSN-16-HEAD-DW1-WV', d: 'Head (42 x 120 x 2610)', q: 61, r: 1 },
+          { t: 'KSN-16-THR-DW1-WV', d: 'Thr (42 x 120 x 1000)', q: 61, r: 1 }
+        ]},
+        { p: 'BIYADHO', dc: 'BIYADHO-01', a: 'BEACH VILLA 1', drw: 'Approved', pt: 'BIYADHO-01-DOUBLE-DOOR-BV1', pd: 'Door (160 x 1500 x 2400)', pq: 12, ch: [
+          { t: 'BIYADHO-01-JAM-DOUBLE-DOOR-BV1', d: 'Jam (42 x 160 x 2400)', q: 24, r: 2 },
+          { t: 'BIYADHO-01-HEAD-DOUBLE-DOOR-BV1', d: 'Head (42 x 160 x 1500)', q: 12, r: 1 }
+        ]},
+        { p: 'BIYADHO', dc: 'BIYADHO-02', a: 'BEACH VILLA 2', drw: 'Approved', pt: 'BIYADHO-02-DOUBLE-DOOR-BV2', pd: 'Door (200 x 1500 x 2400)', pq: 6, ch: [
+          { t: 'BIYADHO-02-JAM-DOUBLE-DOOR-BV2', d: 'Jam (42 x 200 x 2400)', q: 12, r: 2 },
+          { t: 'BIYADHO-02-HEAD-DOUBLE-DOOR-BV2', d: 'Head (42 x 200 x 1100)', q: 6, r: 1 }
+        ]},
+        { p: 'BIYADHO', dc: 'BIYADHO-03', a: 'WATER VILLA 1 & 2', drw: 'Approved', pt: 'BIYADHO-03-DOUBLE-DOOR-BV3', pd: 'Door (200 x 1500 x 2400)', pq: 28, ch: [
+          { t: 'BIYADHO-03-JAM-DOUBLE-DOOR-BV3', d: 'Jam (42 x 200 x 2400)', q: 56, r: 2 },
+          { t: 'BIYADHO-03-HEAD-DOUBLE-DOOR-BV3', d: 'Head (42 x 200 x 1500)', q: 28, r: 1 }
+        ]},
+        { p: 'BIYADHO', dc: 'BIYADHO-04', a: 'WATER VILLA 2N', drw: 'Approved', pt: 'BIYADHO-04-DOUBLE-DOOR-BV2N', pd: 'Door (200 x 1380 x 2400)', pq: 20, ch: [
+          { t: 'BIYADHO-04-JAM-DOUBLE-DOOR-BV2N', d: 'Jam (42 x 200 x 2400)', q: 40, r: 2 },
+          { t: 'BIYADHO-04-HEAD-DOUBLE-DOOR-BV2N', d: 'Head (42 x 200 x 1380)', q: 20, r: 1 }
+        ]},
+        { p: 'BIYADHO', dc: 'BIYADHO-05', a: 'GRILL BEACH VILLA', drw: 'Approved', pt: 'BIYADHO-05-SCR-GBV1', pd: 'Screen (140 x 2070 x 1600)', pq: 12, ch: [
+          { t: 'BIYADHO-05-JAM-SCR-GBV1', d: 'Jam (42 x 140 x 200)', q: 24, r: 2 }
+        ]},
+        { p: 'BIYADHO', dc: 'BIYADHO-06', a: 'GRILL BEACH VILLA', drw: 'Approved', pt: 'BIYADHO-06-SCR-GBV SD3', pd: 'Screen (140 x 2440 x 1600)', pq: 41, ch: [] },
+        { p: 'BIYADHO', dc: 'BIYADHO-07', a: 'WATER VILLA 1 & 2', drw: 'Approved', pt: 'BIYADHO-07-DOUBLE-DOOR-WV1&2', pd: 'Door (170 x 1000 x 2400)', pq: 81, ch: [
+          { t: 'BIYADHO-07-JAM-DOUBLE-DOOR-WV1&2', d: 'Jam (42 x 170 x 2400)', q: 162, r: 2 },
+          { t: 'BIYADHO-07-HEAD-DOUBLE-DOOR-WV1&2', d: 'Head (42 x 170 x 1000)', q: 81, r: 1 }
+        ]},
+        { p: 'BIYADHO', dc: 'BIYADHO-08', a: 'WATER VILLA 1 & 2', drw: 'Approved', pt: 'BIYADHO-08-SINGLE-DOOR-WV1&2', pd: 'Door (170 x 1000 x 2400)', pq: 28, ch: [
+          { t: 'BIYADHO-08-JAM-SINGLE-DOOR-WV1&2', d: 'Jam (42 x 170 x 2400)', q: 56, r: 2 },
+          { t: 'BIYADHO-08-HEAD-SINGLE-DOOR-WV1&2', d: 'Head (42 x 170 x 1000)', q: 28, r: 1 }
+        ]},
+        { p: 'BIYADHO', dc: 'BIYADHO-09', a: 'WATER VILLA 2N', drw: 'Approved', pt: 'BIYADHO-09-SINGLE-DOOR-WV2N', pd: 'Door (170 x 800 x 2200)', pq: 20, ch: [
+          { t: 'BIYADHO-09-JAM-SINGLE-DOOR-WV2N', d: 'Jam (42 x 170 x 2200)', q: 40, r: 2 },
+          { t: 'BIYADHO-09-HEAD-SINGLE-DOOR-WV2N', d: 'Head (42 x 170 x 800)', q: 20, r: 1 }
+        ]}
       ];
 
       const rows = [];
       kits.forEach(k => {
         rows.push({
-          project: k.p,
-          area: k.a,
-          door_code: k.dc,
-          part_tag: k.pt,
-          level: 'Parent',
-          part_desc: k.pd,
-          routing_path: 'L5>L6>L7>L8',
-          target_qty: k.pq,
-          ratio: 1,
-          drw: k.drw,
-          etd: DEFAULT_ETD,
-          eta: DEFAULT_ETA,
-          archive_status: ''
+          project: k.p, area: k.a, door_code: k.dc, part_tag: k.pt, level: 'Parent',
+          part_desc: k.pd, routing_path: 'L5>L6>L7>L8', target_qty: k.pq, ratio: 1,
+          drw: k.drw, etd: DEFAULT_ETD, eta: DEFAULT_ETA, archive_status: ''
         });
         k.ch.forEach(c => rows.push({
-          project: k.p,
-          area: k.a,
-          door_code: k.dc,
-          part_tag: c.t,
-          level: 'Child',
-          part_desc: c.d,
-          routing_path: 'L1>L2>L3>L4',
-          target_qty: c.q,
-          ratio: c.r,
-          drw: k.drw,
-          etd: DEFAULT_ETD,
-          eta: DEFAULT_ETA,
-          archive_status: ''
+          project: k.p, area: k.a, door_code: k.dc, part_tag: c.t, level: 'Child',
+          part_desc: c.d, routing_path: 'L1>L2>L3>L4', target_qty: c.q, ratio: c.r,
+          drw: k.drw, etd: DEFAULT_ETD, eta: DEFAULT_ETA, archive_status: ''
         }));
       });
       return rows;
@@ -1442,7 +1323,6 @@
       const autoPost = document.getElementById('qr-auto-submit-toggle')?.checked;
       if (autoPost) {
         commitMovement(matched.part_tag, lineId, state.ui.entryDir, qty, document.getElementById('entry-operator')?.value || 'Supervisor', `QR Scan (${text})`);
-        // Ensure Whiteboard Live WIP stays in sync with the scanned part's line
         state.ui.entryLine = lineId;
         renderBoard(computeComputedBom());
       } else {
@@ -1717,6 +1597,7 @@
         });
       });
     }
+
     function renderCompleted(computed) {
       const q = (document.getElementById('completed-search')?.value || '').toLowerCase();
       const rows = computed.filter(r => {
@@ -1807,15 +1688,17 @@
       const elNet = document.getElementById('cnt-net-cbm');
       const elWrap = document.getElementById('cnt-wrap-cbm');
       const elGross = document.getElementById('cnt-gross-cbm');
+      const elFactorSub = document.getElementById('cnt-factor-sub');
       const elNeed = document.getElementById('cnt-needed');
       const elSub = document.getElementById('cnt-needed-sub');
+      const activeFactor = Math.max(1.0, Number(document.getElementById('cnt-factor-input')?.value) || 1.85);
       if (elNet) elNet.textContent = `${totNet.toFixed(2)} m³`;
       if (elWrap) elWrap.textContent = `${totWrap.toFixed(2)} m³`;
       if (elGross) elGross.textContent = `${totGross.toFixed(2)} m³`;
+      if (elFactorSub) elFactorSub.textContent = `Factor × ${activeFactor.toFixed(2)} on wrapped`;
       if (elNeed) elNeed.textContent = totGross > 0 ? `${neededCeil} × ${cap.label}` : '0';
       if (elSub) elSub.textContent = totGross > 0 ? `${neededExact.toFixed(2)} exact @ ${cap.usable} m³ usable (1ft gap)` : `~${cap.usable} m³ usable (1ft gap)`;
 
-      // Animated Visual Container Loading Fill Simulator
       const visualGrid = document.getElementById('cnt-visual-grid');
       if (visualGrid) {
         const assignedKeys = Object.keys(containerTotals).sort((a, b) => a.localeCompare(b));
@@ -1984,10 +1867,11 @@
         unitCbm = (60 * nums[0] * nums[1]) / 1e9;
       }
       const q = Math.max(0, Number(qty) || 0);
+      const factor = Math.max(1.0, Number(document.getElementById('cnt-factor-input')?.value) || 1.85);
       const netCbm = unitCbm * q;
       const wrapCbm = netCbm * 1.10;
-      const grossCbm = wrapCbm * 1.277;
-      return { unitCbm, netCbm, wrapCbm, grossCbm };
+      const grossCbm = wrapCbm * factor;
+      return { unitCbm, netCbm, wrapCbm, grossCbm, factor };
     }
 
     function exportXlsx(filename, rows) {
@@ -2063,7 +1947,6 @@
         return !dateFilter || d === dateFilter;
       });
 
-      // Group all transactions by part_tag for cycle time & handover delay
       const byPart = {};
       state.transactions.forEach(t => {
         if (!t.part_tag) return;
@@ -2071,15 +1954,12 @@
         byPart[t.part_tag].push(t);
       });
 
-      const lineIndexMap = Object.fromEntries(LINES.map((l, i) => [l.id, i]));
-
       tbody.innerHTML = LINES.map((l, idx) => {
         const lTx = txOnDate.filter(t => t.line === l.id);
         const totalIn = lTx.filter(t => t.direction === 'IN').reduce((s, t) => s + (Number(t.qty) || 0), 0);
         const totalOut = lTx.filter(t => t.direction === 'OUT').reduce((s, t) => s + (Number(t.qty) || 0), 0);
         const totalScrap = lTx.filter(t => t.direction === 'SCRAP').reduce((s, t) => s + (Number(t.qty) || 0), 0);
 
-        // Cumulative WIP across all days for this line
         const allLineTx = state.transactions.filter(t => t.line === l.id);
         const cumIn = allLineTx.filter(t => t.direction === 'IN').reduce((s, t) => s + (Number(t.qty) || 0), 0);
         const cumOut = allLineTx.filter(t => t.direction === 'OUT').reduce((s, t) => s + (Number(t.qty) || 0), 0);
@@ -2088,7 +1968,6 @@
         const conwip = state.conwipLimits?.[l.id] || l.defaultConwip;
         const eff = totalIn > 0 ? Math.min(100, Math.round((totalOut / totalIn) * 100)) : 0;
 
-        // Avg Cycle Time (IN -> OUT on same part & line)
         let cycleSum = 0, cycleCnt = 0;
         let handoverSum = 0, handoverCnt = 0;
         const prevLine = idx > 0 ? LINES[idx - 1].id : null;
@@ -2119,7 +1998,6 @@
 
         const avgCycle = cycleCnt > 0 ? fmtDur(cycleSum / cycleCnt) : '—';
         const avgHandover = handoverCnt > 0 ? fmtDur(handoverSum / handoverCnt) : '—';
-        // Takt time based on 8-hour (480 min) shift
         const takt = totalOut > 0 ? fmtDur(480 / totalOut) : '—';
 
         const isOver = wip > conwip;
@@ -2182,7 +2060,6 @@
       }
       renderMicroStageChips();
 
-      // Render Movement Log
       const logContainer = document.getElementById('log-list-container');
       const countPill = document.getElementById('log-count-pill');
       const q = (document.getElementById('log-filter-input')?.value || '').toLowerCase();
@@ -2339,7 +2216,6 @@
     }
 
     function bindEvents() {
-      // Navigation Tabs (switchTab)
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const tab = btn.getAttribute('data-tab');
@@ -2347,7 +2223,6 @@
         });
       });
 
-      // Header Controls: Theme, Mobile Tools, KPI Timber Card shortcut, Cloud Sync Modal
       document.getElementById('btn-theme-toggle')?.addEventListener('click', () => {
         document.documentElement.classList.toggle('dark');
       });
@@ -2567,6 +2442,7 @@
       document.getElementById('completed-search')?.addEventListener('input', () => renderCompleted(computeComputedBom()));
       document.getElementById('containers-search')?.addEventListener('input', () => renderContainers(computeComputedBom()));
       document.getElementById('cnt-type-select')?.addEventListener('change', () => renderContainers(computeComputedBom()));
+      document.getElementById('cnt-factor-input')?.addEventListener('input', () => renderContainers(computeComputedBom()));
       document.getElementById('kpi-date-input')?.addEventListener('change', renderLineKpis);
       document.getElementById('btn-export-cnt-xlsx')?.addEventListener('click', () => {
         const computed = computeComputedBom();
@@ -2601,7 +2477,6 @@
         showToast(`Exported ${rows.length} rows to JLR_Container_Loading_List.xlsx`, 'success');
       });
 
-      // Issue Modal (Replaces prompt())
       document.getElementById('btn-open-issue-modal')?.addEventListener('click', () => {
         const doorSel = document.getElementById('iss-door');
         const doors = [...new Set(state.bom.map(b => b.door_code))];
