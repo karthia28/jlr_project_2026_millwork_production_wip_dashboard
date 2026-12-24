@@ -1563,11 +1563,7 @@
                     <select data-cnt-tag="${escapeAttr(row.part_tag)}" data-cnt-idx="${idx}"
                       class="sel-container-split text-[10px] font-mono font-bold bg-white dark:bg-slate-900 border border-sky-300 dark:border-sky-700 rounded-lg px-1 py-0.5 focus:outline-none focus:ring-2 focus:ring-sky-500">
                       <option value="">—</option>
-                      <option value="CONTAINER #1" ${sp.container === 'CONTAINER #1' ? 'selected' : ''}>C#1</option>
-                      <option value="CONTAINER #2" ${sp.container === 'CONTAINER #2' ? 'selected' : ''}>C#2</option>
-                      <option value="CONTAINER #3" ${sp.container === 'CONTAINER #3' ? 'selected' : ''}>C#3</option>
-                      <option value="CONTAINER #4" ${sp.container === 'CONTAINER #4' ? 'selected' : ''}>C#4</option>
-                      <option value="CONTAINER #5" ${sp.container === 'CONTAINER #5' ? 'selected' : ''}>C#5</option>
+                      ${[1,2,3,4,5,6,7,8,9,10].map(n => `<option value="CONTAINER #${n}" ${sp.container === `CONTAINER #${n}` ? 'selected' : ''}>C#${n}</option>`).join('')}
                     </select>
                     <input type="number" min="0" placeholder="${l8OutQty || 'Qty'}" value="${sp.qty !== '' && sp.qty !== undefined && sp.qty !== null ? sp.qty : ''}"
                       data-cnt-tag="${escapeAttr(row.part_tag)}" data-cnt-idx="${idx}"
