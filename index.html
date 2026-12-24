@@ -705,9 +705,12 @@
         <div class="flex flex-wrap justify-between items-center gap-2">
           <div>
             <h2 class="text-base font-extrabold">Pallet Casemarks &amp; Packing List (Many Parts Inside Each Casemark)</h2>
-            <p class="text-[11px] text-slate-500">Automatically grouped from the <strong>Casemark #</strong> column in Whiteboard Live WIP. Multiple door parts can share the same Casemark (e.g., <code>CM-01</code>). Edit quantities or Container # directly on the card.</p>
+            <p class="text-[11px] text-slate-500">Choose a <strong>Container</strong> first to open its Casemark QR cards (keeps long multi-container lists clean). Edit quantities or Container # directly on the card.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-xs">
+            <select id="casemark-container-filter" class="bg-sky-50 dark:bg-sky-950/50 border border-sky-300 dark:border-sky-700 text-sky-900 dark:text-sky-200 rounded-xl px-3 py-1.5 font-mono font-bold">
+              <option value="__PICK__">Choose Container…</option>
+            </select>
             <input type="text" id="casemark-search" placeholder="Search casemark, container, tag..." class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs" />
             <button type="button" id="btn-export-casemark-xlsx" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">
               <i data-lucide="download" class="w-3.5 h-3.5"></i>
@@ -718,6 +721,12 @@
               <span>Print Casemark Cards</span>
             </button>
           </div>
+        </div>
+        <div id="casemark-back-bar" class="hidden flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800 text-xs">
+          <button type="button" id="btn-casemark-back" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 font-bold cursor-pointer">
+            ← All Containers
+          </button>
+          <span id="casemark-active-container-label" class="font-mono font-black text-sky-700 dark:text-sky-300"></span>
         </div>
       </div>
       <div id="casemark-print-area" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
@@ -913,7 +922,8 @@
         activeTab: 'board', boardViewMode: 'EXPAND', pcDateOverride: '',
         entryLine: 'L1', entryDir: 'IN', entryStageCode: 'L1-S1',
         touchStationLine: 'AUTO', receiverPanelOpen: true,
-        selectedQrDoors: ['KSN-01', 'BIYADHO-01']
+        selectedQrDoors: ['KSN-01', 'BIYADHO-01'],
+        selectedCasemarkContainer: ''
       }
     };
 
@@ -1736,10 +1746,13 @@
 
     function renderCasemarks(computed) {
       const area = document.getElementById('casemark-print-area');
+      const selFilter = document.getElementById('casemark-container-filter');
+      const backBar = document.getElementById('casemark-back-bar');
+      const activeLabel = document.getElementById('casemark-active-container-label');
       if (!area) return;
       const q = (document.getElementById('casemark-search')?.value || '').toLowerCase();
 
-      const groups = {};
+      const allGroups = {};
       (computed || computeComputedBom()).forEach(r => {
         const l8OutQty = Number(r.lineStats?.['L8']?.out) || 0;
         const splits = Array.isArray(r.casemark_splits) ? r.casemark_splits : [];
@@ -1750,25 +1763,90 @@
           if (!cmName) return;
           const qty = (sp.qty !== '' && sp.qty !== undefined && sp.qty !== null) ? Number(sp.qty) : l8OutQty;
           const manualCnt = state.cmContainers?.[cmName];
-          const displayCnt = manualCnt !== undefined && manualCnt !== '' ? manualCnt : containerNo;
-          if (q && !`${cmName} ${displayCnt} ${containerNo} ${r.project} ${r.part_tag} ${r.part_desc}`.toLowerCase().includes(q)) return;
+          const displayCnt = (manualCnt !== undefined && manualCnt !== '') ? manualCnt : containerNo;
 
-          if (!groups[cmName]) {
-            groups[cmName] = { casemark: cmName, projects: new Set(), containers: new Set(), areas: new Set(), items: [], totalQty: 0 };
+          if (!allGroups[cmName]) {
+            allGroups[cmName] = { casemark: cmName, projects: new Set(), containers: new Set(), areas: new Set(), items: [], totalQty: 0, displayCnt };
           }
-          groups[cmName].projects.add(r.project);
-          groups[cmName].containers.add(containerNo);
-          if (r.area) groups[cmName].areas.add(r.area);
-          groups[cmName].items.push({ part_tag: r.part_tag, part_desc: r.part_desc, qty, spIdx });
-          groups[cmName].totalQty += qty;
+          allGroups[cmName].projects.add(r.project);
+          allGroups[cmName].containers.add(containerNo);
+          allGroups[cmName].displayCnt = displayCnt;
+          if (r.area) allGroups[cmName].areas.add(r.area);
+          allGroups[cmName].items.push({ part_tag: r.part_tag, part_desc: r.part_desc, qty, spIdx });
+          allGroups[cmName].totalQty += qty;
         });
       });
 
-      const keys = Object.keys(groups).sort((a, b) => a.localeCompare(b));
-      if (!keys.length) {
-        area.innerHTML = `<div class="col-span-full py-12 text-center text-slate-400 text-xs bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">No Casemarks added yet. Click <strong>+ Casemark</strong> in the Whiteboard Live WIP tab to assign parts to pallets.</div>`;
+      const cntSummary = {};
+      Object.values(allGroups).forEach(g => {
+        const cKey = (g.displayCnt || 'Unassigned').trim() || 'Unassigned';
+        if (!cntSummary[cKey]) cntSummary[cKey] = { name: cKey, count: 0, totalQty: 0, casemarks: [] };
+        cntSummary[cKey].count += 1;
+        cntSummary[cKey].totalQty += g.totalQty;
+        cntSummary[cKey].casemarks.push(g.casemark);
+      });
+      const containerNames = Object.keys(cntSummary).sort((a, b) => a.localeCompare(b));
+
+      if (selFilter) {
+        const cur = state.ui.selectedCasemarkContainer || '';
+        selFilter.innerHTML =
+          `<option value="" ${cur === '' ? 'selected' : ''}>Choose Container…</option>` +
+          `<option value="__ALL__" ${cur === '__ALL__' ? 'selected' : ''}>All Containers (${Object.keys(allGroups).length} pallets)</option>` +
+          containerNames.map(c => `<option value="${escapeAttr(c)}" ${cur === c ? 'selected' : ''}>${escapeHtml(c)} (${cntSummary[c].count} pallets)</option>`).join('');
+      }
+
+      const selectedCnt = state.ui.selectedCasemarkContainer || '';
+      const hasSearch = q.length > 0;
+
+      if (!selectedCnt && !hasSearch) {
+        backBar?.classList.add('hidden');
+        if (!containerNames.length) {
+          area.innerHTML = `<div class="col-span-full py-12 text-center text-slate-400 text-xs bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">No Casemarks added yet. Click <strong>+ Casemark</strong> in the Whiteboard Live WIP tab to assign parts to pallets.</div>`;
+          return;
+        }
+        area.innerHTML = containerNames.map(cName => {
+          const s = cntSummary[cName];
+          return `
+            <button type="button" data-pick-cm-cnt="${escapeAttr(cName)}"
+              class="btn-pick-cm-cnt text-left bg-white dark:bg-slate-900 hover:border-sky-500 rounded-2xl p-5 border-2 border-slate-200 dark:border-slate-700 shadow-sm transition cursor-pointer flex items-center justify-between gap-4">
+              <div class="space-y-1 min-w-0">
+                <div class="text-[10px] font-black uppercase tracking-widest text-slate-500">Container Folder</div>
+                <div class="text-xl font-black font-mono text-slate-900 dark:text-white truncate">${escapeHtml(cName)}</div>
+                <div class="text-xs text-slate-500 font-mono">${s.count} casemark pallet${s.count === 1 ? '' : 's'} • ${s.totalQty} PCS total</div>
+              </div>
+              <span class="shrink-0 px-3 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-extrabold">Open QR →</span>
+            </button>
+          `;
+        }).join('');
+        area.querySelectorAll('.btn-pick-cm-cnt').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.ui.selectedCasemarkContainer = btn.getAttribute('data-pick-cm-cnt') || '';
+            renderCasemarks(computeComputedBom());
+          });
+        });
         return;
       }
+
+      if (backBar) backBar.classList.remove('hidden');
+      if (activeLabel) activeLabel.textContent = selectedCnt === '__ALL__' ? 'Viewing: All Containers' : (selectedCnt ? `Container: ${selectedCnt}` : `Search: "${q}"`);
+
+      const keys = Object.keys(allGroups).filter(cmName => {
+        const g = allGroups[cmName];
+        const cKey = (g.displayCnt || 'Unassigned').trim() || 'Unassigned';
+        if (selectedCnt && selectedCnt !== '__ALL__' && cKey !== selectedCnt) return false;
+        if (q) {
+          const itemStr = g.items.map(i => `${i.part_tag} ${i.part_desc}`).join(' ');
+          if (!`${g.casemark} ${cKey} ${[...g.projects].join(' ')} ${itemStr}`.toLowerCase().includes(q)) return false;
+        }
+        return true;
+      }).sort((a, b) => a.localeCompare(b));
+
+      if (!keys.length) {
+        area.innerHTML = `<div class="col-span-full py-12 text-center text-slate-400 text-xs bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">No Casemarks match this container or search.</div>`;
+        return;
+      }
+
+      const groups = allGroups;
 
       area.innerHTML = keys.map((key, idx) => {
         const g = groups[key];
@@ -2642,6 +2720,16 @@
       });
 
       document.getElementById('casemark-search')?.addEventListener('input', () => renderCasemarks(computeComputedBom()));
+      document.getElementById('casemark-container-filter')?.addEventListener('change', e => {
+        state.ui.selectedCasemarkContainer = e.target.value || '';
+        renderCasemarks(computeComputedBom());
+      });
+      document.getElementById('btn-casemark-back')?.addEventListener('click', () => {
+        state.ui.selectedCasemarkContainer = '';
+        const srch = document.getElementById('casemark-search');
+        if (srch) srch.value = '';
+        renderCasemarks(computeComputedBom());
+      });
       document.getElementById('btn-print-casemark')?.addEventListener('click', () => window.print());
       document.getElementById('btn-export-casemark-xlsx')?.addEventListener('click', () => {
         const computed = computeComputedBom();
