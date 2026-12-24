@@ -1513,11 +1513,17 @@
         }).join('');
 
         const cmSplits = Array.isArray(row.casemark_splits) ? row.casemark_splits : [];
-        const cmHtml = cmSplits.map((sp, idx) => `
+        const l8OutQtyCm = Number(row.lineStats?.['L8']?.out) || 0;
+        const displayCmSplits = cmSplits.length ? cmSplits : [{ casemark: '', qty: '' }];
+        const cmHtml = displayCmSplits.map((sp, idx) => `
           <div class="flex items-center gap-1">
             <input type="text" placeholder="CM-01" value="${escapeAttr(sp.casemark || '')}"
               data-cm-tag="${escapeAttr(row.part_tag)}" data-cm-idx="${idx}"
-              class="inp-cm-name w-20 text-[10px] font-mono font-bold bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 rounded-lg px-1.5 py-0.5 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              class="inp-cm-name w-16 text-[10px] font-mono font-bold bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 rounded-lg px-1.5 py-0.5 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            <input type="number" min="0" placeholder="${l8OutQtyCm || 'Qty'}" value="${sp.qty !== '' && sp.qty !== undefined && sp.qty !== null ? sp.qty : ''}"
+              data-cm-tag="${escapeAttr(row.part_tag)}" data-cm-idx="${idx}"
+              title="Qty in this Casemark / pallet (blank = all L8 OUT)"
+              class="inp-cm-qty w-12 text-center font-mono font-bold text-[10px] bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 rounded-lg px-1 py-0.5 focus:outline-none focus:ring-2 focus:ring-amber-500" />
             <button type="button" data-cm-tag="${escapeAttr(row.part_tag)}" data-cm-idx="${idx}"
               class="btn-rm-cm-split text-rose-500 hover:text-rose-700 font-black text-xs px-0.5 cursor-pointer" title="Remove">×</button>
           </div>
@@ -1702,11 +1708,28 @@
           const tag = inp.getAttribute('data-cm-tag');
           const idx = Number(inp.getAttribute('data-cm-idx'));
           const part = state.bom.find(r => r.part_tag === tag);
-          if (!part || !part.casemark_splits?.[idx]) return;
+          if (!part) return;
+          if (!Array.isArray(part.casemark_splits)) part.casemark_splits = [];
+          if (!part.casemark_splits[idx]) part.casemark_splits[idx] = { casemark: '', qty: '' };
           part.casemark_splits[idx].casemark = inp.value.trim();
           persist();
           refreshAll();
           showToast(`${tag} casemark updated`, 'info');
+        });
+      });
+
+      tbody.querySelectorAll('.inp-cm-qty').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const tag = inp.getAttribute('data-cm-tag');
+          const idx = Number(inp.getAttribute('data-cm-idx'));
+          const part = state.bom.find(r => r.part_tag === tag);
+          if (!part) return;
+          if (!Array.isArray(part.casemark_splits)) part.casemark_splits = [];
+          if (!part.casemark_splits[idx]) part.casemark_splits[idx] = { casemark: '', qty: '' };
+          part.casemark_splits[idx].qty = inp.value === '' ? '' : Math.max(0, Math.floor(Number(inp.value) || 0));
+          persist();
+          refreshAll();
+          showToast(`${tag} casemark qty updated`, 'info');
         });
       });
     }
