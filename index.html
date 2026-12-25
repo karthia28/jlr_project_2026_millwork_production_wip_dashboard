@@ -1226,8 +1226,32 @@
         if (data.bomJson) {
           const remoteBom = JSON.parse(data.bomJson);
           if (Array.isArray(remoteBom) && remoteBom.length > 0 && JSON.stringify(remoteBom) !== JSON.stringify(state.bom)) {
-            state.bom = remoteBom;
+            const localByTag = new Map(state.bom.map(r => [r.part_tag, r]));
+            let mergedAny = false;
+            const mergedBom = remoteBom.map(rem => {
+              const loc = localByTag.get(rem.part_tag);
+              if (!loc) return rem;
+              const locShp = Number(loc.shipped_qty) || 0;
+              const remShp = Number(rem.shipped_qty) || 0;
+              const locCntSplits = Array.isArray(loc.container_splits) ? loc.container_splits : [];
+              const remCntSplits = Array.isArray(rem.container_splits) ? rem.container_splits : [];
+              const locCmSplits = Array.isArray(loc.casemark_splits) ? loc.casemark_splits : [];
+              const remCmSplits = Array.isArray(rem.casemark_splits) ? rem.casemark_splits : [];
+              if (locShp > remShp || (locCntSplits.length && !remCntSplits.length) || (locCmSplits.length && !remCmSplits.length)) {
+                mergedAny = true;
+              }
+              return {
+                ...rem,
+                shipped_qty: locShp > remShp ? locShp : remShp,
+                container_no: loc.container_no || rem.container_no || '',
+                container_splits: locCntSplits.length ? locCntSplits : remCntSplits,
+                casemark_splits: locCmSplits.length ? locCmSplits : remCmSplits,
+                archive_status: loc.archive_status || rem.archive_status || ''
+              };
+            });
+            state.bom = mergedBom;
             changed = true;
+            if (mergedAny) localHasNewer = true;
           }
         }
         if (data.inventoryJson) {
