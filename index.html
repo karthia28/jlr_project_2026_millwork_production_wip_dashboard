@@ -45,18 +45,25 @@
         width: 112px;
         min-width: 112px;
         max-width: 112px;
-        z-index: 20;
+        z-index: 10;
       }
       .sticky-col-2 {
         position: sticky;
         left: 112px;
-        z-index: 20;
+        z-index: 10;
         box-shadow: 3px 0 6px -2px rgba(15, 23, 42, 0.16);
       }
       .dark .sticky-col-2 { box-shadow: 3px 0 8px -2px rgba(0, 0, 0, 0.65); }
+      thead th {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+      }
       thead .sticky-col-1,
       thead .sticky-col-2 {
-        z-index: 40;
+        position: sticky;
+        top: 0;
+        z-index: 35 !important;
       }
     }
   </style>
@@ -67,7 +74,7 @@
   <div id="toast-container" class="fixed bottom-16 md:bottom-4 right-4 z-50 flex flex-col gap-2 max-w-md w-full pointer-events-none px-3 sm:px-0 no-print"></div>
 
   <!-- Top Header -->
-  <header class="bg-slate-900 text-white border-b border-slate-800 md:sticky md:top-0 z-30 shadow-md no-print">
+  <header class="bg-slate-900 text-white border-b border-slate-800 md:sticky md:top-0 z-40 shadow-md no-print">
     <div class="max-w-[1800px] mx-auto px-3 sm:px-6 py-2 sm:py-2.5 space-y-2">
       <!-- Row 1: JLR Branding + Date/Time + Cloud Sync + Theme Toggle -->
       <div class="flex flex-wrap items-center justify-between gap-2">
@@ -219,10 +226,10 @@
       <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
         <div id="board-scroll-container" class="overflow-x-auto matrix-scroll max-h-[72vh]">
           <table id="board-matrix-table" class="w-full text-left border-collapse text-xs whitespace-nowrap">
-            <thead class="sticky top-0 z-30 bg-slate-900 text-white shadow">
+            <thead class="sticky top-0 z-20 bg-slate-900 text-white shadow">
               <tr>
-                <th class="py-2.5 px-3 sticky-col-1 md:z-40 bg-slate-900 border-r border-slate-700">Project / Area</th>
-                <th class="py-2.5 px-3 sticky-col-2 md:z-40 bg-slate-900 border-r border-slate-700">Door Code &amp; Part Tag</th>
+                <th class="py-2.5 px-3 sticky-col-1 md:z-30 bg-slate-900 border-r border-slate-700">Project / Area</th>
+                <th class="py-2.5 px-3 sticky-col-2 md:z-30 bg-slate-900 border-r border-slate-700">Door Code &amp; Part Tag</th>
                 <th class="py-2.5 px-2 text-right border-r border-slate-700">Target</th>
                 <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-slate-800">L1<br><span class="text-[9px] font-normal text-slate-400">Rough Mill</span></th>
                 <th class="py-2.5 px-2 text-center border-r border-slate-700 bg-slate-800">L2<br><span class="text-[9px] font-normal text-slate-400">Moulder</span></th>
@@ -1285,6 +1292,15 @@
       });
       if (tabId === 'casemarks') renderCasemarks(computeComputedBom());
       if (tabId === 'archive') renderArchive(computeComputedBom());
+      if (tabId === 'containers') renderContainers(computeComputedBom());
+      if (tabId === 'completed') renderCompleted(computeComputedBom());
+      if (tabId === 'inventory') renderInventory();
+      if (tabId === 'projects') renderProjectsDirectory();
+      if (tabId === 'entry') renderEntrySelectors();
+      if (tabId === 'kpi') renderLineKpis();
+      if (tabId === 'issues') renderIssues();
+      if (tabId === 'qr') renderQrCards(computeComputedBom());
+      if (window.lucide) lucide.createIcons();
     }
 
     function findMatchingTimberSku(partDesc) {
@@ -2678,32 +2694,49 @@
 
     function refreshAll() {
       const computed = computeComputedBom();
-      populateBoardFilters();
-      renderBoard(computed);
-      renderInventory();
-      renderProjectsDirectory();
-      renderEntrySelectors();
-      renderLineKpis();
-      renderCompleted(computed);
-      renderArchive(computed);
-      renderContainers(computed);
-      renderCasemarks(computed);
-      renderIssues();
-      renderQrCards(computed);
+      const tab = state.ui.activeTab || 'board';
+
+      if (tab === 'board') {
+        populateBoardFilters();
+        renderBoard(computed);
+      } else if (tab === 'inventory') {
+        renderInventory();
+      } else if (tab === 'projects') {
+        renderProjectsDirectory();
+      } else if (tab === 'entry') {
+        renderEntrySelectors();
+      } else if (tab === 'kpi') {
+        renderLineKpis();
+      } else if (tab === 'completed') {
+        renderCompleted(computed);
+      } else if (tab === 'archive') {
+        renderArchive(computed);
+      } else if (tab === 'containers') {
+        renderContainers(computed);
+      } else if (tab === 'casemarks') {
+        renderCasemarks(computed);
+      } else if (tab === 'issues') {
+        renderIssues();
+      } else if (tab === 'qr') {
+        renderQrCards(computed);
+      }
+
       if (window.lucide) lucide.createIcons();
 
-      const activeRows = computed.filter(r => !r.archive_status);
-      const parents = activeRows.filter(r => r.level === 'Parent');
-      const totalWip = activeRows.reduce((s, r) => s + (r.totalWipBal || 0), 0);
-      const critical = parents.filter(r => ['OVERDUE', 'DUE TODAY', 'CRITICAL'].includes(r.etdStatus?.label)).length;
-      const doneKits = computed.filter(r => Boolean(r.archive_status) || (r.target_qty > 0 && ((r.shippedQty || 0) + (r.finalOut || 0)) >= r.target_qty)).length;
+      if (tab === 'board') {
+        const activeRows = computed.filter(r => !r.archive_status);
+        const parents = activeRows.filter(r => r.level === 'Parent');
+        const totalWip = activeRows.reduce((s, r) => s + (r.totalWipBal || 0), 0);
+        const critical = parents.filter(r => ['OVERDUE', 'DUE TODAY', 'CRITICAL'].includes(r.etdStatus?.label)).length;
+        const doneKits = computed.filter(r => Boolean(r.archive_status) || (r.target_qty > 0 && ((r.shippedQty || 0) + (r.finalOut || 0)) >= r.target_qty)).length;
 
-      const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-      setText('kpi-total-rows', activeRows.length);
-      setText('kpi-parent-kits', parents.length);
-      setText('kpi-active-wip', totalWip);
-      setText('kpi-critical-etd', critical);
-      setText('kpi-completed-sub', `${doneKits} completed items`);
+        const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+        setText('kpi-total-rows', activeRows.length);
+        setText('kpi-parent-kits', parents.length);
+        setText('kpi-active-wip', totalWip);
+        setText('kpi-critical-etd', critical);
+        setText('kpi-completed-sub', `${doneKits} completed items`);
+      }
     }
 
     function bindEvents() {
