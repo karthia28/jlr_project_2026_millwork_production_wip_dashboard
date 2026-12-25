@@ -39,31 +39,24 @@
     .matrix-scroll::-webkit-scrollbar-thumb:hover { background: #64748b; }
 
     @media (min-width: 768px) {
-      .sticky-col-1 { position: sticky; left: 0px; }
+      .sticky-col-1 {
+        position: sticky;
+        left: 0px;
+        width: 112px;
+        min-width: 112px;
+        max-width: 112px;
+        z-index: 20;
+      }
       .sticky-col-2 {
         position: sticky;
-        left: var(--sticky-col2-left, 140px);
+        left: 112px;
+        z-index: 20;
         box-shadow: 3px 0 6px -2px rgba(15, 23, 42, 0.16);
       }
       .dark .sticky-col-2 { box-shadow: 3px 0 8px -2px rgba(0, 0, 0, 0.65); }
-    }
-
-    @media print {
-      body * { visibility: hidden; }
-      #qr-print-area, #qr-print-area *,
-      #casemark-print-area, #casemark-print-area * { visibility: visible; }
-      #qr-print-area, #casemark-print-area {
-        position: absolute; left: 0; top: 0; width: 100%;
-        background: #ffffff !important; color: #0f172a !important;
-        padding: 0 !important; margin: 0 !important;
-        display: block !important;
-      }
-      .no-print { display: none !important; }
-      .qr-traveler-card, .casemark-card {
-        page-break-inside: avoid; break-inside: avoid;
-        border: 2px solid #0f172a !important;
-        background: #ffffff !important; color: #0f172a !important;
-        margin-bottom: 12px !important;
+      thead .sticky-col-1,
+      thead .sticky-col-2 {
+        z-index: 40;
       }
     }
   </style>
@@ -75,96 +68,54 @@
 
   <!-- Top Header -->
   <header class="bg-slate-900 text-white border-b border-slate-800 md:sticky md:top-0 z-30 shadow-md no-print">
-    <div class="max-w-[1800px] mx-auto px-3 sm:px-6 py-2.5 sm:py-3 space-y-2 sm:space-y-3">
-      <div class="flex items-center justify-between gap-2">
+    <div class="max-w-[1800px] mx-auto px-3 sm:px-6 py-2 sm:py-2.5 space-y-2">
+      <!-- Row 1: JLR Branding + Date/Time + Cloud Sync + Theme Toggle -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-700 flex flex-col items-center justify-center border border-sky-400/30 shrink-0 shadow">
-            <span class="font-black text-xs sm:text-sm tracking-tight leading-none">JLR</span>
-            <span class="text-[8px] sm:text-[9px] font-mono text-sky-200 tracking-widest mt-0.5">2026</span>
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-700 flex flex-col items-center justify-center border border-sky-400/30 shrink-0 shadow">
+            <span class="font-black text-xs tracking-tight leading-none">JLR</span>
+            <span class="text-[8px] font-mono text-sky-200 tracking-widest mt-0.5">2026</span>
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 flex-wrap">
-              <h1 class="font-extrabold text-xs sm:text-base lg:text-lg tracking-tight leading-snug truncate">
+              <h1 class="font-extrabold text-xs sm:text-base tracking-tight leading-snug truncate">
                 JLR Resources — Project 2026
               </h1>
-              <span class="hidden sm:inline-block text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              <span class="hidden lg:inline-block text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                 MILLWORK WIP &amp; CASEMARK QR
               </span>
             </div>
-            <p class="text-[11px] sm:text-xs text-slate-400 truncate">
+            <p class="hidden sm:block text-[10px] text-slate-400 truncate">
               Lines L1–L8 • Micro Stages S1–S10 • Rework Loop • Auto Timber Deduction • Pallet Casemarks
             </p>
           </div>
         </div>
 
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" id="btn-mobile-tools-toggle" class="md:hidden inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer">
-            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-sky-400"></i>
-            <span>Tools</span>
-          </button>
-          <button type="button" id="btn-theme-toggle" title="Toggle Light / Dark Theme" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
-            <i data-lucide="moon" class="w-4 h-4"></i>
-          </button>
-        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <div id="header-pc-date-bar" class="hidden md:flex items-center gap-1.5 bg-slate-800/90 border border-slate-700/80 rounded-xl px-2.5 py-1 text-[11px]">
+            <i data-lucide="monitor" class="w-3.5 h-3.5 text-sky-400"></i>
+            <span id="pc-date-readable" class="font-mono font-bold text-white">--</span>
+            <span id="pc-date-iso" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-900 text-sky-300 border border-slate-700">----/--/--</span>
+            <span class="text-slate-600">|</span>
+            <span id="pc-clock-display" class="font-mono font-extrabold text-emerald-300">--:--:--</span>
+            <input type="date" id="pc-date-override" class="bg-slate-900 border border-slate-700 rounded-lg px-1.5 py-0.5 text-[10px] font-mono text-amber-300" />
+            <button type="button" id="btn-reset-pc-date" class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-sky-600 hover:bg-sky-500 text-white cursor-pointer">Reset</button>
+          </div>
 
-        <div id="header-admin-tools" class="hidden md:flex items-center gap-2 flex-wrap w-full md:w-auto pt-2 md:pt-0 border-t md:border-t-0 border-slate-800">
-          <button type="button" id="btn-clear-logs" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow transition cursor-pointer">
-            <i data-lucide="eraser" class="w-4 h-4"></i>
-            <span>Clear Logs</span>
-          </button>
-          <button type="button" id="btn-reset-bom" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow transition cursor-pointer">
-            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-            <span>Reset Official BOM</span>
-          </button>
-          <button type="button" id="btn-cloud-sync-modal" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 shadow transition cursor-pointer">
+          <button type="button" id="btn-cloud-sync-modal" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 shadow transition cursor-pointer">
             <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
             <span id="cloud-sync-label">Cloud Sync: Local</span>
           </button>
-        </div>
-      </div>
 
-      <!-- Compact Touchpad QR Quick-Launch Bar -->
-      <div class="bg-gradient-to-r from-sky-950/95 via-slate-800/95 to-indigo-950/95 border border-sky-500/40 rounded-xl px-2.5 sm:px-3 py-2 flex items-center justify-between gap-2 text-xs">
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/30 font-extrabold text-[11px] shrink-0">
-            <i data-lucide="tablet-smartphone" class="w-3.5 h-3.5"></i>
-            <span class="hidden sm:inline">TOUCHPAD QR RECEIVER</span>
-            <span class="sm:hidden">QR SCAN</span>
-          </span>
-          <span id="global-touchpad-status" class="font-mono text-[11px] text-emerald-300 font-bold truncate">
-            Ready — Select Line &amp; Micro Stage, scan +1 / +5 / +10 PCS QR
-          </span>
-        </div>
-
-        <div class="flex items-center gap-1.5 shrink-0">
-          <label class="hidden lg:inline-flex items-center gap-1.5 text-[11px] text-slate-300 font-semibold bg-slate-900/80 border border-slate-700 px-2.5 py-1 rounded-lg cursor-pointer select-none">
-            <input type="checkbox" id="touchpad-kiosk-focus" checked class="rounded text-sky-500" />
-            <span>Kiosk Auto-Focus</span>
-          </label>
-          <button type="button" id="btn-global-open-cam" class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-[11px] sm:text-xs shadow cursor-pointer">
-            <i data-lucide="camera" class="w-3.5 h-3.5"></i>
-            <span>Camera Scan</span>
-          </button>
-          <button type="button" id="btn-global-go-entry" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shadow cursor-pointer">
-            <i data-lucide="scan-line" class="w-3.5 h-3.5"></i>
-            <span>Toggle Receiver</span>
+          <button type="button" id="btn-theme-toggle" title="Toggle Light / Dark Theme" class="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+            <i data-lucide="moon" class="w-4 h-4"></i>
           </button>
         </div>
       </div>
 
-      <!-- PC Date / Clock Strip + 10 Navigation Tabs -->
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/90">
-        <div id="header-pc-date-bar" class="hidden md:flex flex-wrap items-center gap-2 bg-slate-800/90 border border-slate-700/80 rounded-xl px-3 py-1.5 text-xs">
-          <i data-lucide="monitor" class="w-3.5 h-3.5 text-sky-400"></i>
-          <span id="pc-date-readable" class="font-mono font-bold text-white">--</span>
-          <span id="pc-date-iso" class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-900 text-sky-300 border border-slate-700">----/--/--</span>
-          <span class="text-slate-600">|</span>
-          <span id="pc-clock-display" class="font-mono font-extrabold text-emerald-300">--:--:--</span>
-          <input type="date" id="pc-date-override" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-0.5 text-[11px] font-mono text-amber-300" />
-          <button type="button" id="btn-reset-pc-date" class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-sky-600 hover:bg-sky-500 text-white cursor-pointer">Reset</button>
-        </div>
-
-        <nav class="flex items-center gap-1 bg-slate-800/90 p-1 rounded-xl border border-slate-700/80 overflow-x-auto w-full md:w-auto">
+      <!-- Row 2: 10 Navigation Tabs -->
+      <div class="pt-1.5 border-t border-slate-800/90">
+        <nav class="flex items-center gap-1 bg-slate-800/90 p-1 rounded-xl border border-slate-700/80 overflow-x-auto w-full">
           <button type="button" data-tab="board" class="tab-btn inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer bg-sky-600 text-white shadow">
             <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i><span>Whiteboard Live WIP</span>
           </button>
@@ -195,14 +146,17 @@
           <button type="button" data-tab="qr" class="tab-btn inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer text-slate-300 hover:text-white hover:bg-slate-700/70">
             <i data-lucide="qr-code" class="w-3.5 h-3.5"></i><span>QR Cards</span>
           </button>
+          <button type="button" data-tab="archive" class="tab-btn inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer text-violet-300 hover:text-white hover:bg-slate-700/70">
+            <i data-lucide="archive" class="w-3.5 h-3.5"></i><span>Archive</span>
+          </button>
         </nav>
       </div>
     </div>
   </header>
 
   <main class="flex-1 max-w-[1800px] w-full mx-auto px-2.5 sm:px-6 pt-3 pb-20 md:pb-6 space-y-3 sm:space-y-4">
-    <!-- Top KPI Cards -->
-    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
+    <!-- Top KPI Cards (Whiteboard Live WIP only) -->
+    <section id="top-kpi-summary" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-sm">
         <div class="text-[11px] font-bold uppercase text-slate-500">Active BOM Rows</div>
         <div id="kpi-total-rows" class="text-2xl font-black font-mono mt-1">0</div>
@@ -427,9 +381,15 @@
           </form>
         </div>
         <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-3">
-          <div class="flex items-center justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-base font-extrabold">Projects &amp; Door Kits Directory</h2>
-            <input type="text" id="proj-dir-search" placeholder="Search door..." class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs" />
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="text" id="proj-dir-search" placeholder="Search door..." class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs" />
+              <button type="button" id="btn-reset-bom" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow transition cursor-pointer">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                <span>Reset Official BOM</span>
+              </button>
+            </div>
           </div>
           <div id="projects-kit-list" class="space-y-2 max-h-[540px] overflow-y-auto pr-1"></div>
         </div>
@@ -438,6 +398,35 @@
 
     <!-- TAB 4: SHOP-FLOOR ENTRY & LOG (WITH MICRO-STAGES + REWORK) -->
     <section id="tab-panel-entry" class="hidden space-y-4">
+      <!-- Compact Touchpad QR Quick-Launch Bar (moved into Shop-Floor Entry & Log tab) -->
+      <div class="bg-gradient-to-r from-sky-950/95 via-slate-800/95 to-indigo-950/95 border border-sky-500/40 rounded-xl px-2.5 sm:px-3 py-2 flex items-center justify-between gap-2 text-xs text-white">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/30 font-extrabold text-[11px] shrink-0">
+            <i data-lucide="tablet-smartphone" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">TOUCHPAD QR RECEIVER</span>
+            <span class="sm:hidden">QR SCAN</span>
+          </span>
+          <span id="global-touchpad-status" class="font-mono text-[11px] text-emerald-300 font-bold truncate">
+            Ready — Select Line &amp; Micro Stage, scan +1 / +5 / +10 PCS QR
+          </span>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <label class="hidden lg:inline-flex items-center gap-1.5 text-[11px] text-slate-300 font-semibold bg-slate-900/80 border border-slate-700 px-2.5 py-1 rounded-lg cursor-pointer select-none">
+            <input type="checkbox" id="touchpad-kiosk-focus" checked class="rounded text-sky-500" />
+            <span>Kiosk Auto-Focus</span>
+          </label>
+          <button type="button" id="btn-global-open-cam" class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-[11px] sm:text-xs shadow cursor-pointer">
+            <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+            <span>Camera Scan</span>
+          </button>
+          <button type="button" id="btn-global-go-entry" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shadow cursor-pointer">
+            <i data-lucide="scan-line" class="w-3.5 h-3.5"></i>
+            <span>Toggle Receiver</span>
+          </button>
+        </div>
+      </div>
+
       <div id="touchpad-receiver-panel" class="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 border-2 border-sky-500/60 shadow-lg space-y-3.5">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
           <div>
@@ -551,11 +540,15 @@
         <div class="lg:col-span-6 bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
             <div class="flex items-center gap-2"><h2 class="text-base font-extrabold">Movement Log</h2><span id="log-count-pill" class="px-2 py-0.5 rounded-full bg-sky-600 text-white font-mono text-xs font-black">0</span></div>
-            <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
+            <div class="flex flex-wrap items-center gap-2 flex-1 sm:flex-initial justify-end">
               <input type="text" id="log-filter-input" placeholder="Filter tag, stage, line..." class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs min-w-[140px]" />
               <button type="button" id="btn-export-log-xlsx" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold whitespace-nowrap cursor-pointer">
                 <i data-lucide="download" class="w-3.5 h-3.5"></i>
                 <span>Export Excel</span>
+              </button>
+              <button type="button" id="btn-clear-logs" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow transition whitespace-nowrap cursor-pointer">
+                <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
+                <span>Clear Logs</span>
               </button>
             </div>
           </div>
@@ -620,6 +613,42 @@
               </tr>
             </thead>
             <tbody id="completed-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6A: ARCHIVE (MOVED OUT OF WHITEBOARD LIVE WIP) -->
+    <section id="tab-panel-archive" class="hidden space-y-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+        <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-extrabold">Archived Kits &amp; Parts</h2>
+            <p class="text-[11px] text-slate-500">Items moved out of <strong>Whiteboard Live WIP</strong> when you click <strong>Complete</strong> in Projects &amp; BOM. Export to Excel or permanently delete when no longer needed.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <input type="text" id="archive-search" placeholder="Search archived..." class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs" />
+            <button type="button" id="btn-export-archive-xlsx" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold whitespace-nowrap shadow cursor-pointer">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Export Archive XLSX</span>
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs whitespace-nowrap">
+            <thead>
+              <tr class="bg-slate-900 text-white uppercase text-[11px]">
+                <th class="py-2.5 px-3">Project</th>
+                <th class="py-2.5 px-3">Door Code</th>
+                <th class="py-2.5 px-3">Part Tag</th>
+                <th class="py-2.5 px-3">Spec</th>
+                <th class="py-2.5 px-3 text-center">Container #</th>
+                <th class="py-2.5 px-3 text-right">Qty / Target</th>
+                <th class="py-2.5 px-3">Archived Date</th>
+                <th class="py-2.5 px-3 text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="archive-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
           </table>
         </div>
       </div>
@@ -1239,7 +1268,8 @@
 
     function switchTab(tabId) {
       state.ui.activeTab = tabId;
-      ['board','inventory','projects','entry','kpi','completed','containers','casemarks','issues','qr'].forEach(k => {
+      document.getElementById('top-kpi-summary')?.classList.toggle('hidden', tabId !== 'board');
+      ['board','inventory','projects','entry','kpi','completed','archive','containers','casemarks','issues','qr'].forEach(k => {
         document.getElementById(`tab-panel-${k}`)?.classList.toggle('hidden', k !== tabId);
       });
       document.querySelectorAll('.tab-btn').forEach(b => {
@@ -1248,11 +1278,13 @@
         let inactiveColor = 'text-slate-300';
         if (tabKey === 'inventory' || tabKey === 'casemarks') inactiveColor = 'text-amber-300';
         if (tabKey === 'containers') inactiveColor = 'text-sky-300';
+        if (tabKey === 'archive') inactiveColor = 'text-violet-300';
         b.className = isAct
           ? 'tab-btn inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer bg-sky-600 text-white shadow'
           : `tab-btn inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer ${inactiveColor} hover:text-white hover:bg-slate-700/70`;
       });
       if (tabId === 'casemarks') renderCasemarks(computeComputedBom());
+      if (tabId === 'archive') renderArchive(computeComputedBom());
     }
 
     function findMatchingTimberSku(partDesc) {
@@ -2014,6 +2046,57 @@
       });
     }
 
+    function renderArchive(computed) {
+      const tbody = document.getElementById('archive-tbody');
+      if (!tbody) return;
+      const q = (document.getElementById('archive-search')?.value || '').toLowerCase();
+      const rows = (computed || computeComputedBom()).filter(r => {
+        if (!r.archive_status) return false;
+        if (q && !`${r.project} ${r.door_code} ${r.part_tag} ${r.part_desc} ${r.container_no || ''} ${r.archive_status}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      tbody.innerHTML = rows.length
+        ? rows.map(r => `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+            <td class="py-2 px-3 font-bold">${escapeHtml(r.project)}</td>
+            <td class="py-2 px-3 font-mono font-bold">${escapeHtml(r.door_code)}</td>
+            <td class="py-2 px-3 font-mono font-bold">${escapeHtml(r.part_tag)}</td>
+            <td class="py-2 px-3">${escapeHtml(r.part_desc)}</td>
+            <td class="py-2 px-3 text-center"><span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-300 text-[10px] font-mono font-bold">${escapeHtml(r.container_no || '—')}</span></td>
+            <td class="py-2 px-3 text-right font-mono font-black">${(r.shippedQty || 0) + (r.finalOut || 0)} / ${r.target_qty}</td>
+            <td class="py-2 px-3 text-xs font-mono text-slate-500">${escapeHtml(r.archive_status)}</td>
+            <td class="py-2 px-3 text-center whitespace-nowrap">
+              <button type="button" data-arch-restore="${escapeAttr(r.part_tag)}" class="btn-arch-restore px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[10px] font-bold mr-1 cursor-pointer">Restore</button>
+              <button type="button" data-arch-del="${escapeAttr(r.part_tag)}" class="btn-arch-del px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[10px] font-bold cursor-pointer">Delete</button>
+            </td>
+          </tr>
+        `).join('')
+        : `<tr><td colspan="8" class="py-8 text-center text-slate-400">Archive is empty. Click <strong>Complete</strong> on a door kit in <strong>Projects &amp; BOM</strong> to move it here.</td></tr>`;
+
+      tbody.querySelectorAll('.btn-arch-restore').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tag = btn.getAttribute('data-arch-restore');
+          const part = state.bom.find(x => x.part_tag === tag);
+          if (part) {
+            part.archive_status = '';
+            persist();
+            refreshAll();
+            showToast(`Restored ${tag} to Whiteboard Live WIP`, 'info');
+          }
+        });
+      });
+
+      tbody.querySelectorAll('.btn-arch-del').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tag = btn.getAttribute('data-arch-del');
+          state.bom = state.bom.filter(x => x.part_tag !== tag);
+          persist();
+          refreshAll();
+          showToast(`Permanently deleted ${tag} from Archive`, 'warning');
+        });
+      });
+    }
+
     function renderContainers(computed) {
       const q = (document.getElementById('containers-search')?.value || '').toLowerCase();
       const splitEntries = [];
@@ -2269,7 +2352,7 @@
       const list = document.getElementById('projects-kit-list');
       if (!list) return;
       const q = (document.getElementById('proj-dir-search')?.value || '').toLowerCase();
-      const parents = state.bom.filter(r => r.level === 'Parent' && (!q || `${r.project} ${r.door_code} ${r.area} ${r.part_tag}`.toLowerCase().includes(q)));
+      const parents = state.bom.filter(r => !r.archive_status && r.level === 'Parent' && (!q || `${r.project} ${r.door_code} ${r.area} ${r.part_tag}`.toLowerCase().includes(q)));
       list.innerHTML = parents.map(p => {
         const children = state.bom.filter(c => c.level === 'Child' && c.door_code === p.door_code);
         return `<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -2305,6 +2388,29 @@
         state.bom.filter(c => c.level === 'Child' && c.door_code === dc).forEach(c => addChildInputRow(c));
         document.getElementById('kit-form-title').textContent = `Editing Door Kit: ${dc}`;
         document.getElementById('btn-cancel-kit-edit')?.classList.remove('hidden');
+      }));
+
+      list.querySelectorAll('.btn-arch-kit').forEach(btn => btn.addEventListener('click', () => {
+        const dc = btn.getAttribute('data-arch-kit');
+        const archivedLabel = `Archived ${getActiveTodayIso()}`;
+        let count = 0;
+        state.bom.forEach(r => {
+          if (r.door_code === dc && !r.archive_status) {
+            r.archive_status = archivedLabel;
+            count++;
+          }
+        });
+        persist();
+        refreshAll();
+        showToast(`Moved ${dc} (${count} rows) to Archive`, 'success');
+      }));
+
+      list.querySelectorAll('.btn-del-kit').forEach(btn => btn.addEventListener('click', () => {
+        const dc = btn.getAttribute('data-del-kit');
+        state.bom = state.bom.filter(r => r.door_code !== dc);
+        persist();
+        refreshAll();
+        showToast(`Deleted door kit ${dc}`, 'warning');
       }));
     }
 
@@ -2579,6 +2685,7 @@
       renderEntrySelectors();
       renderLineKpis();
       renderCompleted(computed);
+      renderArchive(computed);
       renderContainers(computed);
       renderCasemarks(computed);
       renderIssues();
@@ -2921,6 +3028,28 @@
       document.getElementById('btn-milkrun-out')?.addEventListener('click', () => applyMilkRunPreset('OUT', 'Milk Run — Green Zone (WIP OUT)'));
       document.getElementById('btn-milkrun-rwk')?.addEventListener('click', () => applyMilkRunPreset('RWK_IN', 'Milk Run — Red Zone (REWORK)'));
       document.getElementById('completed-search')?.addEventListener('input', () => renderCompleted(computeComputedBom()));
+      document.getElementById('archive-search')?.addEventListener('input', () => renderArchive(computeComputedBom()));
+      document.getElementById('btn-export-archive-xlsx')?.addEventListener('click', () => {
+        const q = (document.getElementById('archive-search')?.value || '').toLowerCase();
+        const rows = computeComputedBom()
+          .filter(r => r.archive_status && (!q || `${r.project} ${r.door_code} ${r.part_tag} ${r.part_desc} ${r.container_no || ''} ${r.archive_status}`.toLowerCase().includes(q)))
+          .map(r => ({
+            Project: r.project,
+            Area: r.area,
+            'Door Code': r.door_code,
+            'Part Tag': r.part_tag,
+            Level: r.level,
+            Spec: r.part_desc,
+            'Container #': r.container_no || '',
+            'Prev Shp': r.shippedQty || 0,
+            'Final OUT': r.finalOut || 0,
+            'Target Qty': Number(r.target_qty) || 0,
+            'Archived Date': r.archive_status
+          }));
+        if (!rows.length) return showToast('No archived items to export', 'warning');
+        exportXlsx('JLR_Archive_Export.xlsx', rows);
+        showToast(`Exported ${rows.length} rows to JLR_Archive_Export.xlsx`, 'success');
+      });
       document.getElementById('containers-search')?.addEventListener('input', () => renderContainers(computeComputedBom()));
       document.getElementById('cnt-type-select')?.addEventListener('change', () => renderContainers(computeComputedBom()));
       document.getElementById('cnt-factor-input')?.addEventListener('input', () => renderContainers(computeComputedBom()));
